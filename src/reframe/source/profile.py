@@ -84,7 +84,7 @@ WORDS = {
 }
 
 
-def _skipped(name: str) -> bool:
+def is_library(name: str) -> bool:
     parts = PurePosixPath(name).parts
     return any(p in SKIPPED_FOLDERS for p in parts[:-1]) or bool(re.search(r"\.min\.(js|css)$", name)) or parts[-1].startswith(".")
 
@@ -140,7 +140,7 @@ def profile_members(members: list[tuple[str, bytes, int]], told: str | None = No
     has: dict[str, list[str]] = defaultdict(list)
     skipped = 0
     for name, head, count in sorted(members):
-        if _skipped(name):
+        if is_library(name):
             skipped += 1
             continue
         lang = language(name, head)
@@ -189,7 +189,7 @@ def profile_folder(root: Path, told: str | None = None) -> dict[str, Any]:
     for p in sorted(root.rglob("*")):
         if p.is_file() and not p.is_symlink():
             rel = p.relative_to(root).as_posix()
-            data = b"" if _skipped(rel) else p.read_bytes()  # counted as skipped, not read
+            data = b"" if is_library(rel) else p.read_bytes()  # counted as skipped, not read
             members.append((rel, data[:READ], data.count(b"\n")))
     return profile_members(members, told)
 
@@ -204,3 +204,27 @@ def summary(found: dict[str, Any] | None) -> str:
                     if found["has"].get(what, {}).get("count")) or "no screens, routes, jobs or data found"
     told = f" (told; found {found['found']})" if found.get("told") and found["told"] != found["found"] else ""
     return f"{found['family']}{told}: {langs}; {has}"
+
+
+# ---- the stack's words in the prompts (L1-03, docs/any-legacy.md section 5.3) -------------------------------------------
+
+MAINFRAME_REACH = ("a paragraph must be reached from the program's entry, and a program from a menu entry, a transaction, an XCTL, "
+                   "LINK or CALL, or a job step that runs (not in a job whose job card has TYPRUN=SCAN, and not commented out)")
+OTHER_REACH = ("a function or method must be reached from an entry point, and an entry point from a route, a page or form, a menu, "
+               "a call, an event or a scheduled job that runs (not commented out, and not left out of the build)")
+
+
+def of_run(folder: Any) -> dict[str, Any]:
+    """The run's stack profile; a run from before release 1.1 is a mainframe run with the mainframe's words."""
+    return folder.load(FILE) or {"family": "mainframe", "words": {"languages": "COBOL", **WORDS["mainframe"]}}
+
+
+def in_words(text: str, stack: dict[str, Any]) -> str:
+    """A prompt written for the mainframe, in the stack's words. For the mainframe it is returned exactly as it is."""
+    if stack.get("family", "mainframe") == "mainframe":
+        return text
+    words = stack["words"]
+    return (text.replace("a PERFORM, CALL or copybook", words["follow"])
+                .replace("who do not read COBOL", f"who do not read {words['languages']}")
+                .replace(MAINFRAME_REACH, OTHER_REACH)
+                .replace("from programs of a legacy system", "from the source files of a legacy system"))

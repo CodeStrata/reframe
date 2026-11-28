@@ -122,7 +122,8 @@ def describe(folder: RunFolder, claude, agreed: list[dict[str, Any]]) -> dict[st
             path = folder_in / f"{name}{'-retry' if attempt == 2 else ''}.json"
             path.write_text(json.dumps({"rules": [{"key": i["key"], "program": i["program"], "name": i["name"], "text": i["text"], "cites": i["cites"]}
                                                   for i in todo.values()]}, indent=1))
-            prompt = PROMPT.format(input=f"analysis/{project}/{path.relative_to(places['analysis']).as_posix()}", legacy=f"legacy/{project}",
+            from reframe.source import profile
+            prompt = profile.in_words(PROMPT, profile.of_run(folder)).format(input=f"analysis/{project}/{path.relative_to(places['analysis']).as_posix()}", legacy=f"legacy/{project}",
                                    kinds=KIND_GUIDE, examples=EXAMPLE_GUIDE)
             if attempt == 2:
                 prompt += "\n\n" + RETRY.format(problems="\n".join(f"- {k}: {'; '.join(v)}" for k, v in failed.items()))

@@ -205,7 +205,8 @@ def judge(folder: RunFolder, label: str, claude, items: list[dict[str, Any]]) ->
             step_name = f"audit-{label}-b{number}{'-retry' if attempt == 2 else ''}"
             path = work / f"{step_name}.json"
             path.write_text(json.dumps({"items": [shown(i, i["id"] in with_note) for i in pending.values()]}, indent=1))
-            prompt = PROMPT.format(input=f"analysis/{project}/{path.relative_to(places['analysis']).as_posix()}", legacy=f"legacy/{project}")
+            from reframe.source import profile
+            prompt = profile.in_words(PROMPT, profile.of_run(folder)).format(input=f"analysis/{project}/{path.relative_to(places['analysis']).as_posix()}", legacy=f"legacy/{project}")
             if attempt == 2:
                 prompt += "\n\n" + RETRY.format(problems="\n".join(f"- {k}: {'; '.join(v)}" for k, v in failed.items()))
             step = claude.run(step_name, prompt, timeout=3600, schema=SCHEMA)
