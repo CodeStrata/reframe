@@ -28,6 +28,13 @@ UNASSIGNED = {"key": "unassigned", "name": "Programs not in a business function"
 # ---- reading AWS's files -------------------------------------------------------------------------
 
 
+def _package(folder: RunFolder) -> dict[str, Any]:
+    """The package check's line and notes (MP-03), for the source line at the foot of the overview."""
+    from reframe.source import package_check
+    checked = folder.load(package_check.FILE)
+    return {"summary": package_check.summary(checked), "notes": checked.get("notes", [])[1:]} if checked else {}
+
+
 def _yaml(path: Path) -> Any:
     try:
         return yaml.safe_load(path.read_text(errors="replace")) if path.exists() else None
@@ -149,7 +156,8 @@ def collect(folder: RunFolder) -> dict[str, Any]:
         "run": folder.root.name,
         "project": state.get("project"),
         "source": {"form": snapshot.get("form"), "commit": snapshot.get("commit"), "files": snapshot.get("files"),
-                   "sha256": snapshot.get("sha256"), "name": Path(str(snapshot.get("source") or "")).name or snapshot.get("source")},
+                   "sha256": snapshot.get("sha256"), "name": Path(str(snapshot.get("source") or "")).name or snapshot.get("source"),
+                   "package": _package(folder)},
         "started_at": state.get("started_at"), "retrieved_at": state.get("retrieved_at"),
         "graph": (state.get("graph") or {}).get("kind"),
         "domains": ranked, "functions": functions, "capabilities": capabilities,
@@ -379,7 +387,7 @@ def collect_claude(folder: RunFolder) -> dict[str, Any]:
     return {
         "generated_at": iso(), "run": folder.root.name, "project": project, "tool": CLAUDE,
         "source": {"form": snapshot.get("form"), "commit": snapshot.get("commit"), "files": snapshot.get("files"), "sha256": snapshot.get("sha256"),
-                   "name": Path(str(snapshot.get("source") or "")).name or snapshot.get("source")},
+                   "name": Path(str(snapshot.get("source") or "")).name or snapshot.get("source"), "package": _package(folder)},
         "started_at": (folder.state.get("claude") or {}).get("started_at"), "retrieved_at": model.get("read_at"),
         "domains": domains, "functions": functions, "capabilities": capabilities, "requirements": requirements, "rules": rules, "questions": questions,
         "data_model": data_objects, "sections": sections, "classification": [], "unclassified": [], "issues": [], "decisions": decisions,
