@@ -22,6 +22,10 @@ def run(args) -> int:
                                  max_agents=getattr(args, "max_agents", None), auth=auth,
                                  profile=args.profile if auth == "bedrock" else None, region=args.region if auth == "bedrock" else None,
                                  legacy=getattr(args, "legacy", None))
+    legacy = getattr(args, "legacy", None)
+    if legacy and legacy != "mainframe":  # AWS Transform is offered only for the mainframe (docs/any-legacy.md, section 5.1)
+        return commands._fail(Stop(Outcome.REFUSED, f"--legacy {legacy}: AWS Transform writes requirements only for mainframe code, so "
+                                                    f"this run is Claude only: reframe run --tools claude --legacy {legacy} --source {args.source}"))
     from reframe.core.setup import load_config
     saved = load_config()
     profile = args.profile or saved.get("profile")
@@ -30,7 +34,7 @@ def run(args) -> int:
     both = getattr(args, "tools", "both") == "both"  # the Claude assessment alongside, as the guided run offers by default
     return commands.start(source=args.source, profile=profile, ref=args.ref, mode=args.mode, region=args.region or saved.get("region") or "us-east-1",
                  project=args.project, graph=args.graph, terraform=args.terraform, foreground=args.foreground,
-                 claude={"auth": auth, "max_agents": getattr(args, "max_agents", None)} if both else None, legacy=getattr(args, "legacy", None))
+                 claude={"auth": auth, "max_agents": getattr(args, "max_agents", None)} if both else None, legacy=legacy)
 
 
 def start(*, source: str, profile: str, ref: str | None, mode: str, region: str, project: str | None, graph: str | None,

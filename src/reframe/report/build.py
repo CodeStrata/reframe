@@ -334,7 +334,8 @@ def collect_claude(folder: RunFolder) -> dict[str, Any]:
                 entry["capabilities"].append(cap["id"])
             functions.append(entry)
             domain["functions"].append(fid)
-        names = {m.get("name", "").upper() for m in modules}
+        from reframe.claude.retrieve import module_keys
+        names = {key for m in modules for key in module_keys(m)}
         uncited = [c["id"] for c in model.get("rules") or [] if (c.get("domain") == pdomain.get("id") or c.get("program", "").upper() in names)
                    and c["id"] not in cited_here and c["id"] not in rule_function]
         open_qs = [q for q in model.get("sme_questions") or [] if q.get("rule") in cards and q["rule"] not in carried

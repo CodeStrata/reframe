@@ -37,13 +37,37 @@ def sections(markdown: str, level: int = 2) -> list[dict[str, str]]:
     return out
 
 
-def program_of(path: str) -> str:
-    """The program name a source path stands for: the file's stem, upper-cased (COBOL member names)."""
+def program_of(path: str, family: str = "mainframe") -> str:
+    """The program name a source path stands for (docs/any-legacy.md, section 5.2). For the mainframe, the file's stem,
+    upper-cased, as COBOL members are named. For any other family, the file's path within the source, so two files of the
+    same name in different folders stay apart."""
+    if family != "mainframe":
+        return path_key(path)
     stem = Path(path).name.split(".")[0]
     return stem.upper()
 
 
-def parse_rules(markdown: str) -> list[dict[str, Any]]:
+def path_key(path: str) -> str:
+    """A source path as Reframe compares it: forward slashes, no leading `./` or `/`."""
+    return path.replace("\\", "/").lstrip("/").removeprefix("./")
+
+
+def module_keys(module: dict[str, Any]) -> set[str]:
+    """What a rule card's program may name a module of the plugin's map by, upper-cased: the module's name (a mainframe
+    member's), and its file's path (any other family's program name)."""
+    keys = {str(module.get("name") or "").upper()} - {""}
+    if module.get("file"):
+        keys.add(path_key(str(module["file"])).upper())
+    return keys
+
+
+def family(folder: RunFolder) -> str:
+    """The run's family from its stack profile (L1-01); a run from before the profile is a mainframe run."""
+    from reframe.source import profile
+    return str((folder.load(profile.FILE) or {}).get("family") or "mainframe")
+
+
+def parse_rules(markdown: str, family: str = "mainframe") -> list[dict[str, Any]]:
     cards = []
     matches = list(RULE.finditer(markdown))
     for i, match in enumerate(matches):
@@ -74,7 +98,7 @@ def parse_rules(markdown: str) -> list[dict[str, Any]]:
             "id": match.group(1), "name": match.group(2).strip(), "category": fields.get("category", ""),
             "priority": fields.get("priority", "").split(" ")[0], "source": source.strip("` "), "path": path,
             "line": int(where.group(2)) if where else None, "line_end": int(where.group(3)) if where and where.group(3) else None,
-            "program": program_of(path) if path else "", "plain": fields.get("plain english", ""),
+            "program": program_of(path, family) if path else "", "plain": fields.get("plain english", ""),
             "spec": [{"clause": c, "text": t} for c, t in spec], "parameters": fields.get("parameters", ""),
             "edge_cases": fields.get("edge cases handled", ""), "defect": fields.get("suspected defect", ""),
             "confidence": level, "confidence_note": confidence[len(level):].strip(" —-") if confidence else ""})
@@ -146,10 +170,10 @@ def read(folder: RunFolder) -> dict[str, Any]:
     if topology.get("root"):
         walk(topology["root"], None, parts)
     rules_md = text("BUSINESS_RULES.md")
-    cards = parse_rules(rules_md)
-    module_domain = {m["name"].upper(): m["domain"] for m in parts["modules"] if m.get("name")}
+    cards = parse_rules(rules_md, family(folder))
+    module_domain = {key: m["domain"] for m in parts["modules"] for key in module_keys(m)}
     for card in cards:
-        card["domain"] = module_domain.get(card["program"], "")
+        card["domain"] = module_domain.get(card["program"].upper(), "")
     result = json.loads(text("rules_result.json") or "{}") if (analysis / "rules_result.json").exists() else {}
     stats = result.get("stats") if isinstance(result, dict) else None
     return {
