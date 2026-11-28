@@ -147,7 +147,7 @@ WHERE = {
 }
 
 
-def start_here(f: dict[str, Any], project: str, stack: dict[str, Any] | None, form: str | None) -> str:
+def start_here(f: dict[str, Any], project: str, stack: dict[str, Any] | None, form: str | None, legacy: str = "") -> str:
     where = WHERE[form] if form else "\n\n".join(f"**{k}**\n\n{v}" for k, v in WHERE.items()) + "\n"
     drafts = "\n".join(f"  - {name}: {n} draft" for name, n in sorted(f["drafts"].items())) or "  - None."
     proof = "\n".join(f"  - {p['id']} {p['title']} ({p['criteria']} acceptance criteria; {p['status']}"
@@ -155,11 +155,11 @@ def start_here(f: dict[str, Any], project: str, stack: dict[str, Any] | None, fo
     artifacts = ", ".join(f["artifacts"]) or "none"
     return f"""# Start here
 
-This package was written by Reframe from {project}'s legacy source, its reconciled requirements and rules, and the reviewers' sign-offs. It holds what
+This package was written by Reframe from {project}'s legacy source{" (" + legacy + ")" if legacy else ""}, its reconciled requirements and rules, and the reviewers' sign-offs. It holds what
 those settle. What only your team can give is marked `[FILL IN: ...]`. These steps make it ready for forward engineering.
 
 {where}
-- Every form: `data-contracts.md` (the copybooks as typed records), `traceability.md` (every ID back to the legacy source) and `golden/`
+- Every form: `data-contracts.md` (the copybooks, tables or entities as typed records), `traceability.md` (every ID back to the legacy source) and `golden/`
   (each capability's golden dataset, the cases the new system must answer as the legacy one does, and `compare.py`).
 
 ## 1. Copy the package

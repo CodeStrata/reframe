@@ -65,7 +65,7 @@ ROLES = {
               "Use synthetic data only; never copy production or personal data.",
               "Keep the copybook and field names in a comment or mapping, so the legacy data can be migrated and compared."]),
     "api": ("API", "Builds the services and scheduled jobs the capability runs as, from the design notes.",
-            ["Follow each design note; the mainframe mechanics (VSAM, CICS, JCL, COMMAREA) are not to be copied.",
+            ["Follow each design note; the legacy platform's mechanics (on a mainframe: VSAM, CICS, JCL, COMMAREA) are not to be copied.",
              "A capability that runs as a scheduled job becomes a job with the same inputs, outputs and failure handling.",
              "Name the rules and requirements each endpoint or job implements."]),
     "test-generation": ("Test generation", "Writes an automated test for every acceptance criterion, named by its ID.",
@@ -393,7 +393,7 @@ def speckit_tasks(s: dict[str, Any], ts: list[dict[str, Any]]) -> str:
 
 def role_md(role: str) -> str:
     name, what, rules = ROLES[role]
-    return "\n".join(["---", f"name: {role}", f"description: {what}", "---", "", f"You are the {name.lower()} role in the forward build of a modernized mainframe application.",
+    return "\n".join(["---", f"name: {role}", f"description: {what}", "---", "", f"You are the {name.lower()} role in the forward build of a modernized legacy application.",
                       "", what, "", "## Template", "", "For each task you take: read the task's requirements, rules and criteria by ID in the specification; "
                       "do the work; name the IDs you implemented; list what you could not do and why.", "", "## Guardrails", ""]
                      + [f"- {r}" for r in rules] + ["- The legacy source is read-only. Use synthetic data only.", "- A draft capability is confirmed with the owner before it is built.", ""]
@@ -474,11 +474,11 @@ def write(root: Path, specs: list[dict[str, Any]], books: dict[str, Any], stack:
     tech = "# Tech\n\n## Target stack\n\n" + stack_md(stack, context.get("architecture", "")) + "\n"
     files: dict[str, str] = {}
     known = handover.facts(specs, journeys, programs or {})
-    files["START-HERE.md"] = handover.start_here(known, project, stack, None)
+    files["START-HERE.md"] = handover.start_here(known, project, stack, None, context.get("legacy", ""))
     kept = [d for d in datasets.values() if d["cases"] or d["uncovered"]]
     comparer = Path(golden_compare.__file__).read_text()
     for form in FORMS:
-        files[f"{form}/START-HERE.md"] = handover.start_here(known, project, stack, form)
+        files[f"{form}/START-HERE.md"] = handover.start_here(known, project, stack, form, context.get("legacy", ""))
         files[f"{form}/data-contracts.md"] = contracts
         files[f"{form}/traceability.md"] = trace
         files[f"{form}/golden/README.md"] = golden.readme(kept)
@@ -664,7 +664,10 @@ def run(folder, context: Path | None = None, notes: str = "") -> dict[str, Any]:
         root = Path(tmp) / "package"
         inventory = (folder.load("design/screens.json") or {}).get("screens") or []
         programs = {s["map"]: [p["name"] for p in s.get("programs") or []] for s in inventory}
-        ts = write(root, specs, books, stack, journeys, prototype, project, read_context(context), programs)
+        from reframe.source import profile
+        stack_profile = profile.of_run(folder)  # START-HERE names the stack (docs/any-legacy.md, section 5.5)
+        told = {**read_context(context), "legacy": f"{stack_profile['words']['languages']}, {stack_profile.get('family', 'mainframe')}"}
+        ts = write(root, specs, books, stack, journeys, prototype, project, told, programs)
         problems = check(root, specs, ts)
         made = manifest(specs, ts, stack)
         same = latest is not None and (latest / "manifest.json").is_file() and json.loads((latest / "manifest.json").read_text()).get("digest") == digest(root)

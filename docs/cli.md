@@ -94,11 +94,11 @@ Every command acts on your latest run; add `--run <run id>` for another one. The
 
 ### `reframe run`
 
-Assess mainframe source with AWS Transform and Claude, or with Claude only (--tools claude, no AWS): with no options, a guided run that checks and sets up everything first; the AWS resources stay until reframe teardown.
+Assess legacy source with Claude, and mainframe source with AWS Transform beside it (--tools claude: Claude only, no AWS): with no options, a guided run that checks and sets up everything first; the AWS resources stay until reframe teardown.
 
 | Option | What it does |
 |---|---|
-| `--source <source>` | the mainframe source: a local folder, a local .zip file, or a GitHub URL; given, nothing is asked and the prerequisites are assumed to be set up |
+| `--source <source>` | the legacy source: a local folder, a local .zip file, or a GitHub URL; given, nothing is asked and the prerequisites are assumed to be set up |
 | `--profile <profile>` | the AWS CLI profile to sign in with (default: the one saved by the guided setup) |
 | `--ref <ref>` | for a Git checkout or URL: the branch, tag or commit to assess (default: HEAD) |
 | `--mode autonomous\|interactive` | autonomous: Reframe answers AWS and records why; interactive: answer each question with reframe answer |

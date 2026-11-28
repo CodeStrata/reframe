@@ -184,7 +184,7 @@ def _reachable(url: str) -> str | None:
 def source() -> tuple[str, str | None] | None:
     from reframe.source.snapshot import URL
     ui.section("3  Source")
-    form = ui.choose("Where is the mainframe source?", [("A GitHub or Git URL", "https://github.com/<owner>/<repo>"),
+    form = ui.choose("Where is the legacy source?", [("A GitHub or Git URL", "https://github.com/<owner>/<repo>"),
                                                         ("A local folder", "a Git checkout or a plain folder"),
                                                         ("A local ZIP file", "")], setup.load_config().get("source_form") or 1)
     if form == 1:
