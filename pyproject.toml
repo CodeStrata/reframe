@@ -73,9 +73,3 @@ files = ["src/reframe"]
 ignore_missing_imports = true
 warn_unused_ignores = true
 warn_redundant_casts = true
-
-# Modules with type errors still to fix (Q1-03, Q1-06). The list only shrinks: take a module off once it is clean.
-# `reframe.core.commands` comes off once Q1-05 has split it.
-[[tool.mypy.overrides]]
-module = ["reframe.core.commands"]
-ignore_errors = true

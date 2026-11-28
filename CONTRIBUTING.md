@@ -51,7 +51,7 @@ coverage run -m unittest discover -s tests -t . && coverage report
 ```
 
 - **ruff** checks for real faults, not style: pyflakes, syntax errors and bugbear (`[tool.ruff.lint]` in `pyproject.toml`).
-- **mypy** checks every module except those listed under `[[tool.mypy.overrides]]`, which still have type errors to fix. The list only shrinks: when you fix a module, take it off.
+- **mypy** checks every module, with none exempt. Keep it that way: fix a type error rather than adding a `[[tool.mypy.overrides]]` entry.
 - **coverage** fails below the floor in `[tool.coverage.report]`. Raise the floor when your tests raise coverage; never lower it.
 
 ## How a change is made
