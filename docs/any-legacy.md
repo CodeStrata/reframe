@@ -128,7 +128,7 @@ The profile is shown by `reframe status`, carried into the reports' About sectio
 
 ## 8. Not in 1.1
 
-- **AWS Transform for other stacks.** It transforms code rather than documenting it, so there is nothing to reconcile yet. Revisit if AWS adds requirements for them.
+- **AWS Transform for other stacks.** It transforms code rather than documenting it, so there is nothing to reconcile yet. Revisit if AWS adds requirements for them. Whether its code analyses could give a second opinion on debt and security is looked at in [aws-transform-other-stacks.md](aws-transform-other-stacks.md).
 - **Exact readers beyond the mainframe** (ASP.NET, JSP and Struts, Spring MVC). The general reader comes first; an exact one is added where the live runs show it pays.
 - **PL/I exact readers and the DSF codebase** ([SC-01](spikes/sc-01-larger-codebase.md)): a story of their own. PL/I is a mainframe language, so it already gets the profile and the general readers.
 - **Proving the `4gl` family.** It runs on the general readers, unproven, until a codebase with a licence that allows testing is found.
