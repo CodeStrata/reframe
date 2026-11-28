@@ -541,6 +541,8 @@ def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = F
              "problems": batch_problems + schema_problems + found,
              "steps": len(todo), "cost_usd": round(sum(x.get("cost_usd") or 0 for x in log), 2)}
     folder.save(FILE, value)
+    from reframe.design import order
+    folder.save(order.FILE, order.order(specs))  # the order of replacement (P4-12), from risk and what each touches
     value["full"] = specs
     value["contracts"] = books
     value["round"] = told

@@ -169,6 +169,10 @@ def draw(folder, value: dict[str, Any]) -> Path:
                   if stack else "Target stack: not given yet, so the data contracts show neutral types.")
     notes = " ".join(e(n) for n in value.get("stack_notes") or [] if stack)
     contracts = "".join(contract_block(x) for x in value["contracts"].values())
+    placed = (folder.load("design/order.json") or {}).get("order") or []
+    replacement = _table([f'<tr><td>{p["position"]}</td><td><a href="#{anchor(p["key"])}">{e(p["title"])}</a></td><td>{e(p["wave_name"])}</td>'
+                          f'<td class="small">{e(p["reason"])}</td></tr>' for p in placed], ["#", "Capability", "Wave", "Why here"]) if placed else \
+        '<p class="muted small">None yet.</p>'
     contracts_how = ("The tables and entities the capabilities' code uses, as typed records: the tables read from the SQL DDL with no model, the "
                      "entities by a Claude step whose every cited line Reframe checked." if any(x.get("kind") for x in value["contracts"].values()) else
                      "The copybooks the capabilities' programs copy, as typed records, read from the source with no model.")
@@ -196,6 +200,8 @@ no worked example covers, and {c['design_notes']} design notes. Model output, fo
 <div class="filters"><input id="q" type="search" placeholder="Find words in the specifications" aria-label="Find">
 <select id="status" aria-label="Status"><option value="">Final and draft</option><option value="final">Final</option><option value="draft">Draft</option></select>
 <select id="domain" aria-label="Domain"><option value="">Every domain</option>{options}</select><span class="muted small" id="shown"></span></div>
+<h2 id="order">Order of replacement</h2><p class="muted small">From each capability's risk and what it touches, with no model: read-only first, then
+updates, then money, security and audit; a capability that shares a data contract or a screen with one already placed follows it.</p>{replacement}
 {''.join(body_parts)}
 <h2>Data contracts</h2><p class="muted small">{contracts_how}</p>{contracts}
 <h2>What the checks still found</h2><ul>{problems}{more}</ul>
