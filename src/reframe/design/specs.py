@@ -191,7 +191,8 @@ def questions_for(rule_keys: list[str], rules: dict[str, Any], sme: list[dict[st
     return found
 
 
-def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None = None,
+             contracts: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     """Every capability's specification without the model's parts, and what the model step is to write for each."""
     requirements = folder.load("outputs/reconcile/requirements.json") or {}
     rules = {r["key"]: r for r in (folder.load("outputs/reconcile/rules.json") or {}).get("rules") or []}
@@ -205,7 +206,11 @@ def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None 
         signed[x["function"]].append({"reviewer": x.get("reviewer", ""), "at": x.get("at", ""), "comment": x.get("comment", "")})
     online = {p["name"].upper() for s in inventory.get("screens") or [] for p in s.get("programs") or []} | \
              {str(t.get("program", "")).upper() for t in flow.get("transactions") or []}
-    uses = data_contracts.uses(legacy) if legacy and legacy.is_dir() else {}
+    if contracts is not None:  # any stack but the mainframe (L1-06): the tables and entities each source file names
+        from reframe.design import schema
+        uses = schema.uses(legacy, contracts) if legacy and legacy.is_dir() else {}
+    else:
+        uses = data_contracts.uses(legacy) if legacy and legacy.is_dir() else {}
     domain_of = {f: d for d in requirements.get("domains") or [] for f in d.get("functions") or []}
     names = requirements.get("names") or {}
     found = []
@@ -412,8 +417,18 @@ def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = F
         raise ValueError("run the screen inventory, the flow, the journeys and the modern screens first")
     target = stack_of(folder, None if plan_only else stack)
     types = data_contracts.stack_types(target)
-    built = assemble(folder, places["legacy"], signoffs)
-    books = data_contracts.contracts(places["legacy"], set(built["books"]), types)
+    from reframe.source import profile
+    stack_profile = profile.of_run(folder)
+    schema_problems: list[str] = []
+    if stack_profile.get("family", "mainframe") == "mainframe":
+        built = assemble(folder, places["legacy"], signoffs)
+        books = data_contracts.contracts(places["legacy"], set(built["books"]), types)
+    else:  # the schema with no model and the entities by a checked step (L1-06)
+        from reframe.design import schema
+        read = schema.read(folder, None if plan_only else claude, places["legacy"], stack_profile, types)
+        schema_problems = [f"data contracts: {p}" for p in read["problems"]]
+        built = assemble(folder, places["legacy"], signoffs, read["contracts"])
+        books = {name: c for name, c in read["contracts"].items() if name in set(built["books"])}
     if not plan_only:
         folder.save(CONTRACTS, {"stack": target, "notes": types["notes"], "contracts": books})
     saved = folder.load(FILE, {}) or {}
@@ -493,7 +508,7 @@ def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = F
     value = {"batches": kept, "log": log, "stack": target, "stack_notes": types["notes"],
              "specs": [{k: s[k] for k in ("key", "function", "function_name", "domain", "number", "title", "status", "runs_as")} for s in specs],
              "counts": counts(specs, books),
-             "problems": batch_problems + found,
+             "problems": batch_problems + schema_problems + found,
              "steps": len(todo), "cost_usd": round(sum(x.get("cost_usd") or 0 for x in log), 2)}
     folder.save(FILE, value)
     value["full"] = specs

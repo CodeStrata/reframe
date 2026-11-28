@@ -91,7 +91,8 @@ class Base(unittest.TestCase):
         self.legacy = stacks.write(self.folder.root / "claude" / "legacy" / "shop", stacks.FIXTURES[name])
         self.stack = profile.profile_folder(self.legacy)
         self.folder.save(profile.FILE, self.stack)
-        self.claude = FakeClaude(reader=reader, journeys=journeys_for, screens=screens_for, specs=written)
+        from tests.design.test_schema import read_entities
+        self.claude = FakeClaude(reader=reader, journeys=journeys_for, screens=screens_for, specs=written, schema=read_entities)
         self.claude.root = self.folder.root / "claude"
         views = profile.files_with(self.legacy, "ui")
         found = general.read_screens(self.folder, self.claude, self.legacy, views, self.stack["words"]["languages"])
@@ -221,7 +222,10 @@ class RoundTest(Base):
         self.assertIn("general reader", self.folder.path("outputs/design/legacy/index.html").read_text())
         self.assertIn("Customer", self.folder.path("outputs/design/legacy/ORDERS-NEW.html").read_text())
         self.assertIn("Read by Reframe's general reader", self.folder.path("outputs/design/flow.html").read_text())
-        self.assertIn("general reader", self.folder.path("outputs/design/index.html").read_text())
+        page = self.folder.path("outputs/design/index.html").read_text()
+        self.assertIn("general reader", page)
+        self.assertIn("the tables read from the SQL DDL with no model", page)  # L1-06: the service behind the rule names the Order entity
+        self.assertIn('id="contract-ORDER"', page)
 
 
 if __name__ == "__main__":

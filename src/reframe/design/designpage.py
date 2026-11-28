@@ -169,6 +169,9 @@ def draw(folder, value: dict[str, Any]) -> Path:
                   if stack else "Target stack: not given yet, so the data contracts show neutral types.")
     notes = " ".join(e(n) for n in value.get("stack_notes") or [] if stack)
     contracts = "".join(contract_block(x) for x in value["contracts"].values())
+    contracts_how = ("The tables and entities the capabilities' code uses, as typed records: the tables read from the SQL DDL with no model, the "
+                     "entities by a Claude step whose every cited line Reframe checked." if any(x.get("kind") for x in value["contracts"].values()) else
+                     "The copybooks the capabilities' programs copy, as typed records, read from the source with no model.")
     nav = (f'<p class="muted">{e(folder.state.get("project") or "")}</p>' if left_out else
            '<p class="muted"><a href="legacy/index.html">Legacy screens</a> · <a href="flow.html">Screen flow</a> · <a href="journeys.html">Journeys</a> ·\n'
            f'<a href="modern.html">Modern screens</a> · <a href="prototype/index.html">Prototype</a> · {e(folder.state.get("project") or "")}</p>')
@@ -194,7 +197,7 @@ no worked example covers, and {c['design_notes']} design notes. Model output, fo
 <select id="status" aria-label="Status"><option value="">Final and draft</option><option value="final">Final</option><option value="draft">Draft</option></select>
 <select id="domain" aria-label="Domain"><option value="">Every domain</option>{options}</select><span class="muted small" id="shown"></span></div>
 {''.join(body_parts)}
-<h2>Data contracts</h2><p class="muted small">The copybooks the capabilities' programs copy, as typed records, read from the source with no model.</p>{contracts}
+<h2>Data contracts</h2><p class="muted small">{contracts_how}</p>{contracts}
 <h2>What the checks still found</h2><ul>{problems}{more}</ul>
 </main><script>{SCRIPT}</script></body></html>"""
     target = folder.path(PAGE)
