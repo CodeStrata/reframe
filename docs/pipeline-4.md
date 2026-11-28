@@ -286,6 +286,13 @@ Each capability already has a risk (P3-24) and touches a list of things (money, 
 
 Whether real outputs can be captured from the legacy programs without a mainframe: the batch programs compiled and run under GnuCOBOL on the golden datasets' inputs, with the files they read built from the copybooks. CICS screens are out of reach this way. The spike records which CardDemo batch programs compile and run, what they need (files, sort, utilities), and whether their outputs can replace the rules' expected outputs in D10.
 
+**Result** (28 November 2026, [spikes/p4-13-gnucobol.md](spikes/p4-13-gnucobol.md)):
+- 10 of the 12 batch programs compile and 8 run. The statements program reads z/OS control blocks, and the export and import programs do not compile as written.
+- The posting and interest rules agree with the real outputs, at the program's precision (it truncates to the cent).
+- One recommended rule is wrong: the last account's interest is never posted.
+
+So real outputs can replace the rules' expected outputs for batch programs that run, and a difference sends the rule back to the reconciliation.
+
 ## 5. Design context
 
 Read from the context folder, by name:
