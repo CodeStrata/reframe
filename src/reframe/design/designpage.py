@@ -173,10 +173,16 @@ def draw(folder, value: dict[str, Any]) -> Path:
            '<p class="muted"><a href="legacy/index.html">Legacy screens</a> · <a href="flow.html">Screen flow</a> · <a href="journeys.html">Journeys</a> ·\n'
            f'<a href="modern.html">Modern screens</a> · <a href="prototype/index.html">Prototype</a> · {e(folder.state.get("project") or "")}</p>')
     why = f'\n<p class="note"><b>No screens.</b> {e(left_out)}</p>' if left_out else ""
+    links = (folder.load("design/flow.json") or {}).get("counts") or {}
+    reader = ("" if left_out else
+              f'\n<p class="small muted">Screens and flow read by Reframe\'s general reader: each view\'s fields and actions by a Claude step whose '
+              f'every cited line Reframe checked; {links.get("by_pattern", 0)} links by the code\'s patterns with no model, {links.get("by_model", 0)} by a '
+              f'checked Claude step, {links.get("unresolved", 0)} left open.</p>' if inventory.get("reader") == "general" else
+              '\n<p class="small muted">Screens and flow read by Reframe\'s BMS and CICS readers, with no model.</p>')
     body = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The design</title><style>{STYLE}{EXTRA}</style></head><body><main>
 {nav}
-<h1>The design</h1>{why}
+<h1>The design</h1>{why}{reader}
 <p class="muted">The modernized application's design, from the reconciled requirements and rules: the screens, the journeys, and a final specification
 for every capability. A capability in a signed-off function is final; every other one is draft. Reframe assembled each specification and checked
 every requirement, rule, screen and copybook it cites; a Claude step per function wrote the summaries, {c['written']} acceptance criteria for requirements

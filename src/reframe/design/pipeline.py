@@ -288,11 +288,24 @@ def run(folder, claude, context: Path | None = None, stack: str | None = None, p
         return report
     folder.update(design={**state, "round": number, "status": "running", "context": str(context) if context else "", "started_at": iso()})
     legacy_folder = paths(folder)["legacy"]
-    found = inventory.inventory(legacy_folder)
-    folder.save("design/screens.json", found)
+    stack_profile = profile.of_run(folder)
+    if stack_profile.get("family", "mainframe") == "mainframe":  # the exact readers: BMS maps and CICS, with no model
+        found = inventory.inventory(legacy_folder)
+        folder.save("design/screens.json", found)
+        linked = flow.flow(legacy_folder, found)
+        linked["problems"] = flow.check(linked, legacy_folder)
+    else:  # the general reader (L1-05): fields and actions by a checked Claude step; links by pattern, then a checked step
+        from reframe.design import general
+        views = profile.files_with(legacy_folder, "ui")
+        found = general.read_screens(folder, claude, legacy_folder, views, stack_profile["words"]["languages"]) if views else \
+            {"reader": "general", "screens": [], "maps": 0, "mapsets": 0, "fields": 0, "problems": 0}
+        linked = general.read_flow(folder, claude, legacy_folder, found, stack_profile)
+        linked["problems"] = general.check(linked, legacy_folder)
+        found.pop("round", None)
+        folder.save("design/screens.json", found)
+        report["reader"] = {"screens": found.get("steps", 0), "links": linked["counts"]}
+    left_out = without_screens(stack_profile, found)
     legacy.draw_all(folder, found)
-    linked = flow.flow(legacy_folder, found)
-    linked["problems"] = flow.check(linked, legacy_folder)
     folder.save("design/flow.json", linked)
     flowpage.draw(folder, found, linked)
     if left_out:  # a batch system, a service or a library: no journeys, modern screens or prototype, and the page says why

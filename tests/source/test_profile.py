@@ -99,7 +99,7 @@ class RecordedTest(unittest.TestCase):
         with mock.patch.object(commands, "find_run", return_value=self.folder), contextlib.redirect_stdout(out):
             commands.status(type("Args", (), {"run": None})())
         self.assertIn("Stack", out.getvalue())
-        self.assertIn("mixed: Java 4 files, C# 4 files, PHP 2 files; ui 1, routes 3, jobs 1, data 3", out.getvalue().replace("\n", ""))
+        self.assertIn("mixed: C# 4 files, Java 3 files, PHP 2 files; ui 1, routes 2, jobs 1, data 3", out.getvalue().replace("\n", ""))
         self.assertNotIn("Package check", out.getvalue())  # what AWS Transform makes of it matters for mainframe code only
         self.assertEqual(build._stack(self.folder), profile.summary(found))
         self.assertEqual(build._package(self.folder), {})

@@ -444,7 +444,8 @@ def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = F
         safe = slug(name)[:50] + "-" + hashlib.sha256(name.encode()).hexdigest()[:6]  # unique: batches of one function share a long name
         path = folder_in / f"specs-{safe}.json"
         path.write_text(json.dumps(data, indent=1))
-        prompt = PROMPT.format(input=f"analysis/{project}/{path.relative_to(places['analysis']).as_posix()}", legacy=f"legacy/{project}")
+        from reframe.source import profile
+        prompt = profile.in_words(PROMPT, profile.of_run(folder)).format(input=f"analysis/{project}/{path.relative_to(places['analysis']).as_posix()}", legacy=f"legacy/{project}")
         answer, wrong, attempts = None, ["no answer"], 0
         for attempt in (1, 2):
             attempts = attempt

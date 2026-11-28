@@ -30,6 +30,11 @@ public class OrderController {
         return "orders/list";
     }
 
+    @GetMapping("/new")
+    public String form() {
+        return "orders/new";
+    }
+
     @PostMapping("/new")
     public String create(@RequestParam String customer, @RequestParam int quantity) {
         if (quantity <= 0) {
@@ -295,7 +300,7 @@ public class InvoiceProcessor {
 MAINFRAME = {"app/bms/SIGN00.bms": bms("SIGN00", "SIGN0A", "ENTER=Sign-on  F3=Exit"), "app/bms/MENU00.bms": bms("MENU00", "MENU0A", "ENTER=Go  F3=Exit"),
              "app/cpy/MENU02Y.cpy": MENU_TABLE, "app/cbl/SIGN00C.cbl": SIGNON, "app/cbl/MENU00C.cbl": MENU, "app/csd/DEMO.csd": CSD}
 
-MIXED = {**{f"java/{k}": v for k, v in JAVA_WEB.items() if k.endswith(".java")}, **{f"dotnet/{k}": v for k, v in DOTNET.items() if k.endswith(".cs")},
+MIXED = {**{f"java/{k}": v for k, v in JAVA_WEB.items() if k.endswith(".java") and "Controller" not in k}, **{f"dotnet/{k}": v for k, v in DOTNET.items() if k.endswith(".cs")},
          **{f"php/{k}": v for k, v in PHP.items() if k.endswith(".php")}}
 """Java, C# and PHP, none with more than half the lines."""
 

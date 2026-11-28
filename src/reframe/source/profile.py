@@ -170,6 +170,18 @@ def _joined(names: list[str]) -> str:
     return " and ".join(names) if names else "the source"
 
 
+def files_with(root: Path, what: str) -> list[str]:
+    """Every file under root that shows `what` (ui, routes, jobs or data), in name order; the profile records a sample."""
+    rules = {"ui": UI, "routes": ROUTES, "jobs": JOBS, "data": DATA}[what]
+    found = []
+    for p in sorted(root.rglob("*")):
+        if p.is_file() and not p.is_symlink():
+            rel = p.relative_to(root).as_posix()
+            if not is_library(rel) and _matches(rules, rel, p.read_bytes()[:READ].decode("utf-8", errors="replace")):
+                found.append(rel)
+    return found
+
+
 def profile_archive(archive: Path, told: str | None = None) -> dict[str, Any]:
     members = []
     with zipfile.ZipFile(archive) as z:
@@ -224,7 +236,25 @@ def in_words(text: str, stack: dict[str, Any]) -> str:
     if stack.get("family", "mainframe") == "mainframe":
         return text
     words = stack["words"]
+    for mainframe, other in DESIGN_WORDS:
+        text = text.replace(mainframe, other)
     return (text.replace("a PERFORM, CALL or copybook", words["follow"])
                 .replace("who do not read COBOL", f"who do not read {words['languages']}")
                 .replace(MAINFRAME_REACH, OTHER_REACH)
                 .replace("from programs of a legacy system", "from the source files of a legacy system"))
+
+
+DESIGN_WORDS = [
+    ("a legacy mainframe application", "a legacy application"),
+    ("the domain's 3270 screens (fields and function keys)", "the domain's screens (fields and actions)"),
+    ("which screen leads to which, by key, menu option or transfer", "which screen leads to which, by link, form or redirect"),
+    ('"screen" (the map name, exactly as listed, such as COSGN0A)', '"screen" (the screen id, exactly as listed)'),
+    ("its 3270 screens (each data field with its label, length and attributes, and each function key with where it leads)",
+     "its screens (each data field with its label and validation, and each action with where it leads)"),
+    ("Do not recreate poor 3270 usability", "Do not recreate poor legacy usability"),
+    ('the legacy screens it "replaces" (map names)', 'the legacy screens it "replaces" (their screen ids)'),
+    ('every function key (kind "key", such as F3)', 'every action (kind "key", its label exactly as listed)'),
+    ("The header fields every legacy screen repeats (transaction, program, date, time, titles)", "The header and navigation every legacy page repeats"),
+    ("without the mainframe mechanics (VSAM, CICS, JCL, COMMAREA)", "without the legacy framework's mechanics (sessions, configuration, the old libraries)"),
+]
+"""The design's prompts (journeys, modern screens, specifications), written for the mainframe, in any other stack's words (L1-05)."""
