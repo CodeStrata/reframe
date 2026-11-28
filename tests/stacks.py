@@ -276,6 +276,10 @@ import org.springframework.context.annotation.Configuration;
 @EnableBatchProcessing
 public class BillingJobConfig {
     public static final String JOB = "monthlyBilling";
+
+    public InvoiceProcessor processor() {
+        return new InvoiceProcessor();
+    }
 }
 """,
     "src/main/java/org/demo/billing/InvoiceProcessor.java": """package org.demo.billing;

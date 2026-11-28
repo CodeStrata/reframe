@@ -355,7 +355,8 @@ def read_flow(folder, claude, legacy: Path, screens: dict[str, Any], stack: dict
     resolved, unresolved = settle(folder, claude, legacy, unsettled, views, table, stack, plan_only)
     links += resolved
     for s in screens["screens"]:  # the code behind a screen: the handlers that render it and what they use
-        handlers = sorted({table[x["from"]]["handler"] for x in links if x["kind"] == "renders" and x["to"] == s["file"] and x["from"] in table})
+        handlers = sorted({table[x["from"]]["handler"] for x in links if x["kind"] == "renders" and x["to"] == s["file"] and x["from"] in table}
+                          | {table[x["to"]]["handler"] for x in links if x["kind"] == "form" and x["from"] == s["file"] and x["to"] in table})
         used = sorted({f for h in handlers for f in used_files(legacy, h, stems)})
         s["programs"] = [{"name": p, "file": p} for p in dict.fromkeys([s["file"], *handlers, *used])]
     reached = {sid for link in links if link["kind"] != "renders" for sid in screens_of.get(link["to"], set())}

@@ -68,6 +68,7 @@ class NoScreensTest(unittest.TestCase):
             self.assertIn("no screens", value["stages"][stage]["left_out"])
         self.assertEqual([c[0].split("-")[0] for c in self.claude.other_calls], ["specs"])  # only the specifications' step
         self.assertEqual(value["stages"]["specs"]["redone"][0]["name"], "Billing/Invoice")
+        self.assertEqual([s["runs_as"] for s in self.folder.load("design/specs.json")["specs"]], ["scheduled job"])  # L1-07: the batch job uses it
         self.assertFalse(self.folder.path("outputs/design/prototype/index.html").exists())
         self.assertIn("- Left out: the codebase has no screens.", self.folder.path("design/changes-1.md").read_text())
         page = self.folder.path("outputs/design/index.html").read_text()

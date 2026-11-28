@@ -175,7 +175,7 @@ def tasks(s: dict[str, Any], dataset: dict[str, Any] | None = None) -> list[dict
     add("business-rules", "Implement error handling and messages", by_class["error handling"] + by_class["formatting"],
         ["Show every message word for word; formatting rules may be restyled to the design system."], first)
     shape = {"online": "the services behind the screens", "scheduled job": "the scheduled job", "online and scheduled job": "the services and the scheduled job",
-             "service": "the service"}[s["runs_as"]]
+             "service": "the service", "library": "the library the rest of the application calls"}[s["runs_as"]]
     notes = [f"{rid.get(n['rule'], n['rule'])}: {n['note']}" for n in s["design_notes"]]
     add("api", f"Build {shape}", by_class["design note"] or (reqs if s["runs_as"] != "online" and not s["screens"] else []), notes or ["Expose the rules as the service the screens call."],
         [t["id"] for t in found if t["role"] in ("data", "business-rules")])
