@@ -22,7 +22,6 @@ import yaml
 from reframe.core.errors import Outcome, Stop
 from reframe.core.runfolder import RunFolder, iso
 
-SOURCE_SUFFIXES = (".cbl", ".cob", ".jcl", ".cpy", ".bms", ".prc", ".proc", ".asm", ".pli", ".ctl")
 TEXT, PDF, WORD = (".md", ".markdown", ".txt"), (".pdf",), (".docx",)
 MARKS = {"Agree": "agree", "Needs change": "change", "Question": "question"}
 
@@ -64,10 +63,12 @@ def preflight(folder: RunFolder, context: Path | None, auth: str = "subscription
 # ---- R1: the rules and their source citations -------------------------------------------------------------------------
 
 def source_files(legacy: Path) -> dict[str, list[str]]:
-    """Program name -> the snapshot's source files with that stem, relative to the snapshot."""
+    """Program name -> the snapshot's source files with that stem, relative to the snapshot: every kind of mainframe
+    source in Reframe's table (reframe.source.kinds), by extension or, for a member with none, by its content."""
+    from reframe.source import kinds
     found: dict[str, list[str]] = defaultdict(list)
     for f in sorted(legacy.rglob("*")):
-        if f.is_file() and f.suffix.lower() in SOURCE_SUFFIXES:
+        if f.is_file() and kinds.is_source(f):
             found[f.stem.upper()].append(f.relative_to(legacy).as_posix())
     return found
 

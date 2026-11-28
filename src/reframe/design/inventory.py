@@ -19,9 +19,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-BMS_SUFFIXES = (".bms",)
-COBOL_SUFFIXES = (".cbl", ".cob")
-COPY_SUFFIXES = (".cpy", "")
 LINES, COLUMNS = 24, 80
 
 
@@ -310,10 +307,6 @@ def handled_keys(text: str, program: str) -> list[dict[str, Any]]:
 
 # ---- the whole snapshot ------------------------------------------------------------------------------------------------
 
-def _files(root: Path, suffixes: tuple[str, ...]) -> list[Path]:
-    return sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in suffixes)
-
-
 def code_only(text: str) -> str:
     """A fixed-format COBOL source with its comment lines (* or / in column 7) blanked."""
     return "\n".join("" if len(line) > 6 and line[6] in "*/" else line for line in text.splitlines())
@@ -326,13 +319,14 @@ def _copies(text: str) -> set[str]:
 def inventory(legacy: Path) -> dict[str, Any]:
     """Every map in the snapshot with its fields, problems and function keys; the programs that use each mapset."""
     rel = lambda p: p.relative_to(legacy).as_posix()  # noqa: E731
-    symbolic = {p.stem.upper(): p for p in _files(legacy, (".cpy",)) if "bms" in p.parent.name.lower()}
+    from reframe.source import kinds
+    symbolic = {p.stem.upper(): p for p in kinds.copybooks(legacy) if "bms" in p.parent.name.lower()}
     programs = {}
-    for p in _files(legacy, COBOL_SUFFIXES):
+    for p in kinds.files(legacy, "cobol"):
         text = p.read_text(errors="replace")
         programs[p.stem.upper()] = {"file": rel(p), "copies": _copies(text), "text": text}
     screens: list[dict[str, Any]] = []
-    for p in _files(legacy, BMS_SUFFIXES):
+    for p in kinds.files(legacy, "bms"):
         for m in read_bms(p.read_text(errors="replace"), rel(p)):
             copybook = symbolic.get(m.mapset.upper())
             users = sorted(name for name, prog in programs.items() if m.mapset.upper() in prog["copies"])

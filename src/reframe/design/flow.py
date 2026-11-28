@@ -136,8 +136,13 @@ def _first(pattern: str, text: str, default: str = "") -> str:
 
 
 def _copybooks(legacy: Path) -> dict[str, Path]:
-    return {p.stem.upper(): p for p in legacy.rglob("*") if p.is_file() and p.suffix.lower() in (".cpy", "")
-            and p.parent.name.lower().startswith("cpy")}
+    """Copybooks by name, from Reframe's table of source kinds (MP-01): wherever they are, by extension or content. Those in
+    a folder whose name starts with `cpy` come first, as before, when two share a name."""
+    from reframe.source import kinds
+    found: dict[str, Path] = {}
+    for p in sorted(kinds.copybooks(legacy), key=lambda p: (not p.parent.name.lower().startswith("cpy"), p.as_posix())):
+        found.setdefault(p.stem.upper(), p)
+    return found
 
 
 def read_program(path: Path, legacy: Path, copybooks: dict[str, Path]) -> Program:
@@ -231,8 +236,9 @@ def resolve(program: Program, expr: str, depth: int = 0) -> list[dict[str, Any]]
 # ---- the flow ----------------------------------------------------------------------------------------------------------
 
 def transactions(legacy: Path) -> list[dict[str, Any]]:
+    from reframe.source import kinds
     found = []
-    for path in sorted(p for p in legacy.rglob("*") if p.is_file() and p.suffix.lower() == ".csd"):
+    for path in kinds.files(legacy, "csd"):
         text = path.read_text(errors="replace")
         for m in re.finditer(r"DEFINE\s+TRANSACTION\((\w+)\)(.*?)(?=\bDEFINE\b|\Z)", text, re.S | re.I):
             program = re.search(r"\bPROGRAM\((\w+)\)", m.group(2), re.I)
@@ -273,8 +279,8 @@ def _branch(program: Program, line: int) -> tuple[int, int]:
 
 def flow(legacy: Path, screens: dict[str, Any]) -> dict[str, Any]:
     copybooks = _copybooks(legacy)
-    programs = {p.stem.upper(): read_program(p, legacy, copybooks) for p in sorted(legacy.rglob("*"))
-                if p.is_file() and p.suffix.lower() in (".cbl", ".cob")}
+    from reframe.source import kinds
+    programs = {p.stem.upper(): read_program(p, legacy, copybooks) for p in kinds.files(legacy, "cobol")}
     by_tran: dict[str, dict[str, Any]] = {}
     trans = transactions(legacy)
     for t in trans:
