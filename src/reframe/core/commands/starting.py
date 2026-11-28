@@ -20,7 +20,8 @@ def run(args) -> int:
     if getattr(args, "tools", "both") == "claude":
         return commands.start_claude_only(source=args.source, ref=args.ref, mode=args.mode, project=args.project, foreground=args.foreground,
                                  max_agents=getattr(args, "max_agents", None), auth=auth,
-                                 profile=args.profile if auth == "bedrock" else None, region=args.region if auth == "bedrock" else None)
+                                 profile=args.profile if auth == "bedrock" else None, region=args.region if auth == "bedrock" else None,
+                                 legacy=getattr(args, "legacy", None))
     from reframe.core.setup import load_config
     saved = load_config()
     profile = args.profile or saved.get("profile")
@@ -29,11 +30,11 @@ def run(args) -> int:
     both = getattr(args, "tools", "both") == "both"  # the Claude assessment alongside, as the guided run offers by default
     return commands.start(source=args.source, profile=profile, ref=args.ref, mode=args.mode, region=args.region or saved.get("region") or "us-east-1",
                  project=args.project, graph=args.graph, terraform=args.terraform, foreground=args.foreground,
-                 claude={"auth": auth, "max_agents": getattr(args, "max_agents", None)} if both else None)
+                 claude={"auth": auth, "max_agents": getattr(args, "max_agents", None)} if both else None, legacy=getattr(args, "legacy", None))
 
 
 def start(*, source: str, profile: str, ref: str | None, mode: str, region: str, project: str | None, graph: str | None,
-          terraform: str | None, foreground: bool, claude: dict[str, Any] | None = None) -> int:
+          terraform: str | None, foreground: bool, claude: dict[str, Any] | None = None, legacy: str | None = None) -> int:
     """Stage 0 and the Neptune choice here, then stages 1 to 8 in a background worker (or this terminal)."""
     from reframe.core import pipeline, ui
     from reframe.source.snapshot import kind
@@ -45,7 +46,8 @@ def start(*, source: str, profile: str, ref: str | None, mode: str, region: str,
     except (Stop, ReframeError) as error:
         return commands._fail(error if isinstance(error, Stop) else Stop(Outcome.REFUSED, str(error)))
     folder.update(project=project, source=source, ref=ref, mode=mode, graph_arg=graph, profile=profile,
-                  region=region, terraform=pipeline.terraform_binary(terraform), started_at=iso(), stage="preflight", status="RUNNING")
+                  region=region, terraform=pipeline.terraform_binary(terraform), started_at=iso(), stage="preflight", status="RUNNING",
+                  **({"legacy": legacy} if legacy else {}))
     ui.section(f"Run {folder.root.name}")
     ui.hint(f"{project} · {mode} mode · run folder {folder.root}")
     ctx = pipeline.Context.load(folder)
@@ -75,7 +77,8 @@ def start(*, source: str, profile: str, ref: str | None, mode: str, region: str,
 
 
 def start_claude_only(*, source: str, ref: str | None, mode: str, project: str | None, foreground: bool,
-                      max_agents: int | None = None, auth: str = "subscription", profile: str | None = None, region: str | None = None) -> int:
+                      max_agents: int | None = None, auth: str = "subscription", profile: str | None = None, region: str | None = None,
+                      legacy: str | None = None) -> int:
     """A Claude-only run (docs/release-1.md, section 2): the snapshot and the Claude assessment, in one commands.worker, with no AWS resources.
     With Amazon Bedrock, the AWS profile (or a Bedrock API key) is used to sign Claude in, and for nothing else."""
     from reframe.claude import pipeline as claude_pipeline
@@ -89,7 +92,7 @@ def start_claude_only(*, source: str, ref: str | None, mode: str, project: str |
     except (Stop, ReframeError) as error:
         return commands._fail(error if isinstance(error, Stop) else Stop(Outcome.REFUSED, str(error)))
     folder.update(tools="claude", project=project, source=source, ref=ref, mode=mode, started_at=iso(), stage="snapshot", status="RUNNING",
-                  **({"profile": profile, "region": region or "us-east-1"} if profile else {}))
+                  **({"profile": profile, "region": region or "us-east-1"} if profile else {}), **({"legacy": legacy} if legacy else {}))
     claude_pipeline.request(pipeline.Context.load(folder), auth=auth, max_agents=max_agents, mode=mode)
     ui.section(f"Run {folder.root.name} · Claude only")
     signin = {"subscription": "your Claude subscription", "api-key": "your Anthropic API key",

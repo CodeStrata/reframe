@@ -11,6 +11,7 @@ import importlib
 import sys
 
 from reframe import __version__
+from reframe.source.profile import FAMILIES
 
 # how Claude signs in; the same as reframe.claude.preflight.AUTHS, kept here so the CLI starts without loading it
 AUTHS = ("subscription", "api-key", "bedrock")
@@ -66,6 +67,9 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--tools", choices=("both", "claude", "aws"), default="both",
                      help="both: AWS Transform and Claude, side by side (needs an AWS account); claude: Claude only, with no AWS at all; aws: "
                           "AWS Transform only (reframe claude adds Claude later)")
+    run.add_argument("--legacy", choices=FAMILIES, default=None,
+                     help="the codebase's family, overriding the stack profile Reframe works out after the snapshot (docs/any-legacy.md, "
+                          "section 4); AWS Transform is offered only for mainframe")
     run.add_argument("--max-agents", type=int, help="the agent limit for Claude's rule extraction (default 600; use 650 or more for CardDemo)")
     run.add_argument("--auth", choices=AUTHS, default=None,
                      help="how Claude signs in: your Claude subscription (default), an Anthropic API key in ANTHROPIC_API_KEY, or Amazon Bedrock "

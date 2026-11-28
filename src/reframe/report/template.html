@@ -266,6 +266,7 @@ function overview(){
   if (other.length) h += '<h3>Also assessed</h3><div class="grid">' + other.map(domainCard).join('') + '</div>';
   h += '<p class="small muted" style="margin-top:22px">Source: ' + esc(D.source.name) + (D.source.commit ? ', commit ' + esc(String(D.source.commit).slice(0, 12)) : '') +
     ', SHA-256 ' + esc(String(D.source.sha256 || '').slice(0, 16)) + '… · results retrieved ' + esc(D.retrieved_at || '') + ' · page built ' + esc(D.generated_at) + '</p>' +
+    (D.source.stack ? '<p class="small muted">Stack: ' + esc(D.source.stack) + '</p>' : '') +
     (D.source.package && D.source.package.summary ? '<details class="small muted"><summary>Package check: ' + esc(D.source.package.summary) + '</summary><ul>' +
       (D.source.package.notes || []).map(n => '<li>' + esc(n) + '</li>').join('') + '</ul></details>' : '');
   return h;

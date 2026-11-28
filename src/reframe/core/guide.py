@@ -211,6 +211,24 @@ def source() -> tuple[str, str | None] | None:
     return str(Path(archive).expanduser().resolve()), None
 
 
+def stack(chosen_source: str) -> str | None:
+    """The stack profile of a local source (L1-01), shown before the run starts; asked only when no family carries most of
+    the code. Returns the family the person chose, or None to keep what was found. A Git URL is profiled after the snapshot."""
+    from reframe.source import profile
+    path = Path(chosen_source)
+    if not path.exists():
+        ui.hint("The stack profile is worked out after the snapshot; reframe status shows it.")
+        return None
+    with ui.console.status("Working out the stack…"):
+        found = profile.profile_folder(path) if path.is_dir() else profile.profile_archive(path)
+    ui.state("Stack", profile.summary(found), "")
+    if found["found"] != "mixed":
+        return None
+    families = list(profile.FAMILIES)
+    picked = ui.choose("No family carries most of the code. Which is it?", [(f, "") for f in families], len(families))
+    return None if families[picked - 1] == "mixed" else families[picked - 1]
+
+
 # ---- 4 and 5. choices, summary, start ----------------------------------------------------------------
 
 
@@ -355,13 +373,14 @@ def run(args) -> int:
             if picked_source is None:
                 return 1
             chosen, ref = picked_source
+            legacy = stack(chosen)
             picked = claude_only_choices(chosen)
             if not claude_only_summary(chosen, ref, picked):
                 ui.hint("Nothing was started or created.")
                 return 0
             return commands.start_claude_only(source=chosen, ref=ref, mode=picked["mode"], project=picked["project"],
                                               foreground=bool(getattr(args, "foreground", False)), max_agents=picked["claude"]["max_agents"],
-                                              auth=picked["claude"]["auth"])
+                                              auth=picked["claude"]["auth"], **({"legacy": legacy} if legacy else {}))
         if not prerequisites(m):
             return 1
         sign = sign_in()
@@ -371,6 +390,7 @@ def run(args) -> int:
         if picked_source is None:
             return 1
         chosen, ref = picked_source
+        legacy = stack(chosen)
         picked = choices(chosen)
         if not summary(chosen, ref, sign, picked):
             ui.hint("Nothing was started or created.")
@@ -380,7 +400,8 @@ def run(args) -> int:
         ui.hint("Stopped. Nothing was started or created.")
         return 130
     return commands.start(source=chosen, profile=sign.profile, ref=ref, mode=picked["mode"], region=sign.region, project=picked["project"],
-                          graph=picked["graph"], terraform=None, foreground=bool(getattr(args, "foreground", False)), claude=picked.get("claude"))
+                          graph=picked["graph"], terraform=None, foreground=bool(getattr(args, "foreground", False)), claude=picked.get("claude"),
+                          **({"legacy": legacy} if legacy else {}))
 
 
 def setup_only(args) -> int:
