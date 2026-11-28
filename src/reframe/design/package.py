@@ -346,8 +346,14 @@ def design_md(s: dict[str, Any], books: dict[str, Any]) -> str:
         "## Testing", "", f"Every acceptance criterion in requirements.md is a test named by its ID ({len(s['acceptance'])} in all)."])
 
 
+def order_line(s: dict[str, Any]) -> list[str]:
+    """Where the capability comes in the order of replacement (P4-12), and why; nothing when there is no order."""
+    p = s.get("replacement")
+    return [f"**Order of replacement:** {p['position']} of {p['of']}, {p['wave_name']}. {p['reason']}", ""] if p else []
+
+
 def tasks_md(s: dict[str, Any], ts: list[dict[str, Any]]) -> str:
-    return "\n".join([f"# Implementation plan: {s['title']} ({s['id']})", "", status_line(s), ""] + task_lines(s, ts, numbered=True)) + "\n"
+    return "\n".join([f"# Implementation plan: {s['title']} ({s['id']})", "", status_line(s), ""] + order_line(s) + task_lines(s, ts, numbered=True)) + "\n"
 
 
 def spec_md(s: dict[str, Any], books: dict[str, Any]) -> str:
@@ -381,7 +387,7 @@ def speckit_plan(s: dict[str, Any], books: dict[str, Any], stack: dict[str, Any]
 
 
 def speckit_tasks(s: dict[str, Any], ts: list[dict[str, Any]]) -> str:
-    out = [f"# Tasks: {s['title']} ({s['id']})", "", status_line(s), "", "Each task names the role that does it; the role files are in .claude/agents/.", ""]
+    out = [f"# Tasks: {s['title']} ({s['id']})", "", status_line(s), ""] + order_line(s) + ["Each task names the role that does it; the role files are in .claude/agents/.", ""]
     for t in ts:
         out.append(f"- [ ] {t['id']} [{t['role']}] {md(t['title'])}. Requirements: {', '.join(t['requirements'])}"
                    + (f". Rules: {', '.join(t['rules'])}" if t["rules"] else "") + (f". Criteria: {', '.join(t['criteria'])}" if t.get("criteria") else "")
@@ -463,11 +469,17 @@ def traceability_md(specs: list[dict[str, Any]], ts: dict[str, list[dict[str, An
 
 
 def write(root: Path, specs: list[dict[str, Any]], books: dict[str, Any], stack: dict[str, Any] | None, journeys: list[dict[str, Any]],
-          prototype: Path | None, project: str, context: dict[str, str], programs: dict[str, list[str]] | None = None) -> dict[str, list[dict[str, Any]]]:
+          prototype: Path | None, project: str, context: dict[str, str], programs: dict[str, list[str]] | None = None,
+          replacement: dict[str, Any] | None = None) -> dict[str, list[dict[str, Any]]]:
     """Every form of the package under root. Returns the tasks by capability."""
+    placed = {p["key"]: p for p in (replacement or {}).get("order") or []}
+    specs = [{**s, "replacement": {**placed[s["key"]], "of": len(placed)}} if s["key"] in placed else s for s in specs]
+    by_order = sorted(specs, key=lambda s: (s["replacement"]["position"] if s.get("replacement") else len(specs) + 1))
+    ordered = [f"{s['replacement']['position']}. {s['id']} {md(s['title'])} ({s['replacement']['wave_name']}): {s['replacement']['reason']}"
+               for s in by_order if s.get("replacement")]
     datasets = {s["id"]: golden.dataset(s) for s in specs}
     ts = {s["id"]: tasks(s, datasets[s["id"]]) for s in specs}
-    contracts = "# Data contracts\n\nThe copybooks the capabilities' programs copy, as typed records, read from the legacy source.\n\n" + \
+    contracts = "# Data contracts\n\nThe copybooks, tables or entities the capabilities' code uses, as typed records, read from the legacy source.\n\n" + \
                 "\n".join(contract_md(c) for c in books.values())
     trace = traceability_md(specs, ts)
     product = product_md(specs, journeys, project, context.get("personas", ""), context.get("decisions", ""))
@@ -512,8 +524,9 @@ def write(root: Path, specs: list[dict[str, Any]], books: dict[str, Any], stack:
         "## Conventions", ""] + conventions() + ["", "## House conventions", "", handover.house(context.get("style", "")), "",
         "## Skills", "", "In `.claude/skills/`: " + ", ".join(f"`{n}`" for n in handover.SKILLS) + ". Fill in their placeholders first; START-HERE.md says how.", "",
         "## Capabilities", "", index, ""])
-    files["claude-code/tasks.md"] = "# Tasks\n\nBuild final capabilities first. Each task names its role and the IDs it implements.\n\n" + "\n\n".join(
-        f"## {s['id']} {md(s['title'])} ({s['status']})\n\n" + "\n".join(task_lines(s, ts[s["id"]])) for s in specs) + "\n"
+    files["claude-code/tasks.md"] = "# Tasks\n\n" + ("Build the capabilities in the order of replacement below, from their risk and what they touch (P4-12). "
+                                                    if ordered else "Build final capabilities first. ") + "Each task names its role and the IDs it implements.\n\n" + "\n\n".join(
+        f"## {s['id']} {md(s['title'])} ({s['status']})\n\n" + "\n".join(order_line(s) + task_lines(s, ts[s["id"]])) for s in by_order) + "\n"
     for s in specs:
         files[f"claude-code/specs/{s['folder']}.md"] = spec_md(s, books)
     if has_ui:
@@ -527,9 +540,12 @@ def write(root: Path, specs: list[dict[str, Any]], books: dict[str, Any], stack:
         "3. Every requirement, rule, acceptance criterion and task keeps its ID, so the build stays traceable to the legacy source (traceability.md).",
         "4. The target stack is the engineer's: " + (f"{stack['stack']}." if stack else "not given yet; nothing that depends on it is built until it is."),
         "5. Final capabilities (signed off) are built to as written; draft ones are confirmed with the owner first.",
-        "6. Order of replacement: final capabilities first; the risk-ranked order (P4-12) will replace this when it exists.",
+        ("6. Order of replacement: the order below, from each capability's risk and what it touches (P4-12): read-only first, then updates, then money, "
+         "security and audit; capabilities that share data or screens are built together. Draft ones are confirmed with the owner first."
+         if ordered else "6. Order of replacement: final capabilities first."),
         "7. A business rule is kept exactly; a historical artifact is carried only after asking.", "", "## Roles", ""]
-        + [f"- `{r}`: {ROLES[r][1]}" for r in ROLES] + ["", "## Technical context", "", handover.technical_context(stack), "",
+        + [f"- `{r}`: {ROLES[r][1]}" for r in ROLES] + (["", "## Order of replacement", ""] + ordered if ordered else [])
+        + ["", "## Technical context", "", handover.technical_context(stack), "",
                                                          "## House conventions", "", handover.house(context.get("style", "")), "", "## Conventions", ""] + conventions()) + "\n"
     for role in ROLES:
         files[f"spec-kit/.claude/agents/{role}.md"] = role_md(role)
@@ -667,7 +683,8 @@ def run(folder, context: Path | None = None, notes: str = "") -> dict[str, Any]:
         from reframe.source import profile
         stack_profile = profile.of_run(folder)  # START-HERE names the stack (docs/any-legacy.md, section 5.5)
         told = {**read_context(context), "legacy": f"{stack_profile['words']['languages']}, {stack_profile.get('family', 'mainframe')}"}
-        ts = write(root, specs, books, stack, journeys, prototype, project, told, programs)
+        from reframe.design import order
+        ts = write(root, specs, books, stack, journeys, prototype, project, told, programs, folder.load(order.FILE))
         problems = check(root, specs, ts)
         made = manifest(specs, ts, stack)
         same = latest is not None and (latest / "manifest.json").is_file() and json.loads((latest / "manifest.json").read_text()).get("digest") == digest(root)
