@@ -397,7 +397,8 @@ def stack_of(folder, stack: str | None) -> dict[str, Any] | None:
     return folder.load(STACK) or None
 
 
-def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = False, signoffs: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = False, signoffs: list[dict[str, Any]] | None = None,
+        screenless: bool = False) -> dict[str, Any]:
     """D6. `more(name, data)` gives a batch's extra input for a round (the decisions that name its capabilities);
     `signoffs` adds sign-offs read in the round; `plan_only` says what would be redone, and why, without a step."""
     from reframe.claude.steps import stop_for
@@ -407,7 +408,7 @@ def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = F
     project = folder.state["project"]
     if not (folder.load("outputs/reconcile/requirements.json") or {}).get("functions"):
         raise ValueError("run the reconciliation first")
-    if not folder.load("design/modern.json"):
+    if not screenless and not folder.load("design/modern.json"):  # a codebase with no screens has none to wait for (L1-04)
         raise ValueError("run the screen inventory, the flow, the journeys and the modern screens first")
     target = stack_of(folder, None if plan_only else stack)
     types = data_contracts.stack_types(target)

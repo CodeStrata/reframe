@@ -16,6 +16,7 @@ from reframe.design.legacy import STYLE
 
 PAGE = "outputs/design/index.html"
 EXTRA = """
+.note{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:8px;padding:10px 14px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.tile b{display:block;font-size:22px}
 .tile span{color:var(--muted);font-size:13px}
@@ -148,8 +149,9 @@ def draw(folder, value: dict[str, Any]) -> Path:
     c, m = value["counts"], (modern.get("counts") or {})
     how = ", ".join(f"{n} {h}" for h, n in (m.get("how") or {}).items() if n)
     stack = value.get("stack") or {}
-    tiles = [(len(inventory.get("screens") or []), "legacy screens"), (len(modern.get("screens") or []), "modern screens"), (len(journeys), "journeys"),
-             (m.get("mapped", 0), "legacy items mapped"), (c["capabilities"], "capabilities"), (c["final"], "final"), (c["draft"], "draft"),
+    left_out = modern.get("left_out") or ""  # a codebase with no screens (L1-04)
+    tiles = ([] if left_out else [(len(inventory.get("screens") or []), "legacy screens"), (len(modern.get("screens") or []), "modern screens"),
+                                  (len(journeys), "journeys"), (m.get("mapped", 0), "legacy items mapped")]) + [(c["capabilities"], "capabilities"), (c["final"], "final"), (c["draft"], "draft"),
              (c["requirements"], "requirements"), (c["criteria"], "acceptance criteria"), (c["contracts"], "data contracts"), (c["gaps"], "decision table gaps"),
              (c["questions"], "open SME questions")]
     domains: dict[str, dict[str, list[dict[str, Any]]]] = {}
@@ -167,11 +169,14 @@ def draw(folder, value: dict[str, Any]) -> Path:
                   if stack else "Target stack: not given yet, so the data contracts show neutral types.")
     notes = " ".join(e(n) for n in value.get("stack_notes") or [] if stack)
     contracts = "".join(contract_block(x) for x in value["contracts"].values())
+    nav = (f'<p class="muted">{e(folder.state.get("project") or "")}</p>' if left_out else
+           '<p class="muted"><a href="legacy/index.html">Legacy screens</a> · <a href="flow.html">Screen flow</a> · <a href="journeys.html">Journeys</a> ·\n'
+           f'<a href="modern.html">Modern screens</a> · <a href="prototype/index.html">Prototype</a> · {e(folder.state.get("project") or "")}</p>')
+    why = f'\n<p class="note"><b>No screens.</b> {e(left_out)}</p>' if left_out else ""
     body = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The design</title><style>{STYLE}{EXTRA}</style></head><body><main>
-<p class="muted"><a href="legacy/index.html">Legacy screens</a> · <a href="flow.html">Screen flow</a> · <a href="journeys.html">Journeys</a> ·
-<a href="modern.html">Modern screens</a> · <a href="prototype/index.html">Prototype</a> · {e(folder.state.get('project') or '')}</p>
-<h1>The design</h1>
+{nav}
+<h1>The design</h1>{why}
 <p class="muted">The modernized application's design, from the reconciled requirements and rules: the screens, the journeys, and a final specification
 for every capability. A capability in a signed-off function is final; every other one is draft. Reframe assembled each specification and checked
 every requirement, rule, screen and copybook it cites; a Claude step per function wrote the summaries, {c['written']} acceptance criteria for requirements

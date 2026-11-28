@@ -502,10 +502,12 @@ def write(root: Path, specs: list[dict[str, Any]], books: dict[str, Any], stack:
         files[f"{base}/design.md"] = design_md(s, books)
         files[f"{base}/tasks.md"] = tasks_md(s, ts[s["id"]])
     # Claude Code
+    has_ui = bool(prototype and prototype.is_file())  # a codebase with no screens has no prototype (L1-04)
     index = "\n".join(f"- [{s['id']} {md(s['title'])}](specs/{s['folder']}.md): {s['status']}, {s['runs_as']}" for s in specs)
     files["claude-code/CLAUDE.md"] = "\n".join([
         f"# {project}, modernized", "", "Build the modernized application from the specifications here. Each capability's specification is in `specs/`; "
-        "the build tasks, each for a role, are in `tasks.md`; the prototype in `ui-reference/index.html` is the UI to build to; the data contracts are in "
+        "the build tasks, each for a role, are in `tasks.md`; " + ("the prototype in `ui-reference/index.html` is the UI to build to; " if has_ui else
+        "the legacy codebase has no screens, so there is no prototype: the capabilities run as jobs or services; ") + "the data contracts are in "
         "`data-contracts.md`; `traceability.md` takes every ID back to the legacy source.", "", "## Target stack", "", stack_md(stack, context.get("architecture", "")), "",
         "## Conventions", ""] + conventions() + ["", "## House conventions", "", handover.house(context.get("style", "")), "",
         "## Skills", "", "In `.claude/skills/`: " + ", ".join(f"`{n}`" for n in handover.SKILLS) + ". Fill in their placeholders first; START-HERE.md says how.", "",
@@ -514,7 +516,8 @@ def write(root: Path, specs: list[dict[str, Any]], books: dict[str, Any], stack:
         f"## {s['id']} {md(s['title'])} ({s['status']})\n\n" + "\n".join(task_lines(s, ts[s["id"]])) for s in specs) + "\n"
     for s in specs:
         files[f"claude-code/specs/{s['folder']}.md"] = spec_md(s, books)
-    files["claude-code/ui-reference/README.md"] = ("# UI reference\n\n`index.html` is Reframe's clickable prototype of the modern screens: open it in a browser. "
+    if has_ui:
+        files["claude-code/ui-reference/README.md"] = ("# UI reference\n\n`index.html` is Reframe's clickable prototype of the modern screens: open it in a browser. "
                                                    "Each screen is a route (`#/<screen id>`); *Show the legacy screen* shows the 3270 screen it replaces.\n")
     # Spec Kit
     files["spec-kit/.specify/memory/constitution.md"] = "\n".join([
@@ -653,7 +656,7 @@ def run(folder, context: Path | None = None, notes: str = "") -> dict[str, Any]:
     books = (folder.load("design/contracts.json") or {}).get("contracts") or {}
     stack = folder.load(STACK) or None
     journeys = (folder.load("design/journeys.json") or {}).get("journeys") or []
-    prototype = folder.path("outputs/design/prototype/index.html")
+    prototype = None if (folder.load("design/modern.json") or {}).get("left_out") else folder.path("outputs/design/prototype/index.html")
     project = folder.state.get("project") or "the application"
     have = versions(folder)
     latest = folder.path(f"{FOLDER}/v{have[-1]}") if have else None
