@@ -8,7 +8,9 @@
 | a GitHub (or other Git) URL    | cloned into the run folder at --ref, then git archive of that commit       |
 
 Every archive is checked the same way before it is used: it opens, has no absolute or ".." paths and no
-links, and unpacks to at most 2 GB.
+links, and unpacks to at most 2 GB. Then the package check (reframe.source.package_check, MP-03) records what AWS
+Transform will make of it in package-check.json, before anything is uploaded, and the stack profile
+(reframe.source.profile, L1-01) what the codebase is, in stack-profile.json.
 """
 
 from __future__ import annotations
@@ -139,6 +141,15 @@ def take(folder: RunFolder, source: str, ref: str | None, runner: Runner = run_s
         shutil.copyfile(Path(source).expanduser(), archive)
     archive.chmod(0o600)
     files = check_archive(archive)
+    from reframe.source import package_check
+    checked = package_check.check_archive(archive)  # what AWS Transform will make of it (MP-03); the archive is not changed
+    folder.save(package_check.FILE, checked)
+    folder.event("package_checked", files=checked["files"], unnamed=checked["unnamed"]["count"], disagree=checked["disagree_count"],
+                 binary=checked["binary_count"], encodings=",".join(checked["encodings"]))
+    from reframe.source import profile
+    stack = profile.profile_archive(archive, folder.state.get("legacy"))  # what the codebase is (L1-01), with no model
+    folder.save(profile.FILE, stack)
+    folder.event("stack_profiled", family=stack["family"], found=stack["found"], told=stack.get("told") or "")
     data = archive.read_bytes()
     record: dict[str, Any] = {"source": source, "ref": ref, "form": form, "commit": commit, "files": files, "sha256": sha256_hex(data),
               "bytes": len(data), "archive": "source/archive.zip"}

@@ -2,7 +2,8 @@
 
 Read from the source with no model, each link citing its lines:
 
-- transaction to program, from the CSD (DEFINE TRANSACTION ... PROGRAM);
+- transaction to program, from the CSD (DEFINE TRANSACTION ... PROGRAM, as DFHCSDUP writes it) or from IBM's CICS
+  resource-builder YAML (`resourceDefinitions`, each `transaction` naming its `program`) (MP-02);
 - program to program, from EXEC CICS XCTL and LINK, and RETURN TRANSID to another transaction;
 - a target held in a variable is resolved from the program's MOVEs into it and the VALUE clauses of the program and the
   copybooks it copies; a target taken from a table, such as a menu's option table, is resolved to every program in the
@@ -136,8 +137,13 @@ def _first(pattern: str, text: str, default: str = "") -> str:
 
 
 def _copybooks(legacy: Path) -> dict[str, Path]:
-    return {p.stem.upper(): p for p in legacy.rglob("*") if p.is_file() and p.suffix.lower() in (".cpy", "")
-            and p.parent.name.lower().startswith("cpy")}
+    """Copybooks by name, from Reframe's table of source kinds (MP-01): wherever they are, by extension or content. Those in
+    a folder whose name starts with `cpy` come first, as before, when two share a name."""
+    from reframe.source import kinds
+    found: dict[str, Path] = {}
+    for p in sorted(kinds.copybooks(legacy), key=lambda p: (not p.parent.name.lower().startswith("cpy"), p.as_posix())):
+        found.setdefault(p.stem.upper(), p)
+    return found
 
 
 def read_program(path: Path, legacy: Path, copybooks: dict[str, Path]) -> Program:
@@ -230,15 +236,54 @@ def resolve(program: Program, expr: str, depth: int = 0) -> list[dict[str, Any]]
 
 # ---- the flow ----------------------------------------------------------------------------------------------------------
 
+CICS_NAME = r"([A-Za-z0-9$#@][^\s()]{0,7})"  # a CICS resource name: letters, digits and the national characters $ # @, up to 8
+
+
 def transactions(legacy: Path) -> list[dict[str, Any]]:
+    """Every transaction with its program, each citing the line that defines it: from the CSD's DEFINE statements and from
+    IBM's CICS resource-builder YAML. A transaction defined twice keeps every definition; the flow uses the first."""
+    from reframe.source import kinds
     found = []
-    for path in sorted(p for p in legacy.rglob("*") if p.is_file() and p.suffix.lower() == ".csd"):
+    for path in kinds.files(legacy, "csd"):
         text = path.read_text(errors="replace")
-        for m in re.finditer(r"DEFINE\s+TRANSACTION\((\w+)\)(.*?)(?=\bDEFINE\b|\Z)", text, re.S | re.I):
-            program = re.search(r"\bPROGRAM\((\w+)\)", m.group(2), re.I)
+        for m in re.finditer(r"DEFINE\s+TRANSACTION\(\s*" + CICS_NAME + r"\s*\)(.*?)(?=\bDEFINE\b|\Z)", text, re.S | re.I):
+            program = re.search(r"\bPROGRAM\(\s*" + CICS_NAME + r"\s*\)", m.group(2), re.I)
             if program:
                 found.append({"transaction": m.group(1).upper(), "program": program.group(1).upper(),
                               "lines": [f"{path.relative_to(legacy).as_posix()}:{text[:m.start()].count(chr(10)) + 1}"]})
+    for path in sorted(p for p in legacy.rglob("*") if p.is_file() and p.suffix.lower() in (".yaml", ".yml")):
+        found += resource_builder(path, legacy)
+    return found
+
+
+def resource_builder(path: Path, legacy: Path) -> list[dict[str, Any]]:
+    """The transactions in one file of IBM's CICS resource-builder YAML: a top-level `resourceDefinitions` list whose items
+    are `transaction:` mappings with a `name` and a `program`. Any other YAML gives nothing."""
+    import yaml
+    text = path.read_text(errors="replace")
+    if "resourceDefinitions" not in text:
+        return []
+    try:
+        root = yaml.compose(text, Loader=yaml.SafeLoader)
+    except yaml.YAMLError:
+        return []
+    if not isinstance(root, yaml.MappingNode):
+        return []
+    found = []
+    for key, value in root.value:
+        if key.value != "resourceDefinitions" or not isinstance(value, yaml.SequenceNode):
+            continue
+        for item in value.value:
+            if not isinstance(item, yaml.MappingNode):
+                continue
+            for kind, body in item.value:
+                if kind.value != "transaction" or not isinstance(body, yaml.MappingNode):
+                    continue
+                fields = {k.value: v.value for k, v in body.value if isinstance(v, yaml.ScalarNode)}
+                name, program = str(fields.get("name") or ""), str(fields.get("program") or "")
+                if re.fullmatch(CICS_NAME, name) and re.fullmatch(CICS_NAME, program):
+                    found.append({"transaction": name.upper(), "program": program.upper(),
+                                  "lines": [f"{path.relative_to(legacy).as_posix()}:{kind.start_mark.line + 1}"]})
     return found
 
 
@@ -273,8 +318,8 @@ def _branch(program: Program, line: int) -> tuple[int, int]:
 
 def flow(legacy: Path, screens: dict[str, Any]) -> dict[str, Any]:
     copybooks = _copybooks(legacy)
-    programs = {p.stem.upper(): read_program(p, legacy, copybooks) for p in sorted(legacy.rglob("*"))
-                if p.is_file() and p.suffix.lower() in (".cbl", ".cob")}
+    from reframe.source import kinds
+    programs = {p.stem.upper(): read_program(p, legacy, copybooks) for p in kinds.files(legacy, "cobol")}
     by_tran: dict[str, dict[str, Any]] = {}
     trans = transactions(legacy)
     for t in trans:

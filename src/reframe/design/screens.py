@@ -328,7 +328,8 @@ def run(folder, claude, context: Path | None = None, more=None, plan_only: bool 
         safe = "".join(c if c.isalnum() else "-" for c in (key or "no-domain")).strip("-")[:50]
         path = folder_in / f"screens-{safe}{'-links' if across else ''}.json"
         path.write_text(json.dumps(data, indent=1))
-        prompt = PROMPT.format(input=f"analysis/{project}/{path.relative_to(places['analysis']).as_posix()}", legacy=f"legacy/{project}")
+        from reframe.source import profile
+        prompt = profile.in_words(PROMPT, profile.of_run(folder)).format(input=f"analysis/{project}/{path.relative_to(places['analysis']).as_posix()}", legacy=f"legacy/{project}")
         answer, wrong, attempts = None, across or ["no answer"], 0
         for attempt in ((3,) if across else (1, 2)):  # the links pass: one more ask, with every other domain's screens
             attempts = attempt

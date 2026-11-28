@@ -148,5 +148,65 @@ class FlowTest(unittest.TestCase):
         self.assertIn("SPACES", " ".join(program.lines[first - 1:last]))
 
 
+RESOURCE_BUILDER = """# yaml-language-server: $schema=./resource-schema.json
+
+resourceDefinitions:
+  - mapset:
+      name: SIGN00
+      group: DEMOGRP
+  - transaction:
+      name: SG00
+      group: DEMOGRP
+      description: Sign on
+      program: SIGN00C
+  - program:
+      name: SIGN00C
+      group: DEMOGRP
+  - transaction:
+      name: "C$#@"
+      group: DEMOGRP
+      program: MENU00C
+"""
+
+
+class CicsDefinitionsTest(unittest.TestCase):
+    """MP-02: transactions from DFHCSDUP's DEFINE statements, national characters included, and from IBM's CICS
+    resource-builder YAML, each citing its line."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def write(self, name, text):
+        (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / name).write_text(text)
+
+    def test_national_characters_in_the_csd(self):
+        self.write("cics/DEMO.csd", " DEFINE TRANSACTION(C$01) GROUP(DEMO)\n        PROGRAM(#MENU@) TWASIZE(0)\n"
+                                    " DEFINE TRANSACTION( MN00 ) GROUP(DEMO) PROGRAM( MENU00C )\n")
+        self.assertEqual([(t["transaction"], t["program"], t["lines"]) for t in flow.transactions(self.root)],
+                         [("C$01", "#MENU@", ["cics/DEMO.csd:1"]), ("MN00", "MENU00C", ["cics/DEMO.csd:3"])])
+
+    def test_resource_builder_yaml(self):
+        self.write(".setup/zconfig/demo-definitions.yaml", RESOURCE_BUILDER)
+        self.write(".setup/zconfig/region.yaml", "region:\n  transaction: XX00\n")  # other YAML gives nothing
+        self.write("broken.yaml", "resourceDefinitions: [unclosed\n")
+        found = flow.transactions(self.root)
+        self.assertEqual([(t["transaction"], t["program"], t["lines"]) for t in found],
+                         [("SG00", "SIGN00C", [".setup/zconfig/demo-definitions.yaml:7"]), ("C$#@", "MENU00C", [".setup/zconfig/demo-definitions.yaml:15"])])
+        lines = (self.root / ".setup/zconfig/demo-definitions.yaml").read_text().splitlines()
+        self.assertEqual(lines[6].strip(), "- transaction:")
+
+    def test_yaml_transactions_reach_their_programs_in_the_flow(self):
+        self.write("cbl/SIGN00C.cbl", SIGNON)
+        self.write("cbl/MENU00C.cbl", MENU)
+        self.write("cpy/MENU02Y.cpy", MENU_TABLE)
+        self.write("defs.yml", RESOURCE_BUILDER)
+        found = flow.flow(self.root, inventory.inventory(self.root))
+        self.assertEqual({(x["from"], x["to"]) for x in found["links"] if x["kind"] == "transaction"}, {("SG00", "SIGN00C"), ("C$#@", "MENU00C")})
+        self.assertEqual(flow.check(found, self.root), [])  # every cited line exists
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -15,7 +15,8 @@ from typing import Any
 from reframe.design.legacy import STYLE
 
 PAGE = "outputs/design/flow.html"
-KINDS = {"key": "key", "xctl": "transfer (XCTL)", "link": "call (LINK)", "return": "next transaction", "transaction": "transaction"}
+KINDS = {"key": "key", "xctl": "transfer (XCTL)", "link": "call (LINK)", "return": "next transaction", "transaction": "transaction",
+         "href": "link", "form": "form", "redirect": "redirect", "renders": "renders"}  # the last four: the general reader's (L1-05)
 
 
 def _cites(lines: list[str]) -> str:
@@ -160,15 +161,20 @@ def draw(folder, screens: dict[str, Any], found: dict[str, Any]) -> Path:
             + (f" · from {', '.join(_target(c, screens_of, titles) for c in comes)}" if comes else "") + "</p>"
             + ('<div class="wrap"><table><tr><th>By</th><th>Goes to</th><th>Lines</th></tr>' + "".join(rows) + "</table></div>" if rows
                else '<p class="muted">No transfer found from this screen.</p>'))
-    unresolved = "".join(f"<li><code>{html.escape(u['program'])}</code> {html.escape(u['kind'])} <code>{html.escape(u['expression'])}</code> at "
-                         f"{_cites(u['lines'])}</li>" for u in found["unresolved"]) or '<li class="muted">None.</li>'
+    unresolved = "".join(f"<li><code>{html.escape(u.get('program') or u.get('from', ''))}</code> {html.escape(u['kind'])} "
+                         f"<code>{html.escape(u.get('expression') or u.get('to', ''))}</code> at {_cites(u['lines'])}"
+                         + (f" ({html.escape(u['why'])})" if u.get("why") else "") + "</li>" for u in found["unresolved"]) or '<li class="muted">None.</li>'
     c = found["counts"]
+    read = (f"Read by Reframe's general reader: {c['by_pattern']} links settled by the code's patterns (links, forms, redirects, routes and the views "
+            f"they render), with no model, and {c['by_model']} by a checked Claude step; each with the lines that show it. "
+            f"{len(found['unresolved'])} link(s) the source leaves open." if found.get("reader") == "general" else
+            f"Read from the source with no model: {c['transaction']} transactions, {c['xctl']} transfers, {c['link']} calls, {c['return']} returns to "
+            f"another transaction and {c['key']} key links, each with the lines that show it. {len(found['unresolved'])} transfer(s) the source leaves open.")
     body = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Screen flow</title><style>{STYLE}{MAP_STYLE}</style></head><body><main>
 <p class="muted"><a href="legacy/index.html">Legacy screens</a> · {html.escape(folder.state.get('project') or '')}</p>
 <h1>How the screens connect</h1>
-<p class="muted">Read from the source with no model: {c['transaction']} transactions, {c['xctl']} transfers, {c['link']} calls, {c['return']} returns to another
-transaction and {c['key']} key links, each with the lines that show it. {len(found['unresolved'])} transfer(s) the source leaves open.</p>
+<p class="muted">{read}</p>
 <h2>Map</h2><p class="muted">Columns by distance from the screens nothing leads to. Arrows: transfers, menu options and keys that move forward.
 F3, F12, returns to the screen a user came from, links to an earlier column and transfers to the sign-on are left out; each screen below lists them.</p>
 {diagram(screens, found)}

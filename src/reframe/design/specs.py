@@ -139,13 +139,39 @@ def example_criteria(reqs: list[dict[str, Any]], rules: dict[str, Any]) -> list[
     return found
 
 
-def runs_as(rules: list[dict[str, Any]], online: set[str]) -> str:
+def what_runs(legacy: Path) -> tuple[set[str], set[str]]:
+    """For any stack but the mainframe (L1-07): the source files of job definitions and of routes, each with the files it
+    uses, by path in capitals (a program's name, L1-02)."""
+    from reframe.design.general import used_files
+    from reframe.source import profile
+    stems: dict[str, list[str]] = defaultdict(list)
+    for item in legacy.rglob("*"):
+        if item.is_file():
+            stems[item.stem].append(item.relative_to(legacy).as_posix())
+    jobs: set[str] = set()
+    routes: set[str] = set()
+    for what, into in (("jobs", jobs), ("routes", routes)):
+        for rel in profile.files_with(legacy, what):
+            into |= {x.upper() for x in [rel, *used_files(legacy, rel, stems)]}
+    return jobs, routes
+
+
+def runs_as(rules: list[dict[str, Any]], online: set[str], jobs: set[str] | None = None, routes: set[str] | None = None) -> str:
     """How the capability runs in the new application: online (behind screens), as a scheduled job (from JCL), or both;
-    a service when the source shows neither."""
+    a service when the source shows neither. For any stack but the mainframe (L1-07, docs/any-legacy.md section 5.4),
+    `jobs` and `routes` are the source files of job definitions and routes, with the files they use: a rule whose code
+    is one of them, or whose entry cites one, runs as a scheduled job, or as a service when no screen reaches it; a
+    library when nothing in the source shows how it runs."""
     entries = [e.lower() for r in rules for e in r.get("entry") or []]
     on = any("/csd/" in e or e.endswith(".csd") for e in entries) or any(str(r.get("program", "")).upper() in online for r in rules)
     job = any(re.search(r"/(jcl|proc|scheduler)/|\.jcl\b|\.prc\b", e) for e in entries)
-    return "online and scheduled job" if on and job else "online" if on else "scheduled job" if job else "service"
+    if jobs is None:
+        return "online and scheduled job" if on and job else "online" if on else "scheduled job" if job else "service"
+    code = {str(r.get("program", "")).upper() for r in rules} | {e.rsplit(":", 1)[0].upper() for e in entries}
+    on = on or bool(code & online)
+    job = job or bool(code & jobs)
+    served = bool(code & (routes or set()))
+    return "online and scheduled job" if on and job else "online" if on else "scheduled job" if job else "service" if served else "library"
 
 
 def screens_for(key: str, codes: set[str], rule_keys: set[str], modern: dict[str, Any], journeys: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
@@ -191,7 +217,8 @@ def questions_for(rule_keys: list[str], rules: dict[str, Any], sme: list[dict[st
     return found
 
 
-def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None = None,
+             contracts: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     """Every capability's specification without the model's parts, and what the model step is to write for each."""
     requirements = folder.load("outputs/reconcile/requirements.json") or {}
     rules = {r["key"]: r for r in (folder.load("outputs/reconcile/rules.json") or {}).get("rules") or []}
@@ -205,7 +232,15 @@ def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None 
         signed[x["function"]].append({"reviewer": x.get("reviewer", ""), "at": x.get("at", ""), "comment": x.get("comment", "")})
     online = {p["name"].upper() for s in inventory.get("screens") or [] for p in s.get("programs") or []} | \
              {str(t.get("program", "")).upper() for t in flow.get("transactions") or []}
-    uses = data_contracts.uses(legacy) if legacy and legacy.is_dir() else {}
+    jobs: set[str] | None = None
+    routes: set[str] | None = None
+    if contracts is not None:  # any stack but the mainframe (L1-06): the tables and entities each source file names
+        from reframe.design import schema
+        uses = schema.uses(legacy, contracts) if legacy and legacy.is_dir() else {}
+        if legacy and legacy.is_dir():
+            jobs, routes = what_runs(legacy)
+    else:
+        uses = data_contracts.uses(legacy) if legacy and legacy.is_dir() else {}
     domain_of = {f: d for d in requirements.get("domains") or [] for f in d.get("functions") or []}
     names = requirements.get("names") or {}
     found = []
@@ -234,7 +269,7 @@ def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None 
                 "domain_key": domain.get("key", ""), "number": cap["number"], "title": cap.get("title", ""), "story": cap.get("story", ""),
                 "risk": cap.get("risk", ""), "touches": cap.get("touches") or [],
                 "status": "final" if signed.get(page) else "draft", "signed_off": signed.get(page) or [],
-                "runs_as": runs_as(mine, online),
+                "runs_as": runs_as(mine, online, jobs, routes),
                 "requirements": [{"key": f"{page}/{q['code']}", "code": q["code"], "kind": q.get("kind", ""), "pattern": q.get("pattern", ""), "text": q["text"],
                                   "rules": q.get("rules") or [], "class": requirement_class([rules[k] for k in q.get("rules") or [] if k in rules])} for q in reqs],
                 "rules": [{"key": r["key"], "name": r.get("name", ""), "kind": r.get("kind", ""), "class": class_of(r.get("kind", "")),
@@ -397,7 +432,8 @@ def stack_of(folder, stack: str | None) -> dict[str, Any] | None:
     return folder.load(STACK) or None
 
 
-def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = False, signoffs: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = False, signoffs: list[dict[str, Any]] | None = None,
+        screenless: bool = False) -> dict[str, Any]:
     """D6. `more(name, data)` gives a batch's extra input for a round (the decisions that name its capabilities);
     `signoffs` adds sign-offs read in the round; `plan_only` says what would be redone, and why, without a step."""
     from reframe.claude.steps import stop_for
@@ -407,12 +443,22 @@ def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = F
     project = folder.state["project"]
     if not (folder.load("outputs/reconcile/requirements.json") or {}).get("functions"):
         raise ValueError("run the reconciliation first")
-    if not folder.load("design/modern.json"):
+    if not screenless and not folder.load("design/modern.json"):  # a codebase with no screens has none to wait for (L1-04)
         raise ValueError("run the screen inventory, the flow, the journeys and the modern screens first")
     target = stack_of(folder, None if plan_only else stack)
     types = data_contracts.stack_types(target)
-    built = assemble(folder, places["legacy"], signoffs)
-    books = data_contracts.contracts(places["legacy"], set(built["books"]), types)
+    from reframe.source import profile
+    stack_profile = profile.of_run(folder)
+    schema_problems: list[str] = []
+    if stack_profile.get("family", "mainframe") == "mainframe":
+        built = assemble(folder, places["legacy"], signoffs)
+        books = data_contracts.contracts(places["legacy"], set(built["books"]), types)
+    else:  # the schema with no model and the entities by a checked step (L1-06)
+        from reframe.design import schema
+        read = schema.read(folder, None if plan_only else claude, places["legacy"], stack_profile, types)
+        schema_problems = [f"data contracts: {p}" for p in read["problems"]]
+        built = assemble(folder, places["legacy"], signoffs, read["contracts"])
+        books = {name: c for name, c in read["contracts"].items() if name in set(built["books"])}
     if not plan_only:
         folder.save(CONTRACTS, {"stack": target, "notes": types["notes"], "contracts": books})
     saved = folder.load(FILE, {}) or {}
@@ -443,7 +489,8 @@ def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = F
         safe = slug(name)[:50] + "-" + hashlib.sha256(name.encode()).hexdigest()[:6]  # unique: batches of one function share a long name
         path = folder_in / f"specs-{safe}.json"
         path.write_text(json.dumps(data, indent=1))
-        prompt = PROMPT.format(input=f"analysis/{project}/{path.relative_to(places['analysis']).as_posix()}", legacy=f"legacy/{project}")
+        from reframe.source import profile
+        prompt = profile.in_words(PROMPT, profile.of_run(folder)).format(input=f"analysis/{project}/{path.relative_to(places['analysis']).as_posix()}", legacy=f"legacy/{project}")
         answer, wrong, attempts = None, ["no answer"], 0
         for attempt in (1, 2):
             attempts = attempt
@@ -491,9 +538,11 @@ def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = F
     value = {"batches": kept, "log": log, "stack": target, "stack_notes": types["notes"],
              "specs": [{k: s[k] for k in ("key", "function", "function_name", "domain", "number", "title", "status", "runs_as")} for s in specs],
              "counts": counts(specs, books),
-             "problems": batch_problems + found,
+             "problems": batch_problems + schema_problems + found,
              "steps": len(todo), "cost_usd": round(sum(x.get("cost_usd") or 0 for x in log), 2)}
     folder.save(FILE, value)
+    from reframe.design import order
+    folder.save(order.FILE, order.order(specs))  # the order of replacement (P4-12), from risk and what each touches
     value["full"] = specs
     value["contracts"] = books
     value["round"] = told
@@ -509,7 +558,7 @@ def counts(specs: list[dict[str, Any]], books: dict[str, Any]) -> dict[str, Any]
             "contracts": len(books), "tables": sum(len(s["tables"]) for s in specs), "gaps": sum(s["gaps"] for s in specs),
             "questions": len({q["id"] or q["question"] for s in specs for q in s["questions"]}),
             "classes": {c: sum(1 for s in specs for r in s["rules"] if r["class"] == c) for c in CLASS_ORDER},
-            "runs_as": {k: sum(1 for s in specs if s["runs_as"] == k) for k in ("online", "scheduled job", "online and scheduled job", "service")}}
+            "runs_as": {k: sum(1 for s in specs if s["runs_as"] == k) for k in ("online", "scheduled job", "online and scheduled job", "service", "library")}}
 
 
 def main(argv: list[str] | None = None) -> int:

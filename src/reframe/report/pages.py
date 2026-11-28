@@ -122,5 +122,5 @@ def index(site: Path, pattern: str = "*/*/manifest.json", title: str = "Reframe 
             "main{max-width:900px;margin:0 auto;padding:32px 24px}.muted{color:var(--muted)}"
             ".card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:12px;"
             "text-decoration:none;color:var(--ink)}.card:hover{border-color:var(--accent)}.card h2{margin:0 0 4px;font-size:18px}.card p{margin:0;color:var(--muted)}"
-            "</style></head><body><main><h1>" + html.escape(title) + "</h1><p class=\"muted\">Mainframe assessments published by Reframe, cleaned of the "
+            "</style></head><body><main><h1>" + html.escape(title) + "</h1><p class=\"muted\">Legacy assessments published by Reframe, cleaned of the "
             "identifiers of the accounts that ran them. Each is model output, for people to review.</p>" + cards + "</main></body></html>\n")

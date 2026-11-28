@@ -223,6 +223,9 @@ def changes_md(n: int, report: dict[str, Any]) -> str:
         out += ["## The context", ""] + [f"- Added {f}" for f in ctx["added"]] + [f"- Changed {f}" for f in ctx["changed"]] + [f"- Removed {f}" for f in ctx["removed"]] + [""]
     for stage, title in (("journeys", "Journeys"), ("screens", "Modern screens"), ("specs", "Final specifications")):
         r = report["stages"].get(stage) or {"redone": [], "kept": []}
+        if r.get("left_out"):
+            out += [f"## {title}", "", "- Left out: the codebase has no screens.", ""]
+            continue
         out += [f"## {title}", ""]
         out += [f"- Made: {x['name'] or 'No domain'} (new)." if x["changed"] == ["new"] else f"- Redone: {x['name'] or 'No domain'}, because {words(stage, x['changed'])}."
                 for x in r["redone"]]
@@ -242,6 +245,19 @@ def changes_md(n: int, report: dict[str, Any]) -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
+def without_screens(stack: dict[str, Any], found: dict[str, Any]) -> str:
+    """Why the design has no screens (L1-04, docs/any-legacy.md section 5.4), or "" when it has some: no reader found a
+    screen and the stack profile found no screen definitions, views, templates or forms."""
+    if found.get("screens") or (stack.get("has") or {}).get("ui", {}).get("count"):
+        return ""
+    has = stack.get("has") or {}
+    what = ("a batch system" if has.get("jobs", {}).get("count") and not has.get("routes", {}).get("count")
+            else "a service" if has.get("routes", {}).get("count") else "a library")
+    return (f"This codebase has no screens: it looks like {what}, and Reframe found no screen definitions, views, templates or forms in it. "
+            "The journeys, the modern screens and the prototype are left out; the final specifications, golden datasets, package and "
+            "backlog are written as for any codebase.")
+
+
 def run(folder, claude, context: Path | None = None, stack: str | None = None, plan_only: bool = False) -> dict[str, Any]:
     from reframe.claude.workspace import paths
     from reframe.design import designpage, flow, flowpage, inventory, journeypage, journeys, legacy, modernpage, package, prototype, screens, specs
@@ -259,33 +275,56 @@ def run(folder, claude, context: Path | None = None, stack: str | None = None, p
                               "context_files": {"added": sorted(set(got["files"]) - set(before)), "removed": sorted(set(before) - set(got["files"])),
                                                 "changed": sorted(f for f in got["files"] if f in before and before[f] != got["files"][f])},
                               "signoffs": got["signoffs"], "journey_signoffs": got["journey_signoffs"], "ignored": got["ignored"]}
+    from reframe.source import profile
+    left_out = without_screens(profile.of_run(folder), inventory.inventory(paths(folder)["legacy"]))
     if plan_only:
-        report["stages"]["journeys"] = journeys.run(folder, claude, context, for_journeys, plan_only=True)["round"]
-        report["stages"]["screens"] = screens.run(folder, claude, context, for_screens, plan_only=True)["round"]
-        report["stages"]["specs"] = specs.run(folder, claude, stack, for_specs, plan_only=True, signoffs=got["signoffs"])["round"]
+        if left_out:
+            report["stages"]["journeys"] = report["stages"]["screens"] = {"redone": [], "kept": [], "left_out": left_out}
+        else:
+            report["stages"]["journeys"] = journeys.run(folder, claude, context, for_journeys, plan_only=True)["round"]
+            report["stages"]["screens"] = screens.run(folder, claude, context, for_screens, plan_only=True)["round"]
+        report["stages"]["specs"] = specs.run(folder, claude, stack, for_specs, plan_only=True, signoffs=got["signoffs"], screenless=bool(left_out))["round"]
         report["note"] = "Screens and specifications whose journeys or screens a redone part changes are redone too; this plan cannot see those yet."
         return report
     folder.update(design={**state, "round": number, "status": "running", "context": str(context) if context else "", "started_at": iso()})
     legacy_folder = paths(folder)["legacy"]
-    found = inventory.inventory(legacy_folder)
-    folder.save("design/screens.json", found)
+    stack_profile = profile.of_run(folder)
+    if stack_profile.get("family", "mainframe") == "mainframe":  # the exact readers: BMS maps and CICS, with no model
+        found = inventory.inventory(legacy_folder)
+        folder.save("design/screens.json", found)
+        linked = flow.flow(legacy_folder, found)
+        linked["problems"] = flow.check(linked, legacy_folder)
+    else:  # the general reader (L1-05): fields and actions by a checked Claude step; links by pattern, then a checked step
+        from reframe.design import general
+        views = profile.files_with(legacy_folder, "ui")
+        found = general.read_screens(folder, claude, legacy_folder, views, stack_profile["words"]["languages"]) if views else \
+            {"reader": "general", "screens": [], "maps": 0, "mapsets": 0, "fields": 0, "problems": 0}
+        linked = general.read_flow(folder, claude, legacy_folder, found, stack_profile)
+        linked["problems"] = general.check(linked, legacy_folder)
+        found.pop("round", None)
+        folder.save("design/screens.json", found)
+        report["reader"] = {"screens": found.get("steps", 0), "links": linked["counts"]}
+    left_out = without_screens(stack_profile, found)
     legacy.draw_all(folder, found)
-    linked = flow.flow(legacy_folder, found)
-    linked["problems"] = flow.check(linked, legacy_folder)
     folder.save("design/flow.json", linked)
     flowpage.draw(folder, found, linked)
-    value = journeys.run(folder, claude, context, for_journeys)
-    journeypage.draw(folder, value)
-    report["stages"]["journeys"] = value["round"]
+    if left_out:  # a batch system, a service or a library: no journeys, modern screens or prototype, and the page says why
+        folder.save("design/journeys.json", {"journeys": [], "left_out": left_out})
+        folder.save("design/modern.json", {"screens": [], "domains": {}, "counts": {}, "left_out": left_out})
+        report["stages"]["journeys"] = report["stages"]["screens"] = {"redone": [], "kept": [], "left_out": left_out}
+    else:
+        value = journeys.run(folder, claude, context, for_journeys)
+        journeypage.draw(folder, value)
+        report["stages"]["journeys"] = value["round"]
+        for_journeys, for_screens, for_specs = routers(folder, got, routed)
+        value = screens.run(folder, claude, context, for_screens)
+        modernpage.draw(folder, value)
+        report["stages"]["screens"] = value["round"]
+        data = prototype.build(folder.load("design/screens.json"), folder.load("design/modern.json"), folder.load("design/journeys.json"),
+                               (folder.load("outputs/reconcile/rules.json") or {}).get("rules") or [], folder.state.get("project") or "")
+        prototype.draw(folder, data, got["tokens"])
     for_journeys, for_screens, for_specs = routers(folder, got, routed)
-    value = screens.run(folder, claude, context, for_screens)
-    modernpage.draw(folder, value)
-    report["stages"]["screens"] = value["round"]
-    data = prototype.build(folder.load("design/screens.json"), folder.load("design/modern.json"), folder.load("design/journeys.json"),
-                           (folder.load("outputs/reconcile/rules.json") or {}).get("rules") or [], folder.state.get("project") or "")
-    prototype.draw(folder, data, got["tokens"])
-    for_journeys, for_screens, for_specs = routers(folder, got, routed)
-    value = specs.run(folder, claude, stack, for_specs, signoffs=got["signoffs"])
+    value = specs.run(folder, claude, stack, for_specs, signoffs=got["signoffs"], screenless=bool(left_out))
     designpage.draw(folder, value)
     report["stages"]["specs"] = value["round"]
     report["problems"] = value["problems"]

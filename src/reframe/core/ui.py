@@ -24,7 +24,7 @@ STEPS = "Prerequisites  →  Sign in  →  Source  →  AWS Transform and Claude
 
 def header(subtitle: str = "AWS Transform · Claude · Reconciliation · Design") -> None:
     content = Text("REFRAME\n", style="bold bright_cyan")
-    content.append("From mainframe source to reviewed requirements, business rules and a design to build from\n", style="bold white")
+    content.append("From legacy source to reviewed requirements, business rules and a design to build from\n", style="bold white")
     content.append(STEPS, style="dim")
     console.print(Panel(content, border_style="cyan", padding=(1, 2), subtitle=subtitle))
 

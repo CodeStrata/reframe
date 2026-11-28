@@ -77,7 +77,7 @@ def blind(item: dict[str, Any], with_note: bool) -> dict[str, Any]:
             "defect_note": item["defect_note"] if with_note else ""}
 
 
-def page(rows: list[dict[str, Any]], project: str, origin: str) -> str:
+def page(rows: list[dict[str, Any]], project: str, origin: str, guide_text: str = GUIDE) -> str:
     def code(ex: dict[str, Any]) -> str:
         if ex["missing"]:
             return f"<p class='missing'>{html.escape(ex['cite'])}: not in the snapshot</p>"
@@ -87,7 +87,7 @@ def page(rows: list[dict[str, Any]], project: str, origin: str) -> str:
         f"<section id='{r['id']}'><h2>{r['id']} <small>{html.escape(r['program'])}</small></h2><p class='rule'>{html.escape(r['rule'])}</p>"
         + (f"<p class='note'><b>Possible defect:</b> {html.escape(r['defect_note'])}</p>" if r["defect_note"] else "")
         + "".join(code(ex) for ex in r["excerpts"]) + "</section>" for r in rows)
-    guide = html.escape(GUIDE).replace("\n\n", "</p><p>").replace("\n", " ")
+    guide = html.escape(guide_text).replace("\n\n", "</p><p>").replace("\n", " ")
     guide = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", re.sub(r"`(.+?)`", r"<code>\1</code>", guide))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Expert check: {html.escape(project)}</title><style>
@@ -125,9 +125,12 @@ def pack(folder: RunFolder, out: Path, size: int = 40, seed: int = 7) -> dict[st
     for r in rows:
         writer.writerow([r["id"], r["program"], r["rule"][:200], "", "", "", ""])
     snapshot = (folder.load("snapshot.json") or {}).get("sha256", "")
-    files = {"index.html": page(rows, project, origin), "verdicts.csv": sheet.getvalue(),
+    from reframe.source import profile
+    stack = profile.of_run(folder)
+    guide = f"The source is {stack['words']['languages']} ({stack['family']}).\n\n{profile.in_words(GUIDE, stack)}"
+    files = {"index.html": page(rows, project, origin, guide), "verdicts.csv": sheet.getvalue(),
              "README.md": f"# Expert check: {project}\n\nOpen `index.html`, judge each rule against the source lines shown, and fill in "
-                          f"`verdicts.csv`; send it back.\n\n{GUIDE}\n\nThe rules come from {origin}. The source is the snapshot "
+                          f"`verdicts.csv`; send it back.\n\n{guide}\n\nThe rules come from {origin}. The source is the snapshot "
                           f"with SHA-256 `{snapshot[:16]}`.\n",
              "pack.json": json.dumps({"format": "reframe-expert-pack/1", "run": folder.root.name, "project": project, "made_at": iso(),
                                       "snapshot_sha256": snapshot, "origin": origin, "items": [r["id"] for r in rows]}, indent=1) + "\n"}

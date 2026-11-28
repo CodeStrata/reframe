@@ -99,6 +99,20 @@ def prepare(ctx: Context, prompt: Callable[[str], str] | None, say: Callable[[st
 # ---- the worker ----------------------------------------------------------------------------------
 
 
+NOT_MAINFRAME = ("AWS Transform writes requirements and business rules only for mainframe code (docs/any-legacy.md, section 5.1), "
+                 "and this codebase's stack profile is {family}: {summary}. Nothing was created in AWS. Assess it with Claude only: "
+                 "reframe run --tools claude --source {source}")
+
+
+def refuse_unless_mainframe(folder: RunFolder) -> None:
+    """Stage 1's end: pipeline 1 goes on only for a mainframe codebase, before anything is made in AWS (L1-02)."""
+    from reframe.source import profile
+    stack = folder.load(profile.FILE)
+    if stack and stack.get("family") != "mainframe":
+        raise Stop(Outcome.REFUSED, NOT_MAINFRAME.format(family=stack["family"], summary=profile.summary(stack),
+                                                         source=folder.state.get("source", "<source>")))
+
+
 def work(ctx: Context, on_resources: Callable[[], Any] | None = None) -> Outcome:
     """Stages 1 to 8. Returns DONE, or raises Stop with the outcome to record. on_resources runs once the run's AWS
     resources exist (pipeline 2 starts there, alongside this pipeline)."""
@@ -108,6 +122,7 @@ def work(ctx: Context, on_resources: Callable[[], Any] | None = None) -> Outcome
     names = ctx.names()
     ctx.stage("snapshot")
     record = snapshot.take(ctx.folder, state["source"], state.get("ref"))
+    refuse_unless_mainframe(ctx.folder)
 
     ctx.stage("infrastructure")
     tf = ctx.terraform()

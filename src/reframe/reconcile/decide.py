@@ -211,7 +211,8 @@ class Batch:
                        + ("; " if documents and answers else "")
                        + (f"answered SME questions in analysis/{project}/reframe/reconcile/{self.name}-answers.json" if answers else "") + ".")
         from reframe.reconcile.units import one_tool
-        return one_tool(self.folder, PROMPT.format(input=f"analysis/{project}/{path.relative_to(self.places['analysis']).as_posix()}",
+        from reframe.source import profile
+        return one_tool(self.folder, profile.in_words(PROMPT, profile.of_run(self.folder)).format(input=f"analysis/{project}/{path.relative_to(self.places['analysis']).as_posix()}",
                                                    legacy=f"legacy/{project}", context=context, kinds=KIND_GUIDE, examples=EXAMPLE_GUIDE), ONE_TOOL)
 
     def answers(self) -> list[dict[str, Any]]:

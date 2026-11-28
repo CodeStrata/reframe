@@ -37,6 +37,15 @@ def status(args) -> int:
     ui.hint(f"{state.get('source')} · {state.get('mode')} mode" + (" · Claude only, no AWS" if alone else "")
             + (f" · worker running (process {pid})" if pid else ""))
     ui.state("Status", f"{state.get('status')} · stage {state.get('stage')}", STATUS_STYLE.get(str(state.get("status")), "bold yellow"))
+    from reframe.source import package_check, profile
+    stack = folder.load(profile.FILE)
+    if stack:
+        ui.state("Stack", profile.summary(stack), "")
+    checked = folder.load(package_check.FILE)
+    if checked and (not stack or stack.get("family") == "mainframe"):  # what AWS Transform makes of it: mainframe code only
+        ui.state("Package check", package_check.summary(checked), "")
+        for note in checked.get("notes", [])[1:]:
+            ui.hint(note)
     if state.get("graph"):
         graph = state["graph"]
         ui.state("Neptune", "existing cluster " + graph["name"] if graph["kind"] == "existing" else "a new graph", "")
