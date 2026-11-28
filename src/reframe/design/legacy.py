@@ -45,7 +45,14 @@ def _color(f: dict[str, Any]) -> str:
 
 
 def grid(screen: dict[str, Any]) -> str:
-    """The screen as <pre> text, a span per run of cells of one field."""
+    """The screen as <pre> text, a span per run of cells of one field. A screen the general reader read (L1-05) has no
+    3270 layout: it is shown as its field list, one line per field and action, citing the view's lines."""
+    if screen.get("reader") == "general":
+        rows = [f"{html.escape((f.get('label') or f['name'])[:40]):40} {'[' + html.escape(f['name']) + ']' if f['kind'] == 'input' else '<' + html.escape(f['name']) + '>'}"
+                + (f"  ({html.escape(f['validation'])})" if f.get("validation") else "") + f"  line {f['line']}" for f in screen["fields"]]
+        rows += [f"{'(' + html.escape(k.get('kind') or 'action') + ')':40} {html.escape(k['says'])}" + (f"  → {html.escape(k['target'])}" if k.get("target") else "")
+                 for k in screen["keys"]["shown"]]
+        return "<pre>" + "\n".join(rows or ["(no fields or actions found)"]) + "</pre>"
     lines, columns = screen["size"]
     chars = [[" "] * columns for _ in range(lines)]
     owner: list[list[int | None]] = [[None] * columns for _ in range(lines)]
@@ -116,7 +123,29 @@ def _fields(screen: dict[str, Any]) -> str:
             "<th>Initial text</th><th>BMS line</th></tr>" + "".join(rows) + "</table></div>")
 
 
+def general_page(screen: dict[str, Any], project: str) -> str:
+    """A screen the general reader read (L1-05): its fields and actions with the lines they are on, and its source file."""
+    programs = ", ".join(f"<code>{html.escape(p['name'])}</code>" for p in screen["programs"])
+    problems = "".join(f'<li class="warn">{html.escape(p)}</li>' for p in screen["problems"]) or '<li class="muted">None.</li>'
+    fields = "".join(f"<tr><td><code>{html.escape(f['name'] or '–')}</code></td><td>{html.escape(f.get('label') or '')}</td><td>{f['kind']}</td>"
+                     f"<td>{html.escape(f.get('validation') or '')}</td><td>{f['line']}</td></tr>" for f in screen["fields"])
+    actions = "".join(f"<tr><td>{html.escape(k['says'])}</td><td>{html.escape(k.get('kind') or '')}</td><td><code>{html.escape(k.get('target') or '')}</code></td>"
+                      f"<td>{k.get('line') or ''}</td></tr>" for k in screen["keys"]["shown"])
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{html.escape(screen['map'])} legacy screen</title><style>{STYLE}</style></head><body><main>
+<p class="muted"><a href="index.html">All legacy screens</a> · {html.escape(project)}</p>
+<h1>{html.escape(screen['title'] or screen['map'])}</h1>
+<p class="muted">Screen <code>{html.escape(screen['map'])}</code>, from the legacy source file <code>{html.escape(screen['file'])}</code> · the code behind it: {programs}</p>
+<p class="muted">Read by Reframe's general reader: the fields and actions by a Claude step whose every cited line Reframe checked. Model output, for review. The old page is not drawn.</p>
+<h2>Fields</h2><div class="wrap"><table><tr><th>Field</th><th>Label</th><th>Kind</th><th>Validation</th><th>Line</th></tr>{fields or '<tr><td colspan="5" class="muted">None found.</td></tr>'}</table></div>
+<h2>Actions</h2><div class="wrap"><table><tr><th>Action</th><th>Kind</th><th>Goes to, as written</th><th>Line</th></tr>{actions or '<tr><td colspan="4" class="muted">None found.</td></tr>'}</table></div>
+<h2>Checks</h2><ul>{problems}</ul>
+</main></body></html>"""
+
+
 def page(screen: dict[str, Any], project: str) -> str:
+    if screen.get("reader") == "general":
+        return general_page(screen, project)
     title = screen["title"] or screen["map"]
     c = screen["counts"]
     programs = ", ".join(f"<code>{html.escape(p['name'])}</code>" for p in screen["programs"]) or '<span class="warn">none found</span>'
@@ -136,6 +165,9 @@ def page(screen: dict[str, Any], project: str) -> str:
 
 
 def index(found: dict[str, Any], project: str) -> str:
+    how = (f"{found['maps']} screens, {found['fields']} fields, read from the views by Reframe's general reader (a checked Claude step)."
+           if found.get("reader") == "general" else
+           f"{found['maps']} maps in {found['mapsets']} mapsets, {found['fields']} fields, read from the BMS source with no model.")
     rows = []
     for s in found["screens"]:
         keys = s["keys"]
@@ -146,7 +178,7 @@ def index(found: dict[str, Any], project: str) -> str:
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Legacy screens</title><style>{STYLE}</style></head><body><main>
 <h1>Legacy screens</h1>
-<p class="muted">{html.escape(project)} · {found['maps']} maps in {found['mapsets']} mapsets, {found['fields']} fields, read from the BMS source with no model.
+<p class="muted">{html.escape(project)} · {how}
 {found['problems']} check problem(s).</p>
 <div class="wrap"><table><tr><th>Screen</th><th>Map</th><th>Programs</th><th>Inputs</th><th>Outputs</th><th>Keys that differ</th><th>Problems</th></tr>
 {''.join(rows)}</table></div></main></body></html>"""

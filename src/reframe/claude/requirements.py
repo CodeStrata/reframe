@@ -61,7 +61,8 @@ Use only what is in the file. Do not invent behaviour, values, systems or rules.
 
 def domain_input(model: dict[str, Any], domain: dict[str, Any]) -> dict[str, Any]:
     modules = [m for m in model.get("modules") or [] if m.get("domain") == domain["id"]]
-    names = {m.get("name", "").upper() for m in modules}
+    from reframe.claude.retrieve import module_keys
+    names = {key for m in modules for key in module_keys(m)}
     members = set(domain.get("members") or [])
     rules = [r for r in model.get("rules") or [] if r.get("domain") == domain["id"] or r.get("program", "").upper() in names]
     rule_ids = {r["id"] for r in rules}

@@ -65,7 +65,7 @@ ROLES = {
               "Use synthetic data only; never copy production or personal data.",
               "Keep the copybook and field names in a comment or mapping, so the legacy data can be migrated and compared."]),
     "api": ("API", "Builds the services and scheduled jobs the capability runs as, from the design notes.",
-            ["Follow each design note; the mainframe mechanics (VSAM, CICS, JCL, COMMAREA) are not to be copied.",
+            ["Follow each design note; the legacy platform's mechanics (on a mainframe: VSAM, CICS, JCL, COMMAREA) are not to be copied.",
              "A capability that runs as a scheduled job becomes a job with the same inputs, outputs and failure handling.",
              "Name the rules and requirements each endpoint or job implements."]),
     "test-generation": ("Test generation", "Writes an automated test for every acceptance criterion, named by its ID.",
@@ -175,7 +175,7 @@ def tasks(s: dict[str, Any], dataset: dict[str, Any] | None = None) -> list[dict
     add("business-rules", "Implement error handling and messages", by_class["error handling"] + by_class["formatting"],
         ["Show every message word for word; formatting rules may be restyled to the design system."], first)
     shape = {"online": "the services behind the screens", "scheduled job": "the scheduled job", "online and scheduled job": "the services and the scheduled job",
-             "service": "the service"}[s["runs_as"]]
+             "service": "the service", "library": "the library the rest of the application calls"}[s["runs_as"]]
     notes = [f"{rid.get(n['rule'], n['rule'])}: {n['note']}" for n in s["design_notes"]]
     add("api", f"Build {shape}", by_class["design note"] or (reqs if s["runs_as"] != "online" and not s["screens"] else []), notes or ["Expose the rules as the service the screens call."],
         [t["id"] for t in found if t["role"] in ("data", "business-rules")])
@@ -393,7 +393,7 @@ def speckit_tasks(s: dict[str, Any], ts: list[dict[str, Any]]) -> str:
 
 def role_md(role: str) -> str:
     name, what, rules = ROLES[role]
-    return "\n".join(["---", f"name: {role}", f"description: {what}", "---", "", f"You are the {name.lower()} role in the forward build of a modernized mainframe application.",
+    return "\n".join(["---", f"name: {role}", f"description: {what}", "---", "", f"You are the {name.lower()} role in the forward build of a modernized legacy application.",
                       "", what, "", "## Template", "", "For each task you take: read the task's requirements, rules and criteria by ID in the specification; "
                       "do the work; name the IDs you implemented; list what you could not do and why.", "", "## Guardrails", ""]
                      + [f"- {r}" for r in rules] + ["- The legacy source is read-only. Use synthetic data only.", "- A draft capability is confirmed with the owner before it is built.", ""]
@@ -474,11 +474,11 @@ def write(root: Path, specs: list[dict[str, Any]], books: dict[str, Any], stack:
     tech = "# Tech\n\n## Target stack\n\n" + stack_md(stack, context.get("architecture", "")) + "\n"
     files: dict[str, str] = {}
     known = handover.facts(specs, journeys, programs or {})
-    files["START-HERE.md"] = handover.start_here(known, project, stack, None)
+    files["START-HERE.md"] = handover.start_here(known, project, stack, None, context.get("legacy", ""))
     kept = [d for d in datasets.values() if d["cases"] or d["uncovered"]]
     comparer = Path(golden_compare.__file__).read_text()
     for form in FORMS:
-        files[f"{form}/START-HERE.md"] = handover.start_here(known, project, stack, form)
+        files[f"{form}/START-HERE.md"] = handover.start_here(known, project, stack, form, context.get("legacy", ""))
         files[f"{form}/data-contracts.md"] = contracts
         files[f"{form}/traceability.md"] = trace
         files[f"{form}/golden/README.md"] = golden.readme(kept)
@@ -502,10 +502,12 @@ def write(root: Path, specs: list[dict[str, Any]], books: dict[str, Any], stack:
         files[f"{base}/design.md"] = design_md(s, books)
         files[f"{base}/tasks.md"] = tasks_md(s, ts[s["id"]])
     # Claude Code
+    has_ui = bool(prototype and prototype.is_file())  # a codebase with no screens has no prototype (L1-04)
     index = "\n".join(f"- [{s['id']} {md(s['title'])}](specs/{s['folder']}.md): {s['status']}, {s['runs_as']}" for s in specs)
     files["claude-code/CLAUDE.md"] = "\n".join([
         f"# {project}, modernized", "", "Build the modernized application from the specifications here. Each capability's specification is in `specs/`; "
-        "the build tasks, each for a role, are in `tasks.md`; the prototype in `ui-reference/index.html` is the UI to build to; the data contracts are in "
+        "the build tasks, each for a role, are in `tasks.md`; " + ("the prototype in `ui-reference/index.html` is the UI to build to; " if has_ui else
+        "the legacy codebase has no screens, so there is no prototype: the capabilities run as jobs or services; ") + "the data contracts are in "
         "`data-contracts.md`; `traceability.md` takes every ID back to the legacy source.", "", "## Target stack", "", stack_md(stack, context.get("architecture", "")), "",
         "## Conventions", ""] + conventions() + ["", "## House conventions", "", handover.house(context.get("style", "")), "",
         "## Skills", "", "In `.claude/skills/`: " + ", ".join(f"`{n}`" for n in handover.SKILLS) + ". Fill in their placeholders first; START-HERE.md says how.", "",
@@ -514,7 +516,8 @@ def write(root: Path, specs: list[dict[str, Any]], books: dict[str, Any], stack:
         f"## {s['id']} {md(s['title'])} ({s['status']})\n\n" + "\n".join(task_lines(s, ts[s["id"]])) for s in specs) + "\n"
     for s in specs:
         files[f"claude-code/specs/{s['folder']}.md"] = spec_md(s, books)
-    files["claude-code/ui-reference/README.md"] = ("# UI reference\n\n`index.html` is Reframe's clickable prototype of the modern screens: open it in a browser. "
+    if has_ui:
+        files["claude-code/ui-reference/README.md"] = ("# UI reference\n\n`index.html` is Reframe's clickable prototype of the modern screens: open it in a browser. "
                                                    "Each screen is a route (`#/<screen id>`); *Show the legacy screen* shows the 3270 screen it replaces.\n")
     # Spec Kit
     files["spec-kit/.specify/memory/constitution.md"] = "\n".join([
@@ -653,7 +656,7 @@ def run(folder, context: Path | None = None, notes: str = "") -> dict[str, Any]:
     books = (folder.load("design/contracts.json") or {}).get("contracts") or {}
     stack = folder.load(STACK) or None
     journeys = (folder.load("design/journeys.json") or {}).get("journeys") or []
-    prototype = folder.path("outputs/design/prototype/index.html")
+    prototype = None if (folder.load("design/modern.json") or {}).get("left_out") else folder.path("outputs/design/prototype/index.html")
     project = folder.state.get("project") or "the application"
     have = versions(folder)
     latest = folder.path(f"{FOLDER}/v{have[-1]}") if have else None
@@ -661,7 +664,10 @@ def run(folder, context: Path | None = None, notes: str = "") -> dict[str, Any]:
         root = Path(tmp) / "package"
         inventory = (folder.load("design/screens.json") or {}).get("screens") or []
         programs = {s["map"]: [p["name"] for p in s.get("programs") or []] for s in inventory}
-        ts = write(root, specs, books, stack, journeys, prototype, project, read_context(context), programs)
+        from reframe.source import profile
+        stack_profile = profile.of_run(folder)  # START-HERE names the stack (docs/any-legacy.md, section 5.5)
+        told = {**read_context(context), "legacy": f"{stack_profile['words']['languages']}, {stack_profile.get('family', 'mainframe')}"}
+        ts = write(root, specs, books, stack, journeys, prototype, project, told, programs)
         problems = check(root, specs, ts)
         made = manifest(specs, ts, stack)
         same = latest is not None and (latest / "manifest.json").is_file() and json.loads((latest / "manifest.json").read_text()).get("digest") == digest(root)
