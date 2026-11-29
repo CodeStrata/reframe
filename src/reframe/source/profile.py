@@ -55,7 +55,16 @@ OTHER = {
 
 SHARED = {".inc", ".h", ".prc"}  # extensions more than one stack uses: classed by content
 SKIPPED_FOLDERS = {"node_modules", "bower_components", "vendor", "packages", "third_party", "thirdparty", ".git", ".svn", ".idea",
-                   ".vscode", "target", "bin", "obj", "dist", "build", ".gradle", "__pycache__"}
+                   ".vscode", "target", "bin", "obj", "dist", "build", ".gradle", "__pycache__", "umd", "esm"}
+# Libraries a web application keeps beside its own scripts, by name (found on eShopModernizing, L1-09): jQuery and its plugins,
+# Bootstrap, Modernizr, Popper, Respond and the like, their Visual Studio IntelliSense files and type definitions, ASP.NET's
+# own WebForms scripts, and the `lib` folder of wwwroot.
+LIBRARY_FILES = re.compile(r"^(jquery|bootstrap|modernizr|popper|respond|knockout|angular|react|react-dom|vue|lodash|underscore|moment|"
+                           r"require|backbone|handlebars|mustache|toastr|select2|signalr|_references)([.\-_].*)?\.(js|ts|css)$"
+                           r"|(-vsdoc|\.intellisense)\.js$|\.d\.ts$", re.I)
+LIBRARY_PATHS = re.compile(r"(^|/)(Scripts/WebForms|wwwroot/lib)/", re.I)
+BUILD_WRAPPERS = re.compile(r"(^|/)(mvnw|gradlew|build|restore|setup|install|clean|publish)\.(cmd|bat)$", re.I)
+"""Batch files that build or install the code, not jobs of the system."""
 
 LANGUAGE_FAMILY = {lang: family for lang, family in OTHER.values()} | {lang: "mainframe" for lang in MAINFRAME_LANGUAGES.values()} \
     | {"Natural": "4gl", "PHP": "web-script", "C": "native", "C++": "native", "JCL": "mainframe", "SQL": "data"}
@@ -86,7 +95,8 @@ WORDS = {
 
 def is_library(name: str) -> bool:
     parts = PurePosixPath(name).parts
-    return any(p in SKIPPED_FOLDERS for p in parts[:-1]) or bool(re.search(r"\.min\.(js|css)$", name)) or parts[-1].startswith(".")
+    return (any(p in SKIPPED_FOLDERS for p in parts[:-1]) or bool(re.search(r"\.min\.(js|css)$", name)) or parts[-1].startswith(".")
+            or bool(LIBRARY_FILES.search(parts[-1])) or bool(LIBRARY_PATHS.search(name)))
 
 
 def language(name: str, head: bytes) -> str | None:
@@ -127,6 +137,8 @@ def family_of(lines: dict[str, int]) -> str:
 
 
 def _matches(rules: list[tuple[str, str | None]], name: str, text: str) -> bool:
+    if rules is JOBS and BUILD_WRAPPERS.search(name):
+        return False
     for path_pattern, content_pattern in rules:
         if re.search(path_pattern, name, re.I) and (content_pattern is None or re.search(content_pattern, text)):
             return True

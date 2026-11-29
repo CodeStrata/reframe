@@ -105,6 +105,13 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(golden_compare.compare_literal("Credit Limit is not valid", "credit limit  is not valid"), "formatting")
         self.assertEqual(golden_compare.compare_literal("Credit Limit is not valid", "Saved"), "business")
 
+    def test_a_message_with_a_value_in_it_matches_any_value_in_its_place(self):  # L1-09: '<quantity> in stock.'
+        self.assertEqual(golden_compare.compare_literal("<quantity> in stock.", "10 in stock."), "match")
+        self.assertEqual(golden_compare.compare_literal("Added <item id> to your cart.", "Added EST-1 to your cart."), "match")
+        self.assertEqual(golden_compare.compare_literal("<quantity> in stock.", "10  IN STOCK."), "formatting")
+        self.assertEqual(golden_compare.compare_literal("<quantity> in stock.", "Back ordered."), "business")
+        self.assertEqual(golden_compare.compare_literal("<quantity> in stock.", None), "missing")
+
     def test_a_dataset_is_equivalent_when_no_case_differs_in_business_or_is_unanswered(self):
         d = golden.dataset(SPEC)
         actual = {"OATM-C16-GD-01": {"text": "CREDIT LIMIT IS NOT VALID"}, "OATM-C16-GD-03": {"text": "Changes committed to database"},

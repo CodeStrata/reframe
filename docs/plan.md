@@ -226,7 +226,7 @@ The owner's direction (27 November 2026): Reframe takes any legacy codebase Clau
 | L1-06 | Data contracts from any stack | [§5.4](any-legacy.md) | #478 · SQL DDL is read with no model; entity classes by a checked model step; the target stack's types apply as today. Reworked 28 November 2026 after the review (#478): tables and entities are stored records in the package |
 | L1-07 | "Runs as" for any stack | [§5.4](any-legacy.md) | #479 · Online, scheduled job, service or library from screens, routes and job definitions, for each fixture |
 | L1-08 | Words, README and docs | [§5.5, 6](any-legacy.md) | #480 · The tagline, the README's table by family, the guide and every stage's words follow section 6 |
-| L1-09 | Live acceptance on two codebases | [§7](any-legacy.md) | #481 · Section 7's *done when* on eShopModernizing and JPetStore 6, run locally, nothing committed, the results recorded here |
+| L1-09 | Live acceptance on two codebases | [§7](any-legacy.md) | #481 · Done 29 November 2026 ([results](any-legacy.md)): JPetStore 6 and eShopModernizing from `reframe run --tools claude` to `reframe export`, run locally with nothing committed, no stop that needed a code fix. Each was then built in another language from the Claude Code package alone (TypeScript with NestJS; Python with FastAPI): 87 of 87 and 125 of 126 criteria. The defects the runs and builds showed are fixed with tests |
 
 ## Mainframe source packages and a second public codebase
 

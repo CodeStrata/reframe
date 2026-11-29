@@ -182,6 +182,11 @@ class SpecsTest(ScreensTest):
         self.assertIn("LGCMAREA", found)
         self.assertNotIn("SIGN00", found)
 
+    def test_a_value_with_a_space_at_either_end_or_none_is_quoted(self):  # L1-09: JPetStore's keyword ' Dog' lost its space
+        from reframe.design import specs as built
+        self.assertEqual(built.given_of({"given": [{"field": "keyword", "value": " Dog"}, {"field": "note", "value": ""}, {"field": "id", "value": "EST-1"}]}),
+                         'keyword: " Dog"; note: ""; id: EST-1')
+
     def test_the_checks_on_an_answer(self):
         data = {"capabilities": [{"key": "K#1", "requirements": [{"code": "R1", "rules": ["a"]}, {"code": "R2", "rules": ["b"]}],
                                   "needs_criteria": ["R2"], "technical_rules": ["b"]}]}

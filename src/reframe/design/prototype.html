@@ -51,8 +51,18 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const byId = Object.fromEntries(D.screens.map(s => [s.id, s]));
 let marks = {}, signoffs = {}, reviewer = '';
-try { marks = JSON.parse(localStorage.getItem('reframe-design-marks') || '{}'); signoffs = JSON.parse(localStorage.getItem('reframe-design-signoffs') || '{}'); reviewer = localStorage.getItem('reframe-reviewer') || ''; } catch (e) {}
-const save = () => { try { localStorage.setItem('reframe-design-marks', JSON.stringify(marks)); localStorage.setItem('reframe-design-signoffs', JSON.stringify(signoffs)); } catch (e) {} };
+// Marks are kept in this browser per project, run and source, as the review pages keep theirs: two prototypes opened from
+// files share the browser's storage, so a fixed key mixed their marks (L1-09). Marks under the old fixed key are kept only
+// when every one names a screen of this prototype.
+const STORE = 'reframe-design:' + (D.project || '') + ':' + (D.run || '') + ':' + String((D.source || {}).sha256 || '').slice(0, 16);
+const ours = m => Object.keys(m).every(k => byId[k.split('/')[1]]);
+try {
+  marks = JSON.parse(localStorage.getItem(STORE + ':marks') || 'null'); signoffs = JSON.parse(localStorage.getItem(STORE + ':signoffs') || 'null');
+  if (marks === null) { const old = JSON.parse(localStorage.getItem('reframe-design-marks') || '{}'); marks = ours(old) ? old : {}; }
+  if (signoffs === null) { const old = JSON.parse(localStorage.getItem('reframe-design-signoffs') || '{}'); signoffs = ours(marks) && Object.keys(marks).length ? old : {}; }
+  reviewer = localStorage.getItem('reframe-reviewer') || '';
+} catch (e) { marks = marks || {}; signoffs = signoffs || {}; }
+const save = () => { try { localStorage.setItem(STORE + ':marks', JSON.stringify(marks)); localStorage.setItem(STORE + ':signoffs', JSON.stringify(signoffs)); } catch (e) {} };
 const STATUS = {agree: 'Agree', change: 'Needs change', question: 'Question'};
 
 $('app').textContent = D.app;

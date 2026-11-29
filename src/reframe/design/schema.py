@@ -65,7 +65,8 @@ def sql_type(written: str) -> dict[str, Any]:
         return {"type": "text", "length": a, "storage": "characters", "bytes": a}
     if name in ("SMALLINT", "INT", "INTEGER", "BIGINT", "TINYINT", "MEDIUMINT", "SERIAL", "BIGSERIAL"):
         digits = {"TINYINT": 3, "SMALLINT": 5, "MEDIUMINT": 7, "BIGINT": 19, "BIGSERIAL": 19}.get(name, 10)
-        return {"type": "integer", "digits": digits, "scale": 0, "signed": True, "storage": "binary", "bytes": 8 if digits > 10 else 4}
+        bits = {"TINYINT": 8, "SMALLINT": 16, "MEDIUMINT": 24, "BIGINT": 64, "BIGSERIAL": 64}.get(name, 32)
+        return {"type": "integer", "digits": digits, "scale": 0, "signed": True, "storage": "binary", "bytes": bits // 8 if bits > 8 else 1, "bits": bits}
     if name in ("DECIMAL", "NUMERIC", "DEC", "NUMBER", "MONEY"):
         return {"type": "decimal" if b else "integer", "digits": a or 18, "scale": b, "signed": True, "storage": "decimal", "bytes": 0}
     if name in ("FLOAT", "REAL", "DOUBLE", "DOUBLE PRECISION"):
@@ -87,6 +88,8 @@ def from_answer(f: dict[str, Any]) -> dict[str, Any]:
     kind = f.get("neutral") or "unknown"
     if kind == "text":
         return {"type": "text", "length": int(f.get("length") or 0), "storage": "characters", "bytes": int(f.get("length") or 0)}
+    if kind == "decimal" and not f.get("digits") and f.get("scale") in (None, ""):  # a C# decimal, a BigDecimal: no precision declared
+        return {"type": "decimal", "digits": 0, "scale": 0, "signed": True, "storage": "decimal", "bytes": 0, "declared": False}
     if kind in ("integer", "decimal"):
         return {"type": kind, "digits": int(f.get("digits") or (18 if kind == "decimal" else 10)), "scale": int(f.get("scale") or 0),
                 "signed": True, "storage": "decimal" if kind == "decimal" else "binary", "bytes": 0}
@@ -100,6 +103,8 @@ def says(t: dict[str, Any]) -> str:
     kind = t.get("type")
     if kind == "text":
         return f"text, {t['length']} characters" if t.get("length") else "text"
+    if kind == "decimal" and t.get("declared") is False:
+        return "decimal, its precision and scale not declared in the code"
     if kind in ("integer", "decimal") and t.get("storage") in ("binary", "decimal"):
         return (f"integer, {t['digits']} digits" if kind == "integer" else f"decimal, {t['digits'] - t['scale']} integer and {t['scale']} fraction digits")
     return {"date": "date", "timestamp": "date and time", "time": "time of day", "boolean": "true or false", "binary": "binary data",
@@ -283,6 +288,20 @@ def entities(folder, claude, legacy: Path, files: list[str], words: str, types: 
 
 # ---- all of it ---------------------------------------------------------------------------------------------------------
 
+DBSET = re.compile(r"\b(?:I?DbSet|DbSet\(Of)\s*<?\s*(\w+)\s*>?\)?")
+
+
+def named_entities(legacy: Path, code: list[str]) -> list[str]:
+    """The entity classes a data context names (Entity Framework's `DbSet<CatalogItem>`), in the codebase's own files: a
+    context configures only some of their properties, and the class declares them all."""
+    from reframe.source import profile
+    names = {n for rel in code for n in DBSET.findall("\n".join(_lines(legacy, rel)))}
+    if not names:
+        return []
+    return sorted(p.relative_to(legacy).as_posix() for p in legacy.rglob("*") if p.is_file() and p.suffix.lower() in CODE and p.stem in names
+                  and p.relative_to(legacy).as_posix() not in code and not profile.is_library(p.relative_to(legacy).as_posix()))
+
+
 def read(folder, claude, legacy: Path, stack: dict[str, Any], types: dict[str, Any]) -> dict[str, Any]:
     """Every contract of a codebase that is not a mainframe: its tables, with no model, and its entities, by a checked step."""
     from reframe.source import profile
@@ -293,11 +312,18 @@ def read(folder, claude, legacy: Path, stack: dict[str, Any], types: dict[str, A
             for c in tables((legacy / rel).read_text(errors="replace"), rel, types):
                 found.setdefault(c["copybook"], c)
     code = [rel for rel in data_files if PurePosixPath(rel).suffix.lower() in CODE]
+    code += named_entities(legacy, code)
     made, left = entities(folder, claude, legacy, code, stack["words"]["languages"], types)
     for c in made:
-        name = c["copybook"] if c["copybook"] not in found else f"{c['copybook']}-ENTITY"
+        name, n = c["copybook"], 1
+        while name in found:  # the same name in two applications or files: each is kept
+            n += 1
+            name = f"{c['copybook']}-ENTITY" + (f"-{n - 1}" if n > 2 else "")
         found[name] = {**c, "copybook": name}
     return {"contracts": found, "problems": left}
+
+
+SQL_USE = re.compile(r"\b(?:SELECT\b[\s\S]{0,400}?\bFROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b", re.I)
 
 
 def uses(legacy: Path, contracts: dict[str, dict[str, Any]]) -> dict[str, dict[str, str]]:
@@ -309,9 +335,12 @@ def uses(legacy: Path, contracts: dict[str, dict[str, Any]]) -> dict[str, dict[s
         if not p.is_file():
             continue
         rel = p.relative_to(legacy).as_posix()
-        if profile.is_library(rel) or profile.language(rel, kinds.read_head(p)) in (None, "SQL"):
+        language = profile.language(rel, kinds.read_head(p))
+        if profile.is_library(rel) or language == "SQL":
             continue
         text = p.read_text(errors="replace")
+        if language is None and not SQL_USE.search(text):  # a mapper's XML, a query file: they name the tables they use
+            continue
         mine = {name: ("table" if c["kind"] == "table" else "entity") for name, c in contracts.items()
                 if c["file"] != rel and any(re.search(rf"\b{re.escape(w)}\b", text, re.I if c["kind"] == "table" else 0) for w in words[name])}
         mine.update({name: "entity" for name, c in contracts.items() if c["file"] == rel})

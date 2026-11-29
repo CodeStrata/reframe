@@ -89,6 +89,51 @@ class DdlTest(unittest.TestCase):
         self.assertEqual(customer["CREDIT"]["stack"], {"code": "BigDecimal", "column": "NUMERIC(9,2)"})
         self.assertNotIn("stack", customer["JOINED"])  # no type table names a date: the neutral type stands
 
+    def test_an_sql_integer_by_its_width_not_its_digits(self):  # L1-09: JPetStore's qty int had become a BIGINT
+        types = contracts.stack_types(contracts.parse_stack("React; Node.js with NestJS (TypeScript); PostgreSQL"))
+        ddl = "CREATE TABLE INVENTORY (\n  ITEMID VARCHAR(10) NOT NULL,\n  QTY INT NOT NULL,\n  SEEN BIGINT,\n  RANK SMALLINT\n);\n"
+        fields = {f["name"]: f for f in schema.tables(ddl, "db/schema.sql", types)[0]["records"][0]["fields"]}
+        self.assertEqual(fields["QTY"]["stack"], {"code": "number", "column": "INTEGER"})
+        self.assertEqual(fields["SEEN"]["stack"], {"code": "number", "column": "BIGINT"})
+        self.assertEqual(fields["RANK"]["stack"]["column"], "INTEGER")
+        java = contracts.stack_types(contracts.parse_stack("React; Java 21 with Spring Boot; PostgreSQL"))
+        fields = {f["name"]: f for f in schema.tables(ddl, "db/schema.sql", java)[0]["records"][0]["fields"]}
+        self.assertEqual((fields["QTY"]["stack"]["code"], fields["SEEN"]["stack"]["code"]), ("int", "long"))
+
+    def test_a_mapper_that_holds_sql_uses_the_tables_it_names(self):  # L1-09: JPetStore's inventory is read in ItemMapper.xml
+        with tempfile.TemporaryDirectory() as tmp:
+            root = stacks.write(__import__("pathlib").Path(tmp), {
+                "src/main/resources/db/schema.sql": "CREATE TABLE INVENTORY (\n  ITEMID VARCHAR(10) NOT NULL,\n  QTY INT NOT NULL\n);\n",
+                "src/main/resources/demo/ItemMapper.xml": "<mapper>\n  <select id=\"getInventoryQuantity\">\n    SELECT QTY FROM INVENTORY WHERE ITEMID = #{itemId}\n"
+                                                           "  </select>\n</mapper>\n",
+                "src/main/resources/demo/log4j2.xml": "<Configuration><Logger name=\"inventory\"/></Configuration>\n"})
+            found = {c["copybook"]: c for c in schema.tables((root / "src/main/resources/db/schema.sql").read_text(), "src/main/resources/db/schema.sql",
+                                                             contracts.stack_types(None))}
+            used = schema.uses(root, found)
+            self.assertEqual(used, {"SRC/MAIN/RESOURCES/DEMO/ITEMMAPPER.XML": {"INVENTORY": "table"}})  # a file with no SQL in it names no table
+
+
+class EntityGapsTest(unittest.TestCase):
+    """L1-09: what eShopModernizing's Python build found missing in the entity contracts."""
+
+    def test_the_classes_a_data_context_names_are_read_too(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = stacks.write(__import__("pathlib").Path(tmp), {
+                "App/Models/CatalogDBContext.cs": "public class CatalogDBContext : DbContext {\n  public DbSet<CatalogItem> CatalogItems { get; set; }\n"
+                                                  "  public IDbSet<CatalogBrand> CatalogBrands { get; set; }\n}\n",
+                "App/Models/CatalogItem.cs": "public class CatalogItem {\n  public int Id { get; set; }\n  public int AvailableStock { get; set; }\n}\n",
+                "App/Models/CatalogBrand.cs": "public class CatalogBrand {\n  public int Id { get; set; }\n}\n",
+                "App/Models/Unrelated.cs": "public class Unrelated { }\n"})
+            self.assertEqual(schema.named_entities(root, ["App/Models/CatalogDBContext.cs"]), ["App/Models/CatalogBrand.cs", "App/Models/CatalogItem.cs"])
+
+    def test_a_decimal_with_no_declared_precision_is_not_given_one(self):  # a C# decimal: 18,0 had dropped the cents
+        t = schema.from_answer({"neutral": "decimal"})
+        self.assertEqual(schema.says(t), "decimal, its precision and scale not declared in the code")
+        types = contracts.stack_types(contracts.parse_stack("React; Python 3.12 with FastAPI; PostgreSQL"))
+        self.assertEqual(contracts.on_stack(t, types), {"code": "Decimal", "column": "NUMERIC (precision to decide)"})
+        declared = schema.from_answer({"neutral": "decimal", "digits": 9, "scale": 2})
+        self.assertEqual(contracts.on_stack(declared, types)["column"], "NUMERIC(9,2)")
+
 
 class EntitiesTest(unittest.TestCase):
     def setUp(self):

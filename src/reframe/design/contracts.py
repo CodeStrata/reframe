@@ -190,7 +190,16 @@ def on_stack(t: dict[str, Any], types: dict[str, Any]) -> dict[str, str]:
     if kind in ("text", "formatted"):
         slot, n = "text", t.get("length", 0)
     elif kind == "integer":
-        slot, n = ("int" if t["digits"] <= 9 else "long" if t["digits"] <= 18 else "big"), 0
+        bits = t.get("bits")  # an SQL integer: its width, not its digits (an INT is 32 bits, a BIGINT 64)
+        slot = ("int" if bits <= 32 else "long") if bits else ("int" if t["digits"] <= 9 else "long" if t["digits"] <= 18 else "big")
+        n = 0
+    elif kind == "decimal" and t.get("declared") is False:  # no precision to carry: the column type without one
+        found = {}
+        for side in ("code", "column"):
+            table = types.get(side)
+            if table:
+                found[side] = re.sub(r"\(\{p\},\{s\}\)", "", table["decimal"]) + (" (precision to decide)" if side == "column" else "")
+        return found
     elif kind == "decimal":
         slot, n = "decimal", 0
     elif kind == "float":

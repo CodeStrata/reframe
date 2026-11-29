@@ -134,7 +134,7 @@ class ReaderTest(Base):
 
     def test_dotnet_by_its_conventions(self):
         found, linked = self.run_for("dotnet")
-        self.assertEqual(sorted(s["map"] for s in found["screens"]), ["SHOP-ORDERS-CREATE", "SHOP-ORDERS-INDEX"])
+        self.assertEqual(sorted(s["map"] for s in found["screens"]), ["ORDERS-CREATE", "ORDERS-INDEX"])
         links = {(x["kind"], x["from"], x["to"]) for x in linked["links"]}
         self.assertIn(("renders", "/Orders/Index", "Shop/Views/Orders/Index.cshtml"), links)  # View() renders Views/Orders/Index
         self.assertIn(("href", "Shop/Views/Orders/Index.cshtml", "/Orders/Create"), links)  # Html.ActionLink("New order", "Create")
@@ -179,6 +179,118 @@ class ReaderTest(Base):
         model = [x for x in linked["links"] if x["how"] == "model"]
         self.assertEqual([(x["from"], x["to"]) for x in model], [("src/main/webapp/WEB-INF/jsp/orders/list.jsp", "src/main/webapp/WEB-INF/jsp/orders/new.jsp")])
         self.assertEqual(linked["counts"]["by_model"], 1)
+
+
+class PatternsFoundLiveTest(unittest.TestCase):
+    """Link patterns found on JPetStore 6 and eShopModernizing (L1-09), each settled with no model."""
+
+    def flow(self, files):
+        root = stacks.write(Path(tempfile.mkdtemp()), files)
+        self.addCleanup(lambda: __import__("shutil").rmtree(root, ignore_errors=True))
+        stack = profile.profile_folder(root)
+        taken = set()
+        views = profile.files_with(root, "ui")
+        screens = {"screens": [general.as_screen(v, {"title": v, "fields": [], "actions": []}, general.screen_id(v, taken), []) for v in views]}
+        return general.read_flow(None, None, root, screens, stack, plan_only=True), root
+
+    def test_a_view_returned_through_a_constant_from_a_long_method(self):
+        filler = "\n".join(f"    int step{n} = {n};" for n in range(60))
+        found, root = self.flow({
+            "src/main/java/demo/web/OrderController.java": "package demo.web;\n@Controller\n@RequestMapping(\"/order\")\npublic class OrderController {\n"
+            "  private static final String CONFIRM_VIEW = \"order/ConfirmOrder\";\n  @PostMapping(\"/new\")\n  public String create() {\n"
+            + filler + "\n    return CONFIRM_VIEW;\n  }\n}\n",
+            "src/main/webapp/WEB-INF/jsp/order/ConfirmOrder.jsp": "<html><body><form action=\"/order/new\"></form></body></html>\n"})
+        self.assertIn(("renders", "/order/new", "src/main/webapp/WEB-INF/jsp/order/ConfirmOrder.jsp"),
+                      {(x["kind"], x["from"], x["to"]) for x in found["links"]})
+
+    def test_web_forms_routes_by_name_the_application_root_and_url_action(self):
+        found, root = self.flow({
+            "Shop/App_Start/RouteConfig.cs": "public class RouteConfig {\n  public static void Register(RouteCollection routes) {\n"
+            "    routes.MapPageRoute(\"EditProductRoute\", \"Catalog/Edit/{id}\", \"~/Catalog/Edit.aspx\");\n  }\n}\n",
+            "Shop/Default.aspx": "<html><body><form runat=\"server\"><a href='<%# GetRouteUrl(\"EditProductRoute\", new {id = 1}) %>'>Edit</a></form></body></html>\n",
+            "Shop/Catalog/Edit.aspx": "<html><body><form runat=\"server\"><a href=\"~\">Back</a></form></body></html>\n",
+            "Mvc/Controllers/CatalogController.cs": "public class CatalogController : Controller {\n  public ActionResult Index() {\n    return View();\n  }\n}\n",
+            "Mvc/Views/Catalog/Index.cshtml": "<a href=\"@Url.Action(\"index\", \"catalog\")\">Home</a>\n<form></form>\n"})
+        links = {(x["kind"], x["from"], x["to"]) for x in found["links"]}
+        self.assertIn(("href", "Shop/Default.aspx", "/Catalog/Edit/{id}"), links)  # GetRouteUrl by the route's name
+        self.assertIn(("renders", "/Catalog/Edit/{id}", "Shop/Catalog/Edit.aspx"), links)
+        self.assertIn(("href", "Shop/Catalog/Edit.aspx", "/"), links)  # ~ is the application's root, Default.aspx
+        self.assertIn(("href", "Mvc/Views/Catalog/Index.cshtml", "/Catalog/Index"), links)  # Url.Action, matched in any case
+        self.assertEqual(found["unresolved"], [])
+        self.assertEqual(general.check(found, root), [])
+
+    def test_an_included_header_is_part_of_each_page_not_a_screen(self):
+        jsp = "src/main/webapp/WEB-INF/jsp/"
+        files = {
+            "src/main/java/demo/web/CatalogController.java": "package demo.web;\n@Controller\n@RequestMapping(\"/catalog\")\npublic class CatalogController {\n"
+            "  @GetMapping(\"\")\n  public String home() {\n    return \"catalog/Main\";\n  }\n}\n",
+            "src/main/java/demo/web/AccountController.java": "package demo.web;\n@Controller\n@RequestMapping(\"/account\")\npublic class AccountController {\n"
+            "  @GetMapping(\"/new\")\n  public String form() {\n    return \"account/NewAccountForm\";\n  }\n}\n",
+            jsp + "common/IncludeTop.jsp": "<div id=\"header\">\n<a href=\"/catalog\">Home</a>\n<a href=\"/account/new\">Register</a>\n</div>\n",
+            jsp + "catalog/Main.jsp": "<%@ include file=\"../common/IncludeTop.jsp\"%>\n<h2>Pick a category</h2>\n",
+            jsp + "account/IncludeAccountFields.jsp": "<input name=\"firstName\"/>\n",
+            jsp + "account/NewAccountForm.jsp": "<%@ include file=\"../common/IncludeTop.jsp\"%>\n<form action=\"/account/new\">\n"
+            "<%@ include file=\"IncludeAccountFields.jsp\"%>\n</form>\n"}
+        root = stacks.write(Path(tempfile.mkdtemp()), files)
+        self.addCleanup(lambda: __import__("shutil").rmtree(root, ignore_errors=True))
+        views = profile.files_with(root, "ui")
+        self.assertEqual(general.includes(root, views), {jsp + "catalog/Main.jsp": [jsp + "common/IncludeTop.jsp"],
+                                                         jsp + "account/NewAccountForm.jsp": [jsp + "common/IncludeTop.jsp", jsp + "account/IncludeAccountFields.jsp"]})
+        taken: set[str] = set()
+        answers = {jsp + "common/IncludeTop.jsp": {"title": "Header", "fields": [], "actions": [{"label": "Register", "kind": "link", "target": "/account/new", "line": 3}]},
+                   jsp + "account/IncludeAccountFields.jsp": {"title": "Fields", "fields": [{"name": "firstName", "kind": "input", "line": 1}], "actions": []}}
+        screens = {"screens": [general.as_screen(v, answers.get(v, {"title": v, "fields": [], "actions": []}), general.screen_id(v, taken), []) for v in views]}
+        found = general.read_flow(None, None, root, screens, profile.profile_folder(root), plan_only=True)
+        self.assertEqual(sorted(s["map"] for s in screens["screens"]), ["ACCOUNT-NEWACCOUNTFORM", "CATALOG"])  # no screen for a fragment
+        self.assertEqual(found["fragments"], {jsp + "account/IncludeAccountFields.jsp": ["ACCOUNT-NEWACCOUNTFORM"],
+                                              jsp + "common/IncludeTop.jsp": ["ACCOUNT-NEWACCOUNTFORM", "CATALOG"]})
+        form = next(s for s in screens["screens"] if s["map"] == "ACCOUNT-NEWACCOUNTFORM")
+        self.assertEqual([(f["name"], f["from"]) for f in form["fields"]], [("firstName", jsp + "account/IncludeAccountFields.jsp")])
+        self.assertEqual(found["screens_of_programs"][jsp + "common/IncludeTop.jsp"], ["ACCOUNT-NEWACCOUNTFORM", "CATALOG"])  # its links leave every page
+        self.assertEqual({(k["screen"], k["key"]): k["to"] for k in found["keys"]}[("CATALOG", "Register")], ["/account/new"])
+        self.assertEqual({r["screen"] for r in found["reach"]}, {"ACCOUNT-NEWACCOUNTFORM", "CATALOG"})
+        self.assertEqual(general.check(found, root), [])
+
+    def test_layouts_partials_master_pages_user_controls_and_php_includes(self):
+        files = {
+            "Mvc/Views/_ViewStart.cshtml": "@{\n    Layout = \"~/Views/Shared/_Layout.cshtml\";\n}\n",
+            "Mvc/Views/Shared/_Layout.cshtml": "<html><body>@RenderBody()</body></html>\n",
+            "Mvc/Views/Shared/_pagination.cshtml": "<a href=\"?page=2\">Next</a>\n",
+            "Mvc/Views/Catalog/Index.cshtml": "@Html.Partial(\"_pagination\")\n<form></form>\n",
+            "Shop/Site.Master": "<html><body><asp:ContentPlaceHolder ID=\"Main\" runat=\"server\"/></body></html>\n",
+            "Shop/Default.aspx": "<%@ Page MasterPageFile=\"~/Site.Master\" %>\n<%@ Register Src=\"~/Pager.ascx\" TagPrefix=\"uc\" TagName=\"Pager\" %>\n<form runat=\"server\"></form>\n",
+            "Shop/Pager.ascx": "<a href=\"Default.aspx\">First</a>\n",
+            "site/index.php": "<?php include 'header.php'; ?>\n<form action=\"index.php\"></form>\n",
+            "site/header.php": "<a href=\"index.php\">Home</a>\n"}
+        root = stacks.write(Path(tempfile.mkdtemp()), files)
+        self.addCleanup(lambda: __import__("shutil").rmtree(root, ignore_errors=True))
+        found = general.includes(root, sorted(files))
+        self.assertEqual(found["Mvc/Views/Catalog/Index.cshtml"], ["Mvc/Views/Shared/_pagination.cshtml", "Mvc/Views/Shared/_Layout.cshtml"])
+        self.assertEqual(found["Shop/Default.aspx"], ["Shop/Site.Master", "Shop/Pager.ascx"])
+        self.assertEqual(found["site/index.php"], ["site/header.php"])
+        self.assertNotIn("Mvc/Views/_ViewStart.cshtml", found)  # its layout goes to the views under it
+
+    def test_layouts_partials_master_pages_and_controls_are_never_screens(self):  # L1-09: eShop's _ViewStart and Site.Mobile.Master
+        files = {"Mvc/Views/_ViewStart.cshtml": "@{\n    Layout = \"~/Views/Shared/_Layout.cshtml\";\n}\n",
+                 "Mvc/Views/Shared/_Layout.cshtml": "<html><body><a href=\"/\">Home</a>@RenderBody()</body></html>\n",
+                 "Mvc/Views/Catalog/Index.cshtml": "<h2>Catalog</h2>\n",
+                 "Shop/Site.Mobile.Master": "<html><body></body></html>\n",
+                 "Shop/Default.aspx": "<form runat=\"server\"></form>\n"}
+        root = stacks.write(Path(tempfile.mkdtemp()), files)
+        self.addCleanup(lambda: __import__("shutil").rmtree(root, ignore_errors=True))
+        taken: set[str] = set()
+        screens = {"screens": [general.as_screen(v, {"title": v, "fields": [], "actions": []}, general.screen_id(v, taken), []) for v in sorted(files)]}
+        found = general.read_flow(None, None, root, screens, profile.profile_folder(root), plan_only=True)
+        self.assertEqual(sorted(s["file"] for s in screens["screens"]), ["Mvc/Views/Catalog/Index.cshtml", "Shop/Default.aspx"])
+        self.assertEqual(found["fragments"]["Shop/Site.Mobile.Master"], [])  # a part of no page: switched in at run time
+        self.assertEqual(found["fragments"]["Mvc/Views/Shared/_Layout.cshtml"], ["CATALOG-INDEX"])
+
+    def test_short_screen_ids_longer_only_where_two_share_a_name(self):
+        taken = set()
+        self.assertEqual(general.screen_id("eShopLegacyMVCSolution/src/eShopLegacyMVC/Views/Shared/_Layout.cshtml", taken), "SHARED-LAYOUT")
+        self.assertEqual(general.screen_id("eShopLegacyMVCSolution/src/eShopLegacyMVC/Views/Catalog/Create.cshtml", taken), "CATALOG-CREATE")
+        self.assertEqual(general.screen_id("eShopLegacyWebFormsSolution/src/eShopLegacyWebForms/Catalog/Create.aspx", taken),
+                         "ESHOPLEGACYWEBFORMS-CATALOG-CREATE")
 
 
 class WordsTest(unittest.TestCase):
@@ -226,6 +338,15 @@ class RoundTest(Base):
         self.assertIn("general reader", page)
         self.assertIn("the tables read from the SQL DDL with no model", page)  # L1-06: the service behind the rule names the Order entity
         self.assertIn('id="contract-ORDER"', page)
+        package = self.folder.path("outputs/design/package/v1/claude-code")  # L1-09: what the build of JPetStore's slice found missing
+        self.assertTrue((package / ".claude/agents/data.md").is_file())  # the roles the tasks name, in the Claude Code form too
+        contracts = (package / "data-contracts.md").read_text()
+        self.assertIn("Entity `Order`:\n\n| Field | Key | Declared as |", contracts)
+        self.assertIn("| id | primary | Long |", contracts)
+        self.assertNotIn("| PIC |", contracts)
+        spec = next(p for p in (package / "specs").glob("*.md")).read_text()
+        self.assertIn("Entity of src/main/java/org/demo/shop/service/OrderService.java.", spec)  # the path as written, not upper case
+        self.assertIn("| Field | Key | Declared as |", spec)
 
 
 if __name__ == "__main__":

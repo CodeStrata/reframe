@@ -107,8 +107,9 @@ def start_claude_only(*, source: str, ref: str | None, mode: str, project: str |
     pid = commands._start_worker(folder, "claude")
     folder.event("claude_worker_started", pid=pid)
     ui.console.print()
-    ui.panel(f"The Claude assessment runs in the background (process {pid}); on CardDemo it takes about two hours. It uses no AWS, so "
-             "there is nothing to tear down.\n"
+    ui.panel(f"The Claude assessment runs in the background (process {pid}): about two hours on CardDemo, about 40 minutes on a small web "
+             "application; reframe status shows this run's estimate once Claude has mapped the code.\n"
+             "It uses no AWS, so there is nothing to tear down.\n"
              "Follow it:        reframe status   ·   reframe events --follow\n"
              + ("Answer Claude:    reframe answer\n" if mode == "interactive" else "")
              + "When it is done:  reframe report --open   ·   then reframe reconcile", "Started", "green")

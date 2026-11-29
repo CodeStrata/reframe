@@ -3,7 +3,7 @@
 This file is copied as it is into the package (golden/compare.py), so it uses the Python standard library only and
 imports nothing from Reframe. Run it on the stack you build with, or port it.
 
-    python compare.py golden/<capability>.json actual.json [--report report.json]
+    python3 compare.py golden/<capability>.json actual.json [--report report.json]
 
 actual.json holds what the new system answered for each case, by case ID:
 
@@ -90,12 +90,21 @@ def compare_value(expected: Any, actual: Any, kind: str) -> str:
     return FORMATTING if _plain(e) == _plain(a) else BUSINESS
 
 
+PLACEHOLDER = re.compile(r"(<[A-Za-z][\w ]{0,30}>)")
+
+
 def compare_literal(literal: str, text: str | None) -> str:
     """A message or code the rule quotes, looked for in what the system showed."""
     if text is None:
         return MISSING
     if literal in text:
         return MATCH
+    if PLACEHOLDER.search(literal):  # 'Added <item id> to your cart.': the rule quotes a message with a value in it
+        pattern = "".join(".+?" if PLACEHOLDER.fullmatch(part) else re.escape(part) for part in PLACEHOLDER.split(literal))
+        if re.search(pattern, text, re.S):
+            return MATCH
+        plain = "".join(".+?" if PLACEHOLDER.fullmatch(part) else re.escape(_plain(part)) for part in PLACEHOLDER.split(literal))
+        return FORMATTING if re.search(plain, _plain(text), re.S) else BUSINESS
     return FORMATTING if _plain(literal) in _plain(text) else BUSINESS
 
 
