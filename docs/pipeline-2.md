@@ -138,7 +138,11 @@ The plugin asks before a run of more than 12 shards, but it can't ask headless. 
 
 The plugin can also end its turn normally while modules are still missing, for example when the limit had not reset when a run was resumed: its own `rules_result.json` then lists failed modules and `rerunModules`. Reframe reads that file and treats extraction as done only when nothing is missing. Otherwise the run stops and says how many modules are missing and why, and `reframe resume` runs the follow-up the plugin describes: the same workflow on just those modules, in a fresh session, merged in and rendered again (at most three follow-ups).
 
-If extraction stops on Claude's usage limit, `reframe resume` continues the same Claude session (`--resume`). The plugin then resumes its workflow from the run ID it recorded, so finished agents are not paid for twice.
+Every module can run and the workflow still be cut short after them: on Bank-of-Z the limit refused the P0 panel's judges and the data-object catalog, which the plugin records in `stats.skippedPhases` ("P0 panel produced no verdict for 37 rule(s) (judges unavailable)", "DTO catalog agent returned nothing"). Reframe counts a phase whose agents failed or returned nothing as missing too. `reframe resume` then resumes the workflow in the session that ran it, with its run ID, so finished agents replay and only the refused ones run again. A phase cut short by the plugin's own agent cap or token budget is kept in the receipt and not run again, since the same cap would cut it again.
+
+If extraction stops on Claude's usage limit, `reframe resume` continues the same Claude session (`--resume`). The plugin then resumes its workflow from the run ID it recorded, so finished agents are not paid for twice. The resume prompt says the limit has reset, so Claude finishes the step then and does not offer to do it later.
+
+A step's tokens and cost cover its whole Claude session, its agents included, as Claude Code's `modelUsage` and `total_cost_usd` give them. On a resumed session they include the earlier attempts, so the receipt of the last attempt is the step's total.
 
 ### Stage C5: retrieval
 
