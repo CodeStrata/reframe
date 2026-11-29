@@ -52,6 +52,43 @@ def literals(text: str) -> list[str]:
     return list(dict.fromkeys(f for f in found if f.strip()))
 
 
+NUMBER = r"[-+]?\$?\d[\d,]*(?:\.\d+)?|\d{4}-\d{2}-\d{2}"
+VERB = r"(?:is|are|becomes|equals|=|is set to|is reset to|resets to|is now|stays|remains)\s+(?:the (?:number|value|amount) )?"
+# a field the code names (OUT-ACCT-CURR-CYC-DEBIT, in brackets or backticks or bare), then a verb and a number or date
+CODE_VALUE = re.compile(rf"[(`]?\b(?P<field>[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+)\b[)`]?\s+{VERB}(?P<value>{NUMBER})(?![\w-])")
+# a field named in words (the declined total), then a verb and a number or date
+WORD_VALUE = re.compile(rf"\b(?P<field>[A-Za-z][a-z0-9'-]*(?: [a-z][a-z0-9'-]*){{0,4}})\s+{VERB}(?P<value>{NUMBER})(?![\w-])")
+NOT_A_FIELD = {"there", "it", "this", "that", "which", "who", "result", "answer", "outcome", "value", "number", "and", "or"}
+
+
+def value_kind(field: str, value: str) -> str:
+    if re.fullmatch(r"[-+]?\$?\d[\d,]*\.\d{2}", value):
+        return "money"  # an amount with cents is money, whatever its field is called
+    kind = kind_of(field, value)
+    if kind != "text":
+        return kind
+    return "count" if re.fullmatch(r"\d+", value) else "text"
+
+
+def expected_values(outcome: str) -> list[dict[str, str]]:
+    """The values an outcome states in so many words ("the declined total is 110.00", "(OUT-ACCT-CURR-CYC-DEBIT) is
+    2525.00"), each with its kind, which the new system must give by value. Read with no model; an outcome that states
+    none gives none, and its case is then checked by its quoted messages, or by the team's own test."""
+    found: dict[str, dict[str, str]] = {}
+    for rx in (CODE_VALUE, WORD_VALUE):
+        for m in rx.finditer(outcome or ""):
+            field = m.group("field").strip()
+            words = field.split()
+            while words and words[0].lower() in ("and", "or", "then", "so", "the", "its", "each", "a", "an", "with"):
+                words = words[1:]
+            field = " ".join(words)
+            if not field or field.lower() in NOT_A_FIELD or field in found:
+                continue
+            value = m.group("value").rstrip(".,")
+            found[field] = {"field": field, "value": value, "kind": value_kind(field, value)}
+    return list(found.values())
+
+
 def target(s: dict[str, Any], rule: dict[str, Any] | None) -> dict[str, Any]:
     """What a case is run against: the modern screens whose components cite the rule (online), else every screen of the
     capability; the legacy program's job (a scheduled job); or the capability's service."""
@@ -78,15 +115,15 @@ def dataset(s: dict[str, Any]) -> dict[str, Any]:
     def add(rule: dict[str, Any], source: str, given: list[tuple[str, str]], outcome: str, criteria: list[str], edge: bool) -> None:
         cases.append({"id": f"{s['id']}-GD-{len(cases) + 1:02d}", "capability": s["id"], "rule": s["rule_ids"].get(rule["key"], rule["key"]),
                       "rule_class": rule.get("class", ""), "from": source, "program": rule.get("program", ""), "source": list(rule.get("evidence") or []),
-                      "input": _fields(given), "expected": {"outcome": outcome, "literals": literals(outcome), "values": []},
+                      "input": _fields(given), "expected": {"outcome": outcome, "literals": literals(outcome), "values": expected_values(outcome)},
                       "edge": edge, "target": target(s, rule), "criteria": criteria,
                       "compare": {"literals": "word for word; case or spacing alone is formatting",
                                   "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
                                   "tolerance": "none"}})
 
     for r in s["rules"]:
-        if r.get("class") == "design note":
-            continue  # a technical step is built from its design note, not checked as behaviour
+        if r.get("class") in ("design note", "legacy interaction"):
+            continue  # a technical step is built from its design note; the old screen's mechanics are not behaviour to keep
         for n, e in enumerate(r.get("examples") or [], 1):
             given = [(g["field"], g["value"]) for g in e.get("given") or []]
             edge = r.get("kind") in ("validation", "error_handling") or bool(EDGE_WORDS.search(e.get("then", "")))
@@ -130,6 +167,9 @@ def readme(datasets: list[dict[str, Any]]) -> str:
              "A quoted message must appear word for word, and money, dates, status codes, IDs and counts must have the same value. "
              "A difference only in how something is written (padding, case, spacing, an amount's or a date's layout) is reported as *formatting*, "
              "apart from a *business* difference. `compare.py` uses the Python standard library only; port it if your tests run elsewhere.", "",
+             "A case with nothing to compare (no quoted message and no stated value) is *unchecked*, and an unchecked case is never a pass: "
+             "`compare.py` exits 0 only when every case was checked and none differs, 1 when a case differs or was not answered, and 2 when "
+             "nothing differs but some cases were unchecked. Assert those outcomes in your own tests, then run it with `--allow-unchecked`.", "",
              f"## The datasets ({len(datasets)}, {total} cases)", "",
              "| Capability | Status | Cases | Edge cases | Uncovered |", "|---|---|---|---|---|"]
     lines += [f"| [{d['capability']}]({d['capability']}.json) {d['title']} | {d['status']} | {d['counts']['cases']} | {d['counts']['edge']} | "

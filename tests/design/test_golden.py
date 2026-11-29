@@ -111,9 +111,11 @@ class CompareTest(unittest.TestCase):
                   "OATM-C16-GD-02": {"text": "Saved"}, "OATM-C16-GD-04": {"text": "Cancelled"}}
         report = golden_compare.compare(d, actual)
         self.assertEqual(report["counts"], {"match": 1, "formatting": 1, "business": 0, "missing": 0, "unchecked": 2})
-        self.assertTrue(report["equivalent"])
+        self.assertFalse(report["equivalent"])  # two cases had nothing to compare: never a pass (#421, after review)
+        self.assertEqual((report["verified"], report["of"]), (2, 4))
+        self.assertTrue(golden_compare.compare(d, actual, allow_unchecked=True)["equivalent"])  # the team asserts those two itself
         del actual["OATM-C16-GD-03"]
-        self.assertFalse(golden_compare.compare(d, actual)["equivalent"])
+        self.assertFalse(golden_compare.compare(d, actual, allow_unchecked=True)["equivalent"])
 
     def test_values_to_compare_are_compared_by_kind(self):
         case = {"id": "X-GD-01", "expected": {"outcome": "", "literals": [], "values": [{"field": "balance", "value": "100.00", "kind": "money"}]}}

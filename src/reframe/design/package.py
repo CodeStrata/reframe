@@ -59,7 +59,9 @@ ROLES = {
     "ui-modernization": ("UI modernization", "Builds the modern screens to the prototype in ui-reference/ and the screen specifications.",
                          ["Build to the prototype and the components listed; do not recreate 3270 habits (typed option codes, paging keys, one error at a time).",
                           "Every validation shows the rule's own message; every input has a visible label; meet WCAG 2.2 AA.",
-                          "Keep keyboard-heavy work fast: the shortcuts the screen specification gives, and a logical tab order."]),
+                          "Keep keyboard-heavy work fast: the shortcuts the screen specification gives, and a logical tab order.",
+                          "Rules classed legacy interaction (function keys, typed Y or N, cursor placement, paging keys, session plumbing) say what the "
+                          "old screen did: build the modern equivalent the screen specification gives, never the key itself."]),
     "data": ("Data", "Models the data contracts on the target stack: tables, entities and their types.",
              ["Keep every field's precision: a packed decimal with 2 fraction digits is an exact decimal, never a float.",
               "Use synthetic data only; never copy production or personal data.",
@@ -72,7 +74,9 @@ ROLES = {
                         ["One test per acceptance criterion, named by its ID, asserting the Then exactly (messages word for word).",
                          "Run the capability's golden dataset (golden/<capability>.json): each case's input through its target, the answers compared with "
                          "golden/compare.py. A formatting difference is reported apart from a business one; a business difference fails.",
-                         "A criterion that cannot be tested as written is reported, not changed."]),
+                         "A criterion that cannot be tested as written is reported, not changed.",
+                         "A criterion's legacy-interaction note names a key or typed answer the modern screen replaces: test the modern behaviour.",
+                         "A golden case with nothing to compare is not a pass: assert its outcome in your own test, then run compare.py with --allow-unchecked."]),
     "compliance": ("Compliance", "Reviews capabilities that touch money, card data, personal data, security or audit.",
                    ["Check card numbers, personal data and credentials are protected in storage, logs and screens.",
                     "Check money is exact (decimal, never float) and every change to it is audited as the rules say.",
@@ -160,11 +164,12 @@ def tasks(s: dict[str, Any], dataset: dict[str, Any] | None = None) -> list[dict
                       "requirements": [s["req_ids"][q["code"]] for q in qs], "rules": rules if rules is not None else rules_of(qs),
                       "depends": depends, **extra})
 
-    records = [b["copybook"] for b in s["contracts"] if b["role"] == "file record"]
-    working = [b["copybook"] for b in s["contracts"] if b["role"] != "file record"]
+    from reframe.design.specs import LEGACY, PERSISTENT
+    records = [b["copybook"] for b in s["contracts"] if b["role"] in PERSISTENT]
+    working = [b["copybook"] for b in s["contracts"] if b["role"] not in PERSISTENT]
     if s["contracts"]:
         add("data", "Model the data the capability reads and writes", reqs,
-            ([f"File records: {', '.join(records)} (see data-contracts.md)."] if records else [])
+            ([f"Stored records (file records, tables or entities): {', '.join(records)} (see data-contracts.md)."] if records else [])
             + ([f"Working records it passes or builds: {', '.join(working)}."] if working else []), [], rules=[], contracts=records + working)
     first = [found[0]["id"]] if found else []
     core = by_class["business rule"] + by_class["side effect"] + by_class["historical artifact"]
@@ -177,16 +182,27 @@ def tasks(s: dict[str, Any], dataset: dict[str, Any] | None = None) -> list[dict
     shape = {"online": "the services behind the screens", "scheduled job": "the scheduled job", "online and scheduled job": "the services and the scheduled job",
              "service": "the service", "library": "the library the rest of the application calls"}[s["runs_as"]]
     notes = [f"{rid.get(n['rule'], n['rule'])}: {n['note']}" for n in s["design_notes"]]
-    add("api", f"Build {shape}", by_class["design note"] or (reqs if s["runs_as"] != "online" and not s["screens"] else []), notes or ["Expose the rules as the service the screens call."],
+    # every capability gets its service or job task (P4-08, after review): the design notes' requirements when there are
+    # any, else every requirement it implements, so a job beside the screens is never left out
+    served = by_class["design note"] or [q for q in reqs if q["class"] != LEGACY] or reqs
+    add("api", f"Build {shape}", served,
+        notes or (["Expose the rules as the service the screens call."] if "online" in s["runs_as"] else [])
+        + ([f"Build the scheduled job: {', '.join(sorted({r['program'] for r in s['rules'] if r.get('program')}))} in the legacy source."]
+           if "scheduled job" in s["runs_as"] else []),
         [t["id"] for t in found if t["role"] in ("data", "business-rules")])
     service = [t["id"] for t in found if t["role"] in ("api", "business-rules")]
-    for x in s["screens"]:
-        served = {k for c in x["components"] for k in c.get("requirements") or []}
-        qs = [q for q in reqs if q["key"] in served] or [q for q in reqs if set(q["rules"]) & {k for c in x["components"] for k in c.get("rules") or []}]
+    legacy = by_class[LEGACY]
+    for n, x in enumerate(s["screens"]):
+        cited = {k for c in x["components"] for k in c.get("requirements") or []}
+        qs = [q for q in reqs if q["key"] in cited] or [q for q in reqs if set(q["rules"]) & {k for c in x["components"] for k in c.get("rules") or []}]
+        if n == 0 and legacy:  # the old screen's mechanics: the first screen task carries them, as what the modern screen replaces
+            qs = qs + [q for q in legacy if q not in qs]
         add("ui-modernization", f"Build the screen {x['title']} ({x['id']})", qs,
             [f"To the prototype: ui-reference/index.html#/{x['id']}."] + [f"{c.get('type', '')} \"{c.get('label', '')}\"" + (f": {c['validation']}" if c.get("validation") else "")
                                                                          for c in x["components"]],
             service, screen=x["id"])
+    if legacy and not s["screens"]:
+        found[-1]["requirements"] += [s["req_ids"][q["code"]] for q in legacy if s["req_ids"][q["code"]] not in found[-1]["requirements"]]
     cases = (dataset or {}).get("cases") or []
     add("test-generation", "Write a test for every acceptance criterion" + (", and run the golden dataset" if cases else ""), reqs,
         [f"{len(s['acceptance'])} acceptance criteria, each a test named by its ID."]
@@ -211,7 +227,8 @@ def status_line(s: dict[str, Any]) -> str:
 
 def criterion(s: dict[str, Any], x: dict[str, Any]) -> str:
     rules = ", ".join(s["rule_ids"].get(k, k) for k in x["rules"])
-    return f"GIVEN {md(x['given'])} WHEN {md(x['when'])} THEN {md(x['then'])} ({s['ac_ids'][x['id']]}{'; ' + rules if rules else ''})"
+    note = f" *{md(x['note'])}*" if x.get("note") else ""
+    return f"GIVEN {md(x['given'])} WHEN {md(x['when'])} THEN {md(x['then'])} ({s['ac_ids'][x['id']]}{'; ' + rules if rules else ''}){note}"
 
 
 def rules_table(s: dict[str, Any]) -> str:
@@ -230,8 +247,10 @@ def examples(s: dict[str, Any]) -> str:
 
 
 def screens_md(s: dict[str, Any]) -> str:
+    context = [f"{md(x['title'])} ({x['id']})" for x in s.get("context_screens") or []]
+    also = f"Also in its journeys, with nothing of this capability: {', '.join(context)}." if context else ""
     if not s["screens"]:
-        return f"No screens: it runs as {s['runs_as']}."
+        return f"No screens: it runs as {s['runs_as']}." + (f" {also}" if also else "")
     out = []
     for x in s["screens"]:
         out.append(f"### {md(x['title'])} ({x['id']})\n\n{md(x['purpose'])}\n\nPrototype: `ui-reference/index.html#/{x['id']}`."
@@ -241,6 +260,12 @@ def screens_md(s: dict[str, Any]) -> str:
             reqs = ", ".join(s["req_ids"].get(k.rpartition("/")[2], "") for k in c.get("requirements") or [] if k.rpartition("/")[2] in s["req_ids"])
             out.append(f"| {md(c.get('label', ''))} | {c.get('type', '')} | {md(c.get('shows', ''))} | {md(c.get('validation', ''))} | {c.get('goes_to', '')} | {reqs} |")
         out.append("")
+    if also:
+        out.append(also)
+    legacy = [r for r in s["rules"] if r.get("class") == "legacy interaction"]
+    if legacy:
+        out.append("\n**Legacy interaction to replace** (the old screen's mechanics; build the modern equivalent above, not the key):\n")
+        out += [f"- {s['rule_ids'].get(r['key'], r['key'])} {md(r.get('name', ''))}: {', '.join(r.get('mechanics') or [])}." for r in legacy]
     return "\n".join(out)
 
 
@@ -250,10 +275,11 @@ def contracts_md(s: dict[str, Any], books: dict[str, Any]) -> str:
         c = books.get(b["copybook"])
         if not c:
             continue
-        if b["role"] != "file record":
+        if b["role"] not in ("file record", "table", "entity"):
             out.append(f"- {b['copybook']} (working storage of {', '.join(b['programs'])}): see data-contracts.md.")
             continue
-        out.append(contract_md(c, f"File record of {', '.join(b['programs'])}."))
+        what = {"file record": "File record", "table": "Table", "entity": "Entity"}[b["role"]]
+        out.append(contract_md(c, f"{what} of {', '.join(b['programs'])}."))
     return "\n".join(out) or "None found in the source."
 
 
@@ -718,7 +744,7 @@ def copy_out(folder, target: Path, form: str = "all") -> dict[str, Any]:
     source = folder.path(f"{FOLDER}/v{have[-1]}")
     if target.exists() and any(target.iterdir()):
         return {"written": 0, "left": [f"{target} is not empty: copy into an empty folder, so no filled-in file is overwritten"]}
-    cleaner = Cleaner(folder)
+    cleaner = Cleaner(folder, generic=False)  # the application's own e-mail addresses and IDs stay (P4-08, after review)
     chosen = FORMS if form == "all" else (form,)
     planned, left = {}, []
     for p in sorted(source.rglob("*")):

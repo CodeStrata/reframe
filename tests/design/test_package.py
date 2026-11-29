@@ -33,7 +33,7 @@ class PackageTest(SpecsTest):
         self.assertEqual(len(list((root / "spec-kit/.claude/agents").glob("*.md"))), 6)
         kiro = (root / "kiro/.kiro/specs/sig-01-sign-on/requirements.md").read_text()
         self.assertIn("**Status: FINAL**, signed off by Pat, 2026-11-25.", kiro)
-        self.assertIn("GIVEN USERID: ADMIN001; PASSWD: WRONG WHEN the password does not match THEN it shows 'Wrong Password. Try again ...' (SIG-C01-AC-01; SIG-BR-001)", kiro)
+        self.assertIn("GIVEN USERID: ADMIN001; PASSWD: WRONG WHEN the sign-on processes these inputs THEN it shows 'Wrong Password. Try again ...' (SIG-C01-AC-01; SIG-BR-001)", kiro)
         self.assertIn("**Status: DRAFT**", (root / "kiro/.kiro/specs/va-01-view-an-account/design.md").read_text())
         design = (root / "kiro/.kiro/specs/va-01-view-an-account/design.md").read_text()
         self.assertIn("Record `ACCOUNT-RECORD`", design)

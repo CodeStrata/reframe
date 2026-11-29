@@ -100,6 +100,8 @@ The profile is shown by `reframe status`, carried into the reports' About sectio
 
 **Journeys, modern screens and the prototype** work from the screens and flow the reader gives them, whatever made them. The modern screen mapping maps legacy fields, whether a BMS field or a form input.
 
+**After review (28 November 2026, #478):** an SQL table and an ORM entity are stored records, like a mainframe file record: rendered with their columns in each specification and named by the data task, not listed as working storage.
+
 ### 5.5 What follows the design (L1-08)
 
 - The package, golden datasets, backlog and reports change only their words: "the legacy source", not "the mainframe". START-HERE names the stack.

@@ -58,7 +58,8 @@ def _label(text: str) -> str:
 def _criteria(s: dict[str, Any]) -> list[str]:
     rid = s["rule_ids"]
     return [f"{s['ac_ids'][x['id']]}: Given {x['given']} When {x['when']} Then {x['then']}"
-            + (f" ({', '.join(rid.get(k, k) for k in x.get('rules') or [])})" if x.get("rules") else "") for x in s["acceptance"]]
+            + (f" ({', '.join(rid.get(k, k) for k in x.get('rules') or [])})" if x.get("rules") else "")
+            + (f" Note: {x['note']}" if x.get("note") else "") for x in s["acceptance"]]
 
 
 def _parts(s: dict[str, Any]) -> dict[str, list[str]]:
