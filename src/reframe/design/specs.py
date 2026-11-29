@@ -51,7 +51,28 @@ BATCH = 12  # capabilities per step
 # asks before carrying a historical artifact; technical steps become design notes.
 CLASS = {"business": "business rule", "validation": "business rule", "compliance": "business rule", "display": "formatting",
          "error_handling": "error handling", "side_effect": "side effect", "leftover": "historical artifact", "technical": "design note"}
-CLASS_ORDER = ("business rule", "side effect", "error handling", "formatting", "historical artifact", "design note")
+CLASS_ORDER = ("business rule", "side effect", "error handling", "formatting", "historical artifact", "legacy interaction", "design note")
+LEGACY = "legacy interaction"
+# The data contracts a capability keeps: a mainframe file record, an SQL table or an ORM entity (L1-06). The rest are
+# records a program only builds or passes.
+PERSISTENT = ("file record", "table", "entity")
+
+# The old screen's mechanics (P4-07, after review): a rule that is only about them says what the terminal did, not what
+# the business needs, so it is classed "legacy interaction": the modern screen replaces it, and it gets no acceptance
+# criterion. Read from the rule's words, with no model; a technical rule stays a design note.
+KEY = r"(?:PF\s?\d{1,2}|PA\s?\d|F\d{1,2}|ENTER|CLEAR)"
+MECHANICS_ONLY = (
+    ("an unsupported key", re.compile(r"invalid key|any key other than|keys? other than|unsupported key|unrecogni[sz]ed key|no other key", re.I)),
+    ("cursor placement", re.compile(r"^\W*(?:(?:WHEN|IF) [^,]*,\s*(?:THEN\s+)?)?THE [^,]*? SHALL (?:place|put|position|move|set) the cursor", re.I)),
+    ("a paging key", re.compile(r"\b(?:PF\s?[78]|F[78])\b|\bpag(?:e|es|ing) (?:forward|backward|back|up|down)\b", re.I)),
+    ("an exit key", re.compile(rf"\b(?:on|with|presses|pressed)\s+{KEY}\b[^.]*\b(?:return|exit|leave|back to|transfer|go(?:es)? to)\b"
+                               rf"|\b(?:return|exit|leave)\w*\b[^.]*\b(?:on|with)\s+{KEY}\b", re.I)),
+    ("session plumbing", re.compile(r"EIBCALEN|COMMAREA|pseudo-?conversational|RETURN TRANSID|first time (?:in|into|through)|re-?entry|"
+                                    r"on re-?entering|\bsender\b|calling program|\bcaller\b", re.I)),
+)
+# Mentions of the old screen's mechanics in a rule that keeps its business meaning: its criteria carry a note, so the
+# team builds the modern equivalent the screen specification gives, not the key or the typed answer.
+MENTIONS = re.compile(rf"\b{KEY}\b|\((?:Y/N|Y or N)\)|\bY or N\b|\btyp(?:e|es|ing) [YN]\b|\bcursor\b|EIBCALEN|EIBAID|COMMAREA", re.I)
 
 SCHEMA = {"type": "object", "required": ["capabilities"], "properties": {
     "capabilities": {"type": "array", "items": {"type": "object", "required": ["key", "summary", "acceptance", "design_notes"], "properties": {
@@ -97,9 +118,23 @@ def class_of(kind: str) -> str:
     return CLASS.get(kind or "", "business rule")
 
 
+def mechanics_of(rule: dict[str, Any]) -> list[str]:
+    """Which of the old screen's mechanics a rule is only about (empty when it is about the business)."""
+    text = f"{rule.get('name', '')} {rule.get('text', '')}"
+    return [what for what, rx in MECHANICS_ONLY if rx.search(text)]
+
+
+def class_for(rule: dict[str, Any]) -> str:
+    """A rule's class: from its kind, except that a rule only about the old screen's mechanics is legacy interaction."""
+    kind = rule.get("kind", "")
+    if kind != "technical" and mechanics_of(rule):
+        return LEGACY
+    return class_of(kind)
+
+
 def requirement_class(rules: list[dict[str, Any]]) -> str:
     """A requirement's class: the first of its rules' classes in CLASS_ORDER."""
-    found = {class_of(r.get("kind", "")) for r in rules}
+    found = {class_for(r) for r in rules}
     return next((c for c in CLASS_ORDER if c in found), "business rule")
 
 
@@ -108,14 +143,25 @@ SUBJECT = re.compile(r"^\s*THE\s+(.+?)\s+SHALL\b", re.I | re.S)
 
 
 def when_of(rule: dict[str, Any]) -> str:
-    """The trigger of a rule in EARS form ("WHEN x, THE y SHALL z" gives "x"), or "<y> runs"."""
+    """The trigger of a rule in EARS form ("WHEN x, THE y SHALL z" gives "x"), or "<y> runs". A trigger written as two
+    ("WHEN x, WHEN y") is joined into one ("x and y")."""
     text = rule.get("text", "")
     m = TRIGGER.match(text)
     if m:
-        return re.sub(r"\s+", " ", m.group(1)).strip()
+        trigger = re.sub(r"\s+", " ", m.group(1)).strip()
+        return re.sub(r",?\s+(?:WHEN|IF)\s+", " and ", trigger)
     m = SUBJECT.match(text)
     subject = re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
     return f"{subject} runs" if m else f"{rule.get('name') or 'the rule'} applies"
+
+
+def event_of(rule: dict[str, Any]) -> str:
+    """What happens in a worked example, without the rule's condition: "<the part of the system> processes these inputs".
+    The condition belongs to the rule; a worked example may show the case it is not met (P4-07, after review), so the
+    example's criterion never restates it."""
+    m = re.search(r"(?:^\s*|,\s*(?:THEN\s+)?)THE\s+(.+?)\s+SHALL\b", rule.get("text", ""), re.I | re.S)
+    subject = re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
+    return f"the {subject} processes these inputs" if subject else f"{rule.get('name') or 'the system'} is applied to these inputs"
 
 
 def given_of(example: dict[str, Any]) -> str:
@@ -133,9 +179,16 @@ def example_criteria(reqs: list[dict[str, Any]], rules: dict[str, Any]) -> list[
     found = []
     for k, codes in behind.items():
         r = rules.get(k) or {}
+        if class_for(r) == LEGACY:
+            continue  # the old screen's mechanics: the modern screen replaces them, so no criterion
+        mentions = list(dict.fromkeys(m.group(0) for m in MENTIONS.finditer(r.get("text", ""))))
         for i, x in enumerate(r.get("examples") or [], 1):
-            found.append({"requirements": codes, "rules": [k], "given": given_of(x), "when": when_of(r), "then": str(x.get("then", "")),
-                          "from": f"worked example {i} of the rule"})
+            item = {"requirements": codes, "rules": [k], "given": given_of(x), "when": event_of(r), "then": str(x.get("then", "")),
+                    "from": f"worked example {i} of the rule"}
+            if mentions:
+                item["note"] = ("Legacy interaction: " + ", ".join(mentions) + ". The modern screen replaces it; build and test the "
+                                "equivalent its screen specification gives, not the key or the typed answer.")
+            found.append(item)
     return found
 
 
@@ -185,10 +238,8 @@ def screens_for(key: str, codes: set[str], rule_keys: set[str], modern: dict[str
     found = []
     for s in modern.get("screens") or []:
         parts = [c for c in s.get("components") or [] if set(c.get("requirements") or []) & codes or set(c.get("rules") or []) & rule_keys]
-        if not parts and not set(s.get("journeys") or []) & set(mine):
-            continue
-        if not parts and not s.get("replaces"):
-            continue  # the shared header and navigation, in every journey
+        if not parts:
+            continue  # a screen of the journey with nothing of this capability: named as context (context_screens), not specified
         how: dict[str, int] = defaultdict(int)
         for m in s.get("replaces") or []:
             for h, n in mapping.get(m, {}).items():
@@ -199,6 +250,15 @@ def screens_for(key: str, codes: set[str], rule_keys: set[str], modern: dict[str
                       "components": [{k: c[k] for k in ("id", "type", "label", "section", "shows", "validation", "goes_to", "keyboard", "rules", "requirements") if c.get(k)}
                                      for c in parts]})
     return found, mine
+
+
+def context_screens(key: str, found: list[dict[str, Any]], modern: dict[str, Any], journeys: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """The other screens of the capability's journeys: named, with no component table, since none of their components
+    serves it (P4-07, after review)."""
+    mine = {j["id"] for j in journeys if key in (j.get("capabilities") or [])}
+    have = {x["id"] for x in found}
+    return [{"id": s["id"], "title": s.get("title", "")} for s in modern.get("screens") or []
+            if s["id"] not in have and set(s.get("journeys") or []) & mine and s.get("replaces")]
 
 
 def questions_for(rule_keys: list[str], rules: dict[str, Any], sme: list[dict[str, Any]], own: list[Any]) -> list[dict[str, Any]]:
@@ -254,13 +314,18 @@ def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None 
             mine = [rules[k] for k in rule_keys if k in rules]
             codes = {f"{page}/{q['code']}" for q in reqs}
             screens, journey_ids = screens_for(key, codes, set(rule_keys), modern, journeys)
+            context = context_screens(key, screens, modern, journeys)
+            shown = {x["id"] for x in screens} | {x["id"] for x in context}
+            # every screen of the capability's journeys, in order, as the model step reads them: unchanged by the review's
+            # split into specified and context screens, so a saved answer still fits
+            titles = [x.get("title", "") for x in modern.get("screens") or [] if x["id"] in shown]
             programs = sorted({str(r.get("program", "")).upper() for r in mine if r.get("program")})
             books: dict[str, dict[str, Any]] = {}
             for p in programs:
                 for b, role in (uses.get(p) or {}).items():
                     entry = books.setdefault(b, {"copybook": b, "role": role, "programs": []})
                     entry["programs"].append(p)
-                    if role == "file record":
+                    if role in PERSISTENT:
                         entry["role"] = role
             criteria = example_criteria(reqs, rules)
             covered = {c for x in criteria for c in x["requirements"]}
@@ -272,14 +337,16 @@ def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None 
                 "runs_as": runs_as(mine, online, jobs, routes),
                 "requirements": [{"key": f"{page}/{q['code']}", "code": q["code"], "kind": q.get("kind", ""), "pattern": q.get("pattern", ""), "text": q["text"],
                                   "rules": q.get("rules") or [], "class": requirement_class([rules[k] for k in q.get("rules") or [] if k in rules])} for q in reqs],
-                "rules": [{"key": r["key"], "name": r.get("name", ""), "kind": r.get("kind", ""), "class": class_of(r.get("kind", "")),
+                "rules": [{"key": r["key"], "name": r.get("name", ""), "kind": r.get("kind", ""), "class": class_for(r),
+                           **({"mechanics": mechanics_of(r)} if class_for(r) == LEGACY else {}),
                            "confidence": r.get("confidence", ""), "decision": r.get("decision", ""), "program": r.get("program", ""), "text": r["text"],
                            "examples": r.get("examples") or [], "evidence": r.get("evidence") or []} for r in mine],
                 "acceptance": criteria,
-                "needs_criteria": [q["code"] for q in reqs if q["code"] not in covered],
+                "needs_criteria": [q["code"] for q in reqs if q["code"] not in covered
+                                   and requirement_class([rules[k] for k in q.get("rules") or [] if k in rules]) != LEGACY],
                 "technical_rules": [r["key"] for r in mine if r.get("kind") == "technical"],
-                "screens": screens, "journeys": journey_ids,
-                "contracts": sorted(books.values(), key=lambda b: (b["role"] != "file record", b["copybook"])),
+                "screens": screens, "journeys": journey_ids, "context_screens": context, "screen_titles": titles,
+                "contracts": sorted(books.values(), key=lambda b: (b["role"] not in PERSISTENT, b["copybook"])),
                 "tables": cap.get("tables") or [],
                 "questions": questions_for(rule_keys, rules, sme, cap.get("questions") or []),
             })
@@ -306,7 +373,7 @@ def batch_input(mine: list[dict[str, Any]]) -> dict[str, Any]:
         "key": s["key"], "title": s["title"], "story": s["story"], "runs_as": s["runs_as"],
         "requirements": [{"code": q["code"], "text": q["text"], "rules": q["rules"]} for q in s["requirements"]],
         "rules": [{"key": r["key"], "kind": r["kind"], "name": r["name"], "text": r["text"][:400]} for r in s["rules"]],
-        "screens": [x["title"] for x in s["screens"]],
+        "screens": s.get("screen_titles", [x["title"] for x in s["screens"]]),
         "needs_criteria": s["needs_criteria"], "technical_rules": s["technical_rules"]} for s in mine]}
 
 
@@ -375,7 +442,7 @@ def problems(answer: dict[str, Any] | None, data: dict[str, Any]) -> list[str]:
 def finish(spec: dict[str, Any], written: dict[str, Any] | None) -> dict[str, Any]:
     """A specification with the model's parts added, and its acceptance criteria numbered."""
     written = written or {}
-    out = {k: v for k, v in spec.items() if k not in ("needs_criteria", "technical_rules")}
+    out = {k: v for k, v in spec.items() if k not in ("needs_criteria", "technical_rules", "screen_titles")}
     out["summary"] = written.get("summary", "")
     criteria = list(spec["acceptance"]) + [{"requirements": [x["requirement"]], "rules": x.get("rules") or [], "given": x["given"], "when": x["when"],
                                             "then": x["then"], "from": "written from the rule"} for x in written.get("acceptance") or []

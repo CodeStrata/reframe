@@ -192,6 +192,11 @@ A capability in a signed-off function is **final**; every other one is **draft**
 - **40 data contracts**, 113 decision tables with 82 gaps, 485 open SME questions.
 - **Checks:** every citation exists, every requirement has a criterion and every technical rule a note; nothing failed. The page is 3.1 MB.
 
+**After the forward-engineering review (28 November 2026, #393).** Three changes, all with no model:
+- **Legacy interaction.** A rule only about the old screen's mechanics (a key the screen refuses, cursor placement, a paging or exit key, session plumbing such as `COMMAREA` or a first entry) is classed *legacy interaction*, read from its words. It gets no acceptance criterion, since the modern screen replaces it. Each specification lists it under *Legacy interaction to replace*, and the first screen task carries it. A business rule that only mentions a key or a typed Y or N keeps its criteria, each with a note naming what the modern screen replaces. A technical rule stays a design note. On CardDemo's published specifications the patterns pick about 140 of 1,185 rules; restating the business intent of the rest in channel-neutral words is for a later round with the model.
+- **One event per worked example.** An example's criterion no longer restates the rule's condition, which a counter-example does not meet: its WHEN is the event ("the sign-on processes these inputs"), and the GIVEN holds the case. A trigger written as two WHENs reads as one ("x and y"). An event written by the model for each example is for a later round.
+- **Screens.** A journey's screen with nothing of the capability is named as context, without an empty component table. The model step still reads every screen of the journeys, so a saved answer still fits and a round redoes nothing for this.
+
 ### D7 Package (P4-08)
 
 Written by Reframe from D6, in `outputs/design/package/v<round>/`, in three forms:
@@ -219,6 +224,12 @@ Every requirement, rule, acceptance criterion and task keeps its ID, so the forw
 - **Checked by Reframe:** every requirement, rule, criterion and task ID of every specification is in each form's own files (not only in `traceability.md`); every task cites a requirement; every requirement is in an implementing task; every draft is marked.
 
 **On CardDemo** (26 November 2026), in 2 seconds: 1,113 files, 13 MB with the prototype. The 154 capabilities (52 final) have 820 tasks: 222 business rules, 118 data, 114 API, 99 UI modernization, 154 test generation and 113 compliance. No check failed. A cleaned copy left nothing behind. A copy has 85 placeholders in 18 files and 102 draft capabilities left; the *Sign in* slice is USPM-C01 *Sign on to CardDemo*, 19 criteria, still draft.
+
+**After the forward-engineering review (28 November 2026, #394).**
+- **Every capability gets its service or job task:** built from the design notes, else from its requirements. A capability that runs online and as a scheduled job names the job's legacy programs.
+- **Stored records:** a file record, an SQL table and an ORM entity are all data the capability keeps. They are rendered with their columns in each specification, and the data task names them (L1-06, #478).
+- **The copy for the team** (`reframe design --package`) is cleaned of the account, ARNs, S3 locations, the AWS profile, the run's resources, local paths and API keys, but keeps the application's own e-mail addresses and IDs, such as a sample address in a rule or a golden case's input. Anything published is still cleaned of both.
+- **Role guardrails:** the UI role builds the modern equivalent of legacy interaction, never the key. The test role treats a criterion's legacy note as the behaviour to replace, and never treats an unchecked golden case as a pass.
 
 ### D8 Design page (P4-07, P4-10)
 
@@ -277,6 +288,11 @@ Comparisons are exact for money, dates, status codes, IDs and counts, and a diff
 - **In the package:** each capability's test-generation task names its dataset and every case ID. `traceability.md` lists each case with its task. The check requires every form to hold the dataset its task runs. The manifest keeps a hash per case, so `CHANGES.md` names cases added, removed or changed; the first version with datasets says so once.
 
 **On CardDemo** (run fa1f61, from its 154 specifications, with no model, 26 November 2026): 1,595 cases for 139 capabilities, 633 of them for final capabilities. 1,000 come from worked examples and 595 from decision-table rows; 746 are edge cases, and 900 quote a message or code. 82 combinations are left uncovered for the owner. The cases run against 1,186 screens, 292 jobs and 117 services. The package grew to 1,536 files, and no check failed. The other 15 capabilities have only design notes, so they have no cases.
+
+**After the forward-engineering review (28 November 2026, #421).**
+- **Expected values.** An outcome that states a value ("the declined total is 110.00", "(OUT-ACCT-CURR-CYC-DEBIT) is 2525.00", "the account total resets to 0") gives the case that value, with its kind, compared by value. This is read with no model: on CardDemo's published criteria it finds values in about 70 of 1,654, and on JPetStore 4 of its 123 cases have values and 51 have messages. Structured expected values written by the reconciliation's decision step, for every worked example, need a live round and are the next step.
+- **Unchecked is never a pass.** A case with nothing to compare is *unchecked*. `compare.py` reports how many cases were verified, and exits 2 when nothing differs but some cases were unchecked, until `--allow-unchecked` says the team's own tests assert them.
+- **Legacy interaction has no cases**, like a design note.
 
 ### D11 Risk and replacement order (P4-12)
 
