@@ -285,6 +285,17 @@ def contracts_md(s: dict[str, Any], books: dict[str, Any]) -> str:
 
 def contract_md(c: dict[str, Any], note: str = "") -> str:
     out = [f"#### {c['copybook']}\n\n{note} Source: `{c['file']}`.\n" if note else f"#### {c['copybook']}\n\nSource: `{c['file']}`.\n"]
+    if c.get("kind") in ("table", "entity"):  # any stack but the mainframe: the declared type and the keys, not a PIC
+        for r in c["records"]:
+            out.append(f"{'Table' if c['kind'] == 'table' else 'Entity'} `{r['name']}`:\n\n| {'Column' if c['kind'] == 'table' else 'Field'} | Key | "
+                       f"Declared as | Type | Code type | Column type | Values |\n|---|---|---|---|---|---|---|")
+            for f in r["fields"]:
+                declared = f["pic"] + (" " + f["usage"] if f.get("usage") else "")
+                values = "; ".join(f"{x['name']} = {x['value']}" for x in f.get("conditions") or [])
+                out.append(f"| {f['name']} | {md(f.get('key', ''))} | {md(declared)} | {md(f['says'])} | "
+                           f"{md((f.get('stack') or {}).get('code', ''))} | {md((f.get('stack') or {}).get('column', ''))} | {md(values)} |")
+            out.append("")
+        return "\n".join(out)
     for r in c["records"]:
         out.append(f"Record `{r['name']}`:\n\n| Field | In | PIC | Type | Code type | Column type | Values |\n|---|---|---|---|---|---|---|")
         for f in r["fields"]:
@@ -575,6 +586,7 @@ def write(root: Path, specs: list[dict[str, Any]], books: dict[str, Any], stack:
                                                          "## House conventions", "", handover.house(context.get("style", "")), "", "## Conventions", ""] + conventions()) + "\n"
     for role in ROLES:
         files[f"spec-kit/.claude/agents/{role}.md"] = role_md(role)
+        files[f"claude-code/.claude/agents/{role}.md"] = role_md(role)
     for n, s in enumerate(specs, 1):
         base = f"spec-kit/specs/{n:03d}-{s['folder']}"
         files[f"{base}/spec.md"] = speckit_spec(s)

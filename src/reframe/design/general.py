@@ -13,6 +13,9 @@ and design/flow.json), so the journeys, the modern screens and the prototype wor
   renders `Views/<controller>/<action>`, `return "orders/list"` renders that view), and a script page's own path. A link
   no pattern settles goes to one Claude step, checked the same way: its target must be a screen, a route or a file that
   exists, and its lines must exist. What fails twice stays unresolved.
+- **Fragments:** a view another view includes (a JSP include, a Razor partial or layout, a Web Forms master page or user
+  control, a PHP include), found by pattern, is folded into the screens that include it: they get its fields, actions
+  and links, and it is no longer a screen of its own, so no journey starts on a shared header.
 
 Every link and field cites `<path>:<line>` in the snapshot. Nothing here changes the source.
 """
@@ -76,12 +79,16 @@ def screen_id(rel: str, taken: set[str]) -> str:
     p = PurePosixPath(rel)
     parts = [x for x in p.with_suffix("").parts if x.lower() not in {"src", "main", "webapp", "web-inf", "jsp", "views", "templates", "pages",
                                                                         "resources", "public", "app", "web"}] or [p.stem]
-    base = re.sub(r"[^A-Z0-9]+", "-", "-".join(parts[-3:]).upper()).strip("-") or "SCREEN"
-    name, n = base, 2
-    while name in taken:
-        name, n = f"{base}-{n}", n + 1
-    taken.add(name)
-    return name
+    for depth in (2, 3, len(parts)):  # the last two names, and more only where two screens would share them
+        name = re.sub(r"[^A-Z0-9]+", "-", "-".join(parts[-depth:]).upper()).strip("-") or "SCREEN"
+        if name not in taken:
+            taken.add(name)
+            return name
+    base, n = name, 2
+    while f"{base}-{n}" in taken:
+        n += 1
+    taken.add(f"{base}-{n}")
+    return f"{base}-{n}"
 
 
 def batches(views: list[str], legacy: Path) -> list[list[str]]:
@@ -207,6 +214,11 @@ def as_screen(rel: str, answer: dict[str, Any], sid: str, problems: list[str]) -
 JAVA_CLASS_ROUTE = re.compile(r"@(?:RequestMapping|Path|UrlBinding)\(\s*(?:value\s*=\s*|path\s*=\s*)?\"([^\"]*)\"")
 JAVA_METHOD_ROUTE = re.compile(r"@(?:GetMapping|PostMapping|PutMapping|DeleteMapping|PatchMapping|RequestMapping|Path)(?:\(\s*(?:value\s*=\s*|path\s*=\s*)?\"([^\"]*)\")?")
 RETURN_VIEW = re.compile(r"return\s+\"([^\":]+)\"\s*;")
+RETURN_NAME = re.compile(r"return\s+([A-Z][A-Z0-9_]*)\s*;")  # return LIST_ORDERS_VIEW; with the constant in the class (JPetStore)
+CONSTANT = re.compile(r"\bstatic\s+final\s+String\s+(\w+)\s*=\s*\"([^\"]*)\"|\bfinal\s+static\s+String\s+(\w+)\s*=\s*\"([^\"]*)\"")
+PAGE_ROUTE = re.compile(r"MapPageRoute\(\s*\"([^\"]*)\"\s*,\s*\"([^\"]*)\"\s*,\s*\"~?/?([^\"]+)\"")  # ASP.NET Web Forms' route table
+ROUTE_NAME = re.compile(r"<%\$\s*RouteUrl\s*:\s*RouteName\s*=\s*(\w+)|GetRouteUrl\(\s*\"(\w+)\"")
+URL_ACTION = re.compile(r"Url\.Action\(\s*\"(\w+)\"(?:\s*,\s*\"(\w+)\")?")
 REDIRECT = re.compile(r"\"redirect:([^\"?]+)|RedirectToAction\(\s*\"(\w+)\"(?:\s*,\s*\"(\w+)\")?|header\(\s*'Location:\s*([^'?]+)|Location:\s*([^\"'?\s]+)")
 HREF = re.compile(r"\b(href|action)\s*=\s*[\"']([^\"'#]+)")
 ACTION_LINK = re.compile(r"Html\.ActionLink\(\s*\"[^\"]*\"\s*,\s*\"(\w+)\"(?:\s*,\s*\"(\w+)\")?")  # (text, action[, controller])
@@ -214,7 +226,95 @@ BEGIN_FORM = re.compile(r"Html\.BeginForm\(\s*\"(\w+)\"(?:\s*,\s*\"(\w+)\")?")  
 CS_ACTION = re.compile(r"public\s+(?:async\s+)?(?:ActionResult|IActionResult|Task<\w+>|ViewResult)\s+(\w+)\s*\(")
 
 
+# A view that other views include is a part of theirs, not a screen: a JSP include, a Razor partial or layout, a Web Forms
+# master page or user control, a PHP include. Found with no model (L1-09: JPetStore's IncludeTop.jsp was read as a screen).
+INCLUDE = re.compile(r"<%@\s*include\s+file\s*=\s*\"([^\"]+)\"|<jsp:include\s+page\s*=\s*\"([^\"]+)\""
+                     r"|Html\.(?:Render)?Partial(?:Async)?\(\s*\"([^\"]+)\"|<partial\s+name\s*=\s*\"([^\"]+)\"|\bLayout\s*=\s*\"([^\"]+)\""
+                     r"|MasterPageFile\s*=\s*\"([^\"]+)\"|<%@\s*Register\b[^>]*\bSrc\s*=\s*\"([^\"]+)\""
+                     r"|\b(?:include|require)(?:_once)?\s*\(?\s*['\"]([^'\"]+\.(?:php|inc|phtml))['\"]", re.I)
+
+
+# Parts by their kind, by ASP.NET's own conventions: a Razor view named with a leading underscore (_Layout, _ViewStart, a
+# partial), a master page and a user control are never pages (L1-09: eShop's _ViewStart and Site.Mobile.Master).
+PART_BY_KIND = re.compile(r"(^|/)_[^/]*\.(cshtml|vbhtml)$|\.(master|ascx)$", re.I)
+
+
+def _included(raw: str, where: str, files: list[str]) -> str | None:
+    """An include as written -> the view file it names: relative to the including file, from the root (`/`, `~/`), or by
+    its name (a Razor partial or layout named without its folder)."""
+    raw = raw.strip()
+    if not raw or "$" in raw or "<%" in raw:
+        return None
+    by_root = raw.lstrip("~").lstrip("/")
+    candidates = [(PurePosixPath(where).parent / raw).as_posix(), by_root]
+    for c in candidates:
+        parts: list[str] = []
+        for p in c.split("/"):
+            if p == "..":
+                parts = parts[:-1]
+            elif p not in ("", "."):
+                parts.append(p)
+        joined = "/".join(parts).lower()
+        hit = next((f for f in files if f.lower() == joined or f.lower().endswith("/" + joined)), None)
+        if hit:
+            return hit
+    name = PurePosixPath(by_root).name.lower()
+    stem = PurePosixPath(name).stem if "." in name else name
+    named = [f for f in files if PurePosixPath(f).stem.lower() == stem and f != where]
+    return named[0] if len(named) == 1 else next((f for f in named if "/shared/" in f.lower()), None)
+
+
+def includes(legacy: Path, files: list[str]) -> dict[str, list[str]]:
+    """Each view file -> the view files it includes, and a Razor `_ViewStart` layout for every view under its folder."""
+    found: dict[str, list[str]] = defaultdict(list)
+    starts = {}
+    for rel in files:
+        for line in _lines(legacy, rel):
+            for m in INCLUDE.finditer(line):
+                to = _included(next(g for g in m.groups() if g), rel, files)
+                if to and to != rel and to not in found[rel]:
+                    found[rel].append(to)
+        if PurePosixPath(rel).stem.lower() == "_viewstart":
+            starts[str(PurePosixPath(rel).parent)] = found.pop(rel, [])
+    for folder, layouts in starts.items():
+        for rel in files:
+            if (folder == "." or rel.startswith(folder + "/")) and PurePosixPath(rel).stem.lower() != "_viewstart":
+                found[rel] += [x for x in layouts if x != rel and x not in found[rel]]
+    return {k: v for k, v in found.items() if v}
+
+
+def fold_fragments(screens: list[dict[str, Any]], included: dict[str, list[str]], rendered: set[str]) -> dict[str, list[str]]:
+    """Fold each fragment (a view another view includes and no route renders) into the screens that include it: they get
+    its fields and actions, each marked with the fragment's file, and it is no longer a screen. Returns each fragment's
+    file and the screens it is part of. `screens` is changed in place."""
+    by_file = {s["file"]: s for s in screens}
+    fragments = {f for parts in included.values() for f in parts if f in by_file and f not in rendered}
+    fragments |= {f for f in by_file if PART_BY_KIND.search(f) and f not in rendered}  # a layout, partial or control even if nothing names it
+    def parts_of(rel: str, seen: frozenset[str] = frozenset()) -> list[str]:
+        out = []
+        for f in included.get(rel, []):
+            if f in fragments and f not in seen:
+                out += [f] + parts_of(f, seen | {f})
+        return list(dict.fromkeys(out))
+    part_of: dict[str, list[str]] = defaultdict(list)
+    for s in screens:
+        if s["file"] in fragments:
+            continue
+        for f in parts_of(s["file"]):
+            part = by_file[f]
+            part_of[f].append(s["map"])
+            s["fields"] += [{**x, "from": f} for x in part["fields"]]
+            have = {k["key"] for k in s["keys"]["shown"]}
+            s["keys"]["shown"] += [{**k, "from": f} for k in part["keys"]["shown"] if k["key"] not in have]
+            s["problems"] += [p for p in part["problems"] if p not in s["problems"]]
+        s["counts"] = {k: sum(1 for x in s["fields"] if x["kind"] == k) for k in ("input", "output", "label", "stopper")}
+    screens[:] = [s for s in screens if s["file"] not in fragments]
+    return {f: sorted(set(part_of.get(f, []))) for f in sorted(fragments)}
+
+
 def _clean(url: str) -> str:
+    if url.strip() in ("~", "~/"):  # ASP.NET's application root
+        return "/"
     url = re.sub(r"\$\{[^}]*\}|<%=?[^%]*%>|@\{[^}]*\}|~", "", url.strip())
     url = re.sub(r"/+", "/", url.split("?")[0].split("#")[0].strip())
     return "/" + url.strip("/") if url else ""
@@ -226,22 +326,33 @@ def routes(legacy: Path, files: list[str]) -> dict[str, dict[str, Any]]:
     for rel in files:
         lines = _lines(legacy, rel)
         suffix = PurePosixPath(rel).suffix.lower()
+        if suffix in (".cs", ".vb"):
+            for pr in PAGE_ROUTE.finditer("\n".join(lines)):  # routes.MapPageRoute("Name", "Catalog/Edit/{id}", "~/Catalog/Edit.aspx")
+                project = PurePosixPath(rel).parent.parent if PurePosixPath(rel).parent.name == "App_Start" else PurePosixPath(rel).parent
+                page = next((f for f in files if f == (project / pr.group(3)).as_posix() or f.endswith("/" + pr.group(3))), pr.group(3))
+                at = "\n".join(lines)[:pr.start()].count("\n") + 1
+                found.setdefault("/" + pr.group(2).strip("/"), {"handler": page, "line": 1, "renders": [page], "redirects": [], "name": pr.group(1),
+                                                            "declared": f"{rel}:{at}"})
         if suffix in (".java", ".kt", ".groovy"):
             text = "\n".join(lines)
+            constants = {a or c: b if a else d for a, b, c, d in CONSTANT.findall(text)}
             base = ""
             cls = re.search(r"^\s*(?:public\s+)?(?:final\s+)?class\s", text, re.M)
             head = text[:cls.start()] if cls else ""
-            m = JAVA_CLASS_ROUTE.search(head)
-            if m:
-                base = _clean(m.group(1))
+            top = JAVA_CLASS_ROUTE.search(head)
+            if top:
+                base = _clean(top.group(1))
             for n, line in enumerate(lines, 1):
                 mm = JAVA_METHOD_ROUTE.search(line)
                 if mm and (not cls or n > text[:cls.start()].count("\n") + 1):
                     route = _clean(base + "/" + (mm.group(1) or "")) or base or "/"
-                    body = "\n".join(lines[n:n + 40])
-                    body = body.split("@GetMapping")[0].split("@PostMapping")[0].split("@RequestMapping")[0]
+                    body = "\n".join(lines[n:n + 400])  # the method, up to the next mapping
+                    body = re.split(r"@(?:Get|Post|Put|Delete|Patch|Request)Mapping\b|@Path\b", body)[0]
                     found.setdefault(route, {"handler": rel, "line": n, "renders": [], "redirects": []})
-                    found[route]["renders"] += [v for v in RETURN_VIEW.findall(body)]
+                    named = RETURN_NAME.findall(body)
+                    found[route]["renders"] += [v for v in RETURN_VIEW.findall(body)] + [
+                        constants[k] for k in named if k in constants and not constants[k].startswith("redirect:")]
+                    found[route]["redirects"] += [_clean(constants[k][len("redirect:"):]) for k in named if constants.get(k, "").startswith("redirect:")]
                     found[route]["redirects"] += [_clean(r[0]) for r in REDIRECT.findall(body) if r[0]]
         elif suffix in (".cs", ".vb") and re.search(r"Controller\.(cs|vb)$", rel):
             controller = re.sub(r"Controller\.(cs|vb)$", "", PurePosixPath(rel).name)
@@ -262,9 +373,11 @@ def routes(legacy: Path, files: list[str]) -> dict[str, dict[str, Any]]:
                 found[route]["redirects"] += redirects
                 if action == "Index":
                     found.setdefault(f"/{controller}", found[route])
-        elif suffix in (".php", ".asp", ".pl", ".cgi", ".rb", ".py") or (suffix in (".jsp", ".html", ".htm") and "WEB-INF/" not in rel):  # a page at its own path
+        elif suffix in (".php", ".asp", ".pl", ".cgi", ".rb", ".py", ".aspx") or (suffix in (".jsp", ".html", ".htm") and "WEB-INF/" not in rel):  # a page at its own path
             redirects = [_clean(r[3] or r[4]) for r in REDIRECT.findall("\n".join(lines)) if (r[3] or r[4])]
             found.setdefault("/" + rel, {"handler": rel, "line": 1, "renders": [rel] if suffix != ".py" else [], "redirects": redirects})
+            if PurePosixPath(rel).name.lower() == "default.aspx":  # ~ is the application's root, and Default.aspx its default page
+                found.setdefault("/", found["/" + rel])
     return found
 
 
@@ -306,9 +419,14 @@ def read_flow(folder, claude, legacy: Path, screens: dict[str, Any], stack: dict
     unsettled: list[dict[str, Any]] = []
     keys: list[dict[str, Any]] = []
 
+    lower = {k.lower(): k for k in table}  # ASP.NET matches routes in any case
+    named = {v["name"]: k for k, v in table.items() if v.get("name")}
+
     def target_of(raw: str, where: str) -> str | None:
         """A link as written -> a route Reframe knows, or a view file."""
         url = _clean(raw)
+        if url.lower() in lower:
+            return lower[url.lower()]
         relative = "/" + (PurePosixPath(where).parent / raw.split("?")[0]).as_posix().lstrip("/") if raw and not raw.startswith("/") else url
         for candidate in (url, relative):
             if candidate in table:
@@ -335,8 +453,15 @@ def read_flow(folder, claude, legacy: Path, screens: dict[str, Any], stack: dict
         rel = s["file"]
         targets: dict[str, list[str]] = defaultdict(list)
         for n, line in enumerate(_lines(legacy, rel), 1):
+            helpers = [(m.group(1), m.group(2)) for m in URL_ACTION.finditer(line)] + [(m.group(1) or m.group(2), None) for m in ROUTE_NAME.finditer(line)]
             found = [("form" if kind == "action" else "href", raw) for kind, raw in HREF.findall(line)
-                     if not raw.startswith(("http:", "https:", "mailto:", "javascript:")) and not re.search(r"\.(css|js|png|jpe?g|gif|svg|ico)$", raw)]
+                     if not raw.startswith(("http:", "https:", "mailto:", "javascript:")) and not re.search(r"\.(css|js|png|jpe?g|gif|svg|ico)$", raw)
+                     and not (helpers and raw.lstrip().startswith(("@", "<%")))]  # a helper's link is read from the helper, below
+            for m in URL_ACTION.finditer(line):
+                found.append(("href", f"/{m.group(2) or PurePosixPath(rel).parent.name}/{m.group(1)}"))
+            for m in ROUTE_NAME.finditer(line):
+                if (m.group(1) or m.group(2)) in named:
+                    found.append(("href", named[m.group(1) or m.group(2)]))
             for kind, pattern in (("href", ACTION_LINK), ("form", BEGIN_FORM)):
                 for m in pattern.finditer(line):
                     found.append((kind, f"/{m.group(2) or PurePosixPath(rel).parent.name}/{m.group(1)}"))
@@ -354,6 +479,17 @@ def read_flow(folder, claude, legacy: Path, screens: dict[str, Any], stack: dict
             keys.append({"screen": s["map"], "key": k["key"], "to": sorted(set(leads))})
     resolved, unresolved = settle(folder, claude, legacy, unsettled, views, table, stack, plan_only)
     links += resolved
+    rendered = {x["to"] for x in links if x["kind"] == "renders"}
+    fragments = fold_fragments(screens["screens"], includes(legacy, sorted(views)), rendered)
+    screens["fragments"] = fragments
+    for rel, parents in fragments.items():  # a fragment's links and actions are those of every screen it is part of
+        sid = views[rel]
+        screens_of[rel] = set(parents)
+        for other in screens_of.values():
+            if sid in other:
+                other.discard(sid)
+                other |= set(parents)
+        keys = [k for k in keys if k["screen"] != sid] + [{**k, "screen": p, "from": rel} for k in keys if k["screen"] == sid for p in parents]
     for s in screens["screens"]:  # the code behind a screen: the handlers that render it and what they use
         handlers = sorted({table[x["from"]]["handler"] for x in links if x["kind"] == "renders" and x["to"] == s["file"] and x["from"] in table}
                           | {table[x["to"]]["handler"] for x in links if x["kind"] == "form" and x["from"] == s["file"] and x["to"] in table})
@@ -363,7 +499,7 @@ def read_flow(folder, claude, legacy: Path, screens: dict[str, Any], stack: dict
     entries = {sid for r in ("/", "/index.php", "/index.html", "/index.jsp") for sid in screens_of.get(r, set())}
     reach = [{"screen": s["map"], "reached": "navigated" if s["map"] in reached else "entry" if s["map"] in entries else "unreached"}
              for s in screens["screens"]]
-    return {"reader": "general", "links": links, "keys": keys, "reach": reach, "unresolved": unresolved, "transactions": [],
+    return {"reader": "general", "links": links, "keys": keys, "reach": reach, "unresolved": unresolved, "transactions": [], "fragments": fragments,
             "routes": {k: {"handler": v["handler"], "line": v["line"]} for k, v in sorted(table.items())},
             "screens_of_programs": {k: sorted(v) for k, v in screens_of.items() if v},
             "counts": {"by_pattern": sum(1 for x in links if x.get("how") == "pattern"), "by_model": sum(1 for x in links if x.get("how") == "model"),

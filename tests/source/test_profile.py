@@ -50,6 +50,21 @@ class ProfileTest(unittest.TestCase):
         self.assertNotIn("JavaScript", java["languages"])
         self.assertEqual(java["languages"]["Java"]["files"], 4)
 
+    def test_a_web_applications_libraries_and_build_wrappers(self):
+        """Found on eShopModernizing (L1-09): unminified jQuery, Bootstrap and the like in Scripts/, ASP.NET's WebForms scripts and
+        Popper's umd/ build outweighed the C#, so the profile said front-end; and mvnw.cmd and build.cmd were taken for jobs."""
+        library = "!function(){" + "var a=1;\n" * 3000 + "}();\n"
+        files = {**stacks.DOTNET, "Shop/Scripts/jquery-3.3.1.js": library, "Shop/Scripts/bootstrap.bundle.js": library,
+                 "Shop/Scripts/modernizr-2.8.3.js": library, "Shop/Scripts/jquery.validate-vsdoc.js": library,
+                 "Shop/Scripts/WebForms/WebForms.js": library, "Shop/Scripts/umd/popper.js": library, "Shop/Scripts/index.d.ts": library,
+                 "Shop/Scripts/app.js": "function start() {\n  return 1;\n}\n", "build.cmd": "msbuild Shop.sln\n", "mvnw.cmd": "@echo off\n",
+                 "jobs/nightly.bat": "Shop.exe --report\n"}
+        found = profile.profile_folder(stacks.write(Path(self.tmp.name) / "eshop", files))
+        self.assertEqual(found["family"], "dotnet")
+        self.assertEqual(found["skipped"], 8)  # the seven libraries and the Shop's own minified jQuery
+        self.assertEqual(found["languages"]["JavaScript"], {"files": 1, "lines": 3, "family": "front-end"})  # the application's own script stays
+        self.assertEqual(found["has"]["jobs"]["files"], ["jobs/nightly.bat"])  # a batch file that runs the system is still a job
+
     def test_words_for_the_prompts(self):
         self.assertEqual(self.of("mainframe")["words"], {"languages": "COBOL", "follow": "a PERFORM, CALL or copybook", "program": "program"})
         self.assertEqual(self.of("java")["words"]["languages"], "Java and JSP")

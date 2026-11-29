@@ -165,7 +165,10 @@ def event_of(rule: dict[str, Any]) -> str:
 
 
 def given_of(example: dict[str, Any]) -> str:
-    given = [f"{g.get('field', '')}: {g.get('value', '')}" for g in example.get("given") or []]
+    def value(v: Any) -> str:
+        v = str(v if v is not None else "")
+        return f'"{v}"' if v != v.strip() or not v else v
+    given = [f"{g.get('field', '')}: {value(g.get('value', ''))}" for g in example.get("given") or []]
     return "; ".join(given) if given else "no particular input"
 
 
@@ -294,11 +297,13 @@ def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None 
              {str(t.get("program", "")).upper() for t in flow.get("transactions") or []}
     jobs: set[str] | None = None
     routes: set[str] | None = None
+    written: dict[str, str] = {}
     if contracts is not None:  # any stack but the mainframe (L1-06): the tables and entities each source file names
         from reframe.design import schema
         uses = schema.uses(legacy, contracts) if legacy and legacy.is_dir() else {}
         if legacy and legacy.is_dir():
             jobs, routes = what_runs(legacy)
+            written = {p.relative_to(legacy).as_posix().upper(): p.relative_to(legacy).as_posix() for p in legacy.rglob("*") if p.is_file()}
     else:
         uses = data_contracts.uses(legacy) if legacy and legacy.is_dir() else {}
     domain_of = {f: d for d in requirements.get("domains") or [] for f in d.get("functions") or []}
@@ -320,11 +325,13 @@ def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None 
             # split into specified and context screens, so a saved answer still fits
             titles = [x.get("title", "") for x in modern.get("screens") or [] if x["id"] in shown]
             programs = sorted({str(r.get("program", "")).upper() for r in mine if r.get("program")})
+            if contracts is not None:  # the files the rules cite: a mapper's SQL names the tables a controller's rule reads (L1-09)
+                programs += sorted({str(e).split(":")[0].upper() for r in mine for e in r.get("evidence") or []} - set(programs))
             books: dict[str, dict[str, Any]] = {}
             for p in programs:
                 for b, role in (uses.get(p) or {}).items():
                     entry = books.setdefault(b, {"copybook": b, "role": role, "programs": []})
-                    entry["programs"].append(p)
+                    entry["programs"].append(written.get(p, p))
                     if role in PERSISTENT:
                         entry["role"] = role
             criteria = example_criteria(reqs, rules)

@@ -162,7 +162,7 @@ def readme(datasets: list[dict[str, Any]]) -> str:
              "`uncovered` lists the input combinations a decision table leaves to no rule: each is a question for the owner, not a case.", "",
              "## Running them", "",
              "Run each case's input through the target on your stack, record what the system answered by case ID, then compare:", "",
-             "```bash", "python golden/compare.py golden/<capability>.json actual.json --report report.json", "```", "",
+             "```bash", "python3 golden/compare.py golden/<capability>.json actual.json --report report.json", "```", "",
              "`actual.json` maps each case ID to `{\"text\": \"<what the system showed>\", \"values\": {\"<field>\": \"<value>\"}}`. "
              "A quoted message must appear word for word, and money, dates, status codes, IDs and counts must have the same value. "
              "A difference only in how something is written (padding, case, spacing, an amount's or a date's layout) is reported as *formatting*, "

@@ -10,7 +10,8 @@ placeholder, `[FILL IN: <what>]`, in the place it belongs:
 
 START-HERE.md, in the package and in each form, takes the engineer through it: copy the package, give the stack, fill
 the placeholders, settle what is still open (draft capabilities, SME questions, decision table gaps, historical
-artifacts), check what is left (`--check`), prove it by building *Sign in*, then build final capabilities first.
+artifacts), check what is left (`--check`), prove it by building the slice behind the screen most journeys start on (on
+CardDemo, *Sign in*), then build final capabilities first.
 """
 
 from __future__ import annotations
@@ -91,7 +92,7 @@ def role_fill(role: str) -> list[str]:
 SKILLS = {
     "build-capability": ("Build one capability of the modernized application from its specification and tasks, keeping every ID.", [
         "1. Read the capability's specification ({specs}) and its tasks ({tasks}). Check its status: a draft is confirmed with the owner first.",
-        "2. Do the tasks in order, each by its role (the role files are in .claude/agents/ in the Spec Kit form; the guardrails are in the conventions).",
+        "2. Do the tasks in order, each by its role (the role files are in .claude/agents/; the guardrails are in the conventions).",
         "3. Name each requirement and rule ID where it is implemented, and each acceptance criterion's ID in its test.",
         "4. Build: `{build}`. Run the tests: `{test}`.",
         "5. Report the IDs implemented, the criteria that pass, and anything that could not be done and why."]),
@@ -129,14 +130,18 @@ def facts(specs: list[dict[str, Any]], journeys: list[dict[str, Any]], programs:
     screen most journeys start on (the sign-on). `programs` is each legacy screen's programs, from the inventory."""
     starts = Counter(j["steps"][0]["screen"] for j in journeys if j.get("steps"))
     first = starts.most_common(1)[0][0] if starts else ""
+    journey = next((str(j.get("name") or "") for j in journeys if j.get("steps") and j["steps"][0]["screen"] == first), "")
     behind = {p.upper() for p in programs.get(first) or []}
     proof = [s for s in specs if behind & {str(r.get("program", "")).upper() for r in s["rules"]}]
+    if not proof and first:  # no rule's program is behind the screen (a service reached through an interface, L1-09):
+        starting = {j.get("id") for j in journeys if j.get("steps") and j["steps"][0]["screen"] == first}  # the capabilities of its journeys
+        proof = [s for s in specs if starting & set(s.get("journeys") or [])]
     drafts = Counter(s["function_name"] for s in specs if s["status"] == "draft")
     return {"drafts": dict(drafts), "draft_count": sum(drafts.values()), "final_count": sum(1 for s in specs if s["status"] == "final"),
             "questions": len({q["id"] or q["question"] for s in specs for q in s["questions"]}),
             "gaps": sum(len(t.get("gaps") or []) for s in specs for t in s["tables"]),
             "artifacts": sorted({s["rule_ids"][r["key"]] for s in specs for r in s["rules"] if r["class"] == "historical artifact"}),
-            "first_screen": first, "proof": [{"id": s["id"], "title": s["title"], "criteria": len(s["acceptance"]), "folder": s["folder"], "status": s["status"]} for s in proof]}
+            "first_screen": first, "first_journey": journey, "proof": [{"id": s["id"], "title": s["title"], "criteria": len(s["acceptance"]), "folder": s["folder"], "status": s["status"]} for s in proof]}
 
 
 WHERE = {
@@ -150,7 +155,7 @@ WHERE = {
 def start_here(f: dict[str, Any], project: str, stack: dict[str, Any] | None, form: str | None, legacy: str = "") -> str:
     where = WHERE[form] if form else "\n\n".join(f"**{k}**\n\n{v}" for k, v in WHERE.items()) + "\n"
     drafts = "\n".join(f"  - {name}: {n} draft" for name, n in sorted(f["drafts"].items())) or "  - None."
-    proof = "\n".join(f"  - {p['id']} {p['title']} ({p['criteria']} acceptance criteria; {p['status']}"
+    proof = "\n".join(f"  - {p['id']} {p['title']} ({p['criteria']} acceptance criteri{'on' if p['criteria'] == 1 else 'a'}; {p['status']}"
                       + (": confirm it with the owner first, or sign off its function" if p["status"] == "draft" else "") + ")" for p in f["proof"]) or "  - The capabilities of your first journey."
     artifacts = ", ".join(f["artifacts"]) or "none"
     return f"""# Start here
@@ -198,9 +203,10 @@ Reframe adds the stack's code and column types to the data contracts, with no mo
 `python -m reframe.design.package --check <your copy>` lists every `[FILL IN: ...]` still there and the draft capabilities. It is ready when no
 placeholder is left and the capabilities you are building are final.
 
-## 6. Prove it: build Sign in
+## 6. Prove it: build {f.get("first_journey") or "the first slice"}
 
-In a scratch repository, with the Claude Code form and the stack filled in, ask Claude Code to build the sign-in slice:
+In a scratch repository, with the Claude Code form and the stack filled in, ask Claude Code to build the slice behind the screen most journeys
+start on{" (" + f["first_screen"] + ")" if f.get("first_screen") else ""}:
 {proof}
 
 Use the `build-capability` and `write-acceptance-tests` skills. Record whether it builds and which acceptance criteria pass, by ID, then run
