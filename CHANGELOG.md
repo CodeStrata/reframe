@@ -33,6 +33,11 @@ Any legacy codebase Claude's code-modernization plugin reads, not only mainframe
 - A package check after the snapshot, before any upload: files AWS Transform's table does not name, content and extension that disagree, files that are not text or not in one encoding, and which system extracts are present.
 - The guide says how to bring source from a mainframe.
 
+**Claude's usage limit (from the Bank-of-Z run, MP-05)**
+- Rule extraction is done only when the plugin's result has no phase whose agents were refused (the P0 panel's judges, the data-object catalog); `reframe resume` resumes the workflow so only those agents run again.
+- The resume prompt says the limit has reset, so Claude finishes the step instead of offering to later.
+- A step stopped by the limit shows the tokens it used, not zero: tokens come from the whole session, agents included.
+
 **Code quality**
 - `reframe.core.commands` is one module per command group, and every module is type-checked.
 

@@ -41,6 +41,18 @@ class RunnerTest(unittest.TestCase):
         notice_only = summarize("x", [result_line(), result_line(result="", origin={"kind": "task-notification"})], 1, 0)
         self.assertEqual((notice_only.ok, notice_only.text), (True, "done"))  # the step's own answer, not the empty notice
 
+    def test_tokens_come_from_the_whole_session_and_survive_the_usage_limit(self):
+        # Bank-of-Z's rule extraction, 29 November 2026: the limit result's "usage" was all zeros; its modelUsage held the session
+        empty = {"input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}
+        models = {"claude-opus-5-5": {"inputTokens": 4098, "outputTokens": 955232, "cacheReadInputTokens": 24244546, "cacheCreationInputTokens": 5848779},
+                  "claude-haiku-5-5": {"inputTokens": 2, "outputTokens": 3, "cacheReadInputTokens": 0, "cacheCreationInputTokens": 0}}
+        r = summarize("extract-rules", [result_line(is_error=True, api_error="usage_limit_reached", usage=empty, modelUsage=models,
+                                                    result="You've hit your 5-hour limit · resets 10:40am (America/Phoenix)")], 3783, 0)
+        self.assertEqual(r.problem, "limit")
+        self.assertEqual(r.tokens, {"input_tokens": 4100, "output_tokens": 955235, "cache_read_input_tokens": 24244546,
+                                    "cache_creation_input_tokens": 5848779})
+        self.assertEqual(summarize("x", [result_line()], 1, 0).tokens["cache_read_input_tokens"], 300)  # no counts in modelUsage: "usage"
+
     def test_denials_are_kept_short(self):
         r = summarize("x", [result_line(permission_denials=[{"tool_name": "Write", "tool_input": {"file_path": "/a" * 300}}])], 1, 0)
         self.assertEqual(r.denials[0]["tool"], "Write")

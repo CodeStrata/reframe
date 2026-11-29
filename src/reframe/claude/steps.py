@@ -62,9 +62,17 @@ def stop_for(result: StepResult, step: str) -> Stop:
 MAX_FOLLOW_UPS = 3
 
 
+# The plugin's notes (stats.skippedPhases, workflows/extract-rules.js) for phases whose agents failed or returned nothing, as
+# when Claude's usage limit refuses them; running them again fills them. Phases cut short by the plugin's own agent cap or
+# token budget are kept in the receipt but not run again: the same cap would cut them again.
+REFUSED_PHASE = re.compile(r"judges unavailable|returned nothing", re.I)
+
+
 def extraction_gaps(analysis: Path) -> dict[str, Any] | None:
     """What the plugin's own result says is missing after rule extraction: modules that failed or must run again (for
-    example cut off by Claude's usage limit), and phases it skipped. None when nothing is missing (spike P2-01, f6bb30)."""
+    example cut off by Claude's usage limit), and phases it skipped. None when nothing is missing (spike P2-01, f6bb30).
+    Phases whose agents were refused count as missing on their own: on Bank-of-Z (29 November 2026) every module ran, but
+    the limit left 37 of 51 P0 rules without the panel's verdict and the data-object catalog empty."""
     path = analysis / "rules_result.json"
     try:
         result = json.loads(path.read_text())
@@ -74,18 +82,38 @@ def extraction_gaps(analysis: Path) -> dict[str, Any] | None:
     rerun = [m.get("name") if isinstance(m, dict) else str(m) for m in result.get("rerunModules") or []]
     failed = [str(m) for m in stats.get("failedModules") or []]
     skipped = [str(m) for m in stats.get("skippedPhases") or []]
-    if not rerun and not failed:
+    refused = [phase for phase in skipped if REFUSED_PHASE.search(phase)]
+    if not rerun and not failed and not refused:
         return None
-    return {"rerun": rerun, "failed": failed, "skipped_phases": skipped, "confirmed": stats.get("confirmed") or result.get("confirmedRules")}
+    return {"rerun": rerun, "failed": failed, "skipped_phases": skipped, "refused_phases": refused,
+            "confirmed": stats.get("confirmed") or result.get("confirmedRules")}
 
 
-def follow_up_prompt(system: str) -> str:
+def follow_up_prompt(system: str, gaps: dict[str, Any] | None = None) -> str:
+    if gaps and not gaps.get("rerun") and not gaps.get("failed"):  # every module ran; only the phases after them were refused
+        return (f"The last {PREFIX}extract-rules {system} run in this session finished with every module extracted, but its result "
+                f"says these phases were cut short: {'; '.join(gaps['refused_phases'])}. Claude's usage limit that refused those "
+                "agents has reset. Resume that workflow run now, as the command describes for a stopped run: the identical workflow "
+                f"name and args (re-read analysis/{system}/extract-rules.modules.json) plus resumeFromRunId set to its Run ID, so "
+                f"finished agents replay and only the refused ones run again. Save its result as analysis/{system}/rules_result.json, "
+                "then render BUSINESS_RULES.md and DATA_OBJECTS.md again with the plugin's render_rules.py. The question pop-up is "
+                "not available here; do not ask, and do not leave it for later.")
     return (f"The last {PREFIX}extract-rules {system} run ended with modules to run again (rerunModules in "
             f"analysis/{system}/rules_result.json). Run the follow-up the command describes: invoke the extract-rules workflow by name for "
             f"the same system with args.modules set to exactly those modules (taken from analysis/{system}/extract-rules.modules.json) and "
             f"no resumeFromRunId. Merge its confirmedRules, dataObjects and stats into analysis/{system}/rules_result.json, de-duplicating "
             "by source and name; leave in rerunModules and failedModules only what is still missing; then render BUSINESS_RULES.md and "
             "DATA_OBJECTS.md again with the plugin's render_rules.py. The question pop-up is not available here; do not ask.")
+
+
+def gaps_message(gaps: dict[str, Any]) -> str:
+    modules = gaps["rerun"] or gaps["failed"]
+    if modules:
+        return (f"rule extraction finished with {len(modules)} modules missing (for example {modules[0]}), most likely cut off by "
+                "Claude's usage limit" + (f", and skipped {', '.join(gaps['skipped_phases'])}" if gaps["skipped_phases"] else "")
+                + ". When the limit has reset, reframe resume runs the plugin's follow-up for just those modules")
+    return (f"rule extraction read every module, but cut short {'; '.join(gaps['refused_phases'])}, most likely at Claude's usage "
+            "limit. When the limit has reset, reframe resume resumes the plugin's workflow so only those agents run again")
 
 
 def run_step(folder: RunFolder, claude: ClaudeCode, analysis: Path, step: str, prompt: str, resume_prompt: str | None = None,
@@ -96,18 +124,22 @@ def run_step(folder: RunFolder, claude: ClaudeCode, analysis: Path, step: str, p
     attempt = (done or {}).get("attempt", 0) + 1
     resume = (done or {}).get("session_id") if done and done.get("problem") == "limit" and resume_prompt else None
     follow_up = bool(done and done.get("problem") == "incomplete" and system)
+    last_gaps = (done or {}).get("gaps") if follow_up else None
+    phases_only = bool(last_gaps and not last_gaps.get("rerun") and not last_gaps.get("failed"))
+    if phases_only:  # the workflow is resumed in the session that ran it, which holds its Run ID
+        resume = (done or {}).get("session_id")
     if follow_up and (done or {}).get("follow_ups", 0) >= MAX_FOLLOW_UPS:
         raise Stop(Outcome.FAILED, f"rule extraction still has modules missing after {MAX_FOLLOW_UPS} follow-up runs; see claude-steps/{step}.json")
     folder.event("claude_step", step=step, attempt=attempt, resume=bool(resume), follow_up=follow_up)
     _save(folder, step, {"ok": False, "attempt": attempt, "started_at": iso(), "session_id": (done or {}).get("session_id"),
                          "follow_ups": (done or {}).get("follow_ups", 0) + (1 if follow_up else 0)})
     if follow_up and system:  # follow_up needs system
-        text = follow_up_prompt(system)
+        text = follow_up_prompt(system, last_gaps)
     elif resume and resume_prompt:  # resume needs resume_prompt
         text = resume_prompt
     else:
         text = prompt
-    result = claude.run(f"{step}-{attempt}", text, timeout=STEP_HOURS.get(step, 2) * 3600, resume=None if follow_up else resume)
+    result = claude.run(f"{step}-{attempt}", text, timeout=STEP_HOURS.get(step, 2) * 3600, resume=None if follow_up and not phases_only else resume)
     expected = analysis / EXPECTED[step]
     if result.ok and not expected.exists():
         result.ok, result.problem = False, "failed"
@@ -121,10 +153,7 @@ def run_step(folder: RunFolder, claude: ClaudeCode, analysis: Path, step: str, p
     folder.event("claude_step_done", step=step, ok=result.ok, minutes=round(result.seconds / 60, 1), cost_usd=round(result.cost_usd, 2),
                  denials=len(result.denials))
     if gaps:
-        raise Stop(Outcome.WAITING_HUMAN, f"rule extraction finished with {len(gaps['rerun'] or gaps['failed'])} modules missing "
-                                          f"(for example {(gaps['rerun'] or gaps['failed'])[0]}), most likely cut off by Claude's usage limit"
-                                          + (f", and skipped {', '.join(gaps['skipped_phases'])}" if gaps["skipped_phases"] else "")
-                                          + ". When the limit has reset, reframe resume runs the plugin's follow-up for just those modules")
+        raise Stop(Outcome.WAITING_HUMAN, gaps_message(gaps))
     if not result.ok:
         raise stop_for(result, step)
     return record
@@ -194,8 +223,11 @@ def extract_prompt(system: str, size: dict[str, Any], limit: int) -> str:
 
 
 def extract_resume_prompt(system: str) -> str:
-    return (f"Continue {PREFIX}extract-rules {system}. If the workflow stopped, resume it with its run ID (resumeFromRunId) "
-            "exactly as the command describes, never restarting it, then save rules_result.json and render BUSINESS_RULES.md.")
+    # Claude, resumed after the limit, may not know it has reset: on Bank-of-Z (29 November 2026) it wrote the results up and
+    # offered to resume the workflow "after 10:40am", forty minutes after that time.
+    return (f"Continue {PREFIX}extract-rules {system}. Claude's usage limit that stopped this session has reset, so finish the step "
+            "now; do not leave anything for later. If the workflow stopped, resume it with its run ID (resumeFromRunId) exactly as "
+            "the command describes, never restarting it, then save rules_result.json and render BUSINESS_RULES.md.")
 
 
 def wait_for_answer(folder: RunFolder, qid: str, text: str, options: list[str], poll: float = 10.0, sleep: Callable[[float], None] = time.sleep) -> str:

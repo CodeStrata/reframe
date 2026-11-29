@@ -138,6 +138,43 @@ class StepsTest(Base):
         self.assertIn("args.modules", claude.calls[1]["prompt"])
         self.assertEqual(record["follow_ups"], 1)
 
+    def test_phases_refused_at_the_limit_make_extraction_incomplete_and_resume_the_workflow(self):
+        # Bank-of-Z, 29 November 2026: every module ran, but the limit refused the P0 panel's judges and the data-object catalog
+        workspace.create(self.folder)
+        analysis = workspace.paths(self.folder)["analysis"]
+        cut = {"confirmedRules": [], "rerunModules": [], "stats": {"confirmed": 299, "failedModules": [], "skippedPhases": [
+            "P0 panel produced no verdict for 37 rule(s) (judges unavailable)", "DTO catalog agent returned nothing (skipped or errored)"]}}
+        complete = {"confirmedRules": [], "rerunModules": [], "stats": {"confirmed": 299, "failedModules": [], "skippedPhases": []}}
+
+        class Claude(FakeClaude):
+            def run(self, name, prompt, timeout=0, resume=None, schema=None):
+                result = super().run(name, prompt, timeout, resume, schema)
+                (self.analysis / "rules_result.json").write_text(json.dumps(cut if len(self.calls) == 1 else complete))
+                return result
+        claude = Claude(analysis, [(StepResult("extract-rules-1", True, session_id="s-1"), ["BUSINESS_RULES.md"]),
+                                   (StepResult("extract-rules-2", True, session_id="s-1"), ["BUSINESS_RULES.md"])])
+        with self.assertRaises(Stop) as stop:
+            steps.run_step(self.folder, claude, analysis, "extract-rules", "start", resume_prompt="resume", system="demo")
+        self.assertEqual(stop.exception.outcome, Outcome.WAITING_HUMAN)
+        self.assertIn("read every module", stop.exception.message)
+        self.assertIn("37 rule(s)", stop.exception.message)
+        record = steps.run_step(self.folder, claude, analysis, "extract-rules", "start", resume_prompt="resume", system="demo")
+        self.assertTrue(record["ok"])
+        self.assertEqual(claude.calls[1]["resume"], "s-1")  # the session that holds the workflow's Run ID
+        self.assertIn("resumeFromRunId", claude.calls[1]["prompt"])
+        self.assertNotIn("args.modules set to", claude.calls[1]["prompt"])
+
+    def test_phases_cut_by_the_plugins_own_cap_are_not_run_again(self):
+        workspace.create(self.folder)
+        analysis = workspace.paths(self.folder)["analysis"]
+        (analysis / "rules_result.json").write_text(json.dumps({"rerunModules": [], "stats": {"failedModules": [], "skippedPhases": [
+            "P0 panel ran for 40 of 51 P0 rules (workflow agent cap nearly reached)", "consolidation of duplicate rules not run (token budget or agent cap)"]}}))
+        self.assertIsNone(steps.extraction_gaps(analysis))
+
+    def test_the_resume_prompt_says_the_limit_has_reset(self):
+        self.assertIn("has reset", steps.extract_resume_prompt("demo"))
+        self.assertIn("resumeFromRunId", steps.extract_resume_prompt("demo"))
+
     def test_autonomous_preflight_answers_are_decisions(self):
         answers = steps.preflight_answers(self.folder, "autonomous", self.sha, ask=None)
         self.assertEqual(len(answers), 5)
