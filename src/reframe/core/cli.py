@@ -174,8 +174,9 @@ def parser() -> argparse.ArgumentParser:
     reports.add_argument("--profile", help="the AWS profile (default: the one saved by reframe setup)")
     reports.add_argument("--region", help="the AWS region (default: the saved one, then us-east-1)")
 
-    teardown = command("teardown", "List every AWS resource the run created, ask for consent, record it, then remove them")
+    teardown = command("teardown", "List every AWS resource the run created, ask for consent, record it, then remove them in the background")
     _run_option(teardown)
+    teardown.add_argument("--foreground", action="store_true", help="delete in this terminal instead of a background worker")
 
     worker = commands.add_parser("worker")  # internal: the background worker started by run, resume and teardown
     worker.add_argument("folder")

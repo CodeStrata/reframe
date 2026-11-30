@@ -163,7 +163,7 @@ A Pages site is public, so Reframe names the repository and the address first an
 reframe teardown
 ```
 
-This lists everything the run created in AWS and deletes it only after you type `yes`. The reconciliation and the design need no AWS resources, so tear down as soon as both assessments are done. A Claude-only run created nothing in AWS, so it has nothing to remove.
+This lists everything the run created in AWS and deletes it only after you type `yes`. The deleting runs in the background (about 15 minutes with a new Neptune graph, and about 20 more while AWS releases the graph loader's network interfaces), so the terminal is free; `reframe status` shows its last step, and `--foreground` keeps it in the terminal. If it stops (for example when the AWS sign-in expires), `reframe teardown` again lists what is left and asks again. The reconciliation and the design need no AWS resources, so tear down as soon as both assessments are done. A Claude-only run created nothing in AWS, so it has nothing to remove.
 
 ## What it takes
 
@@ -172,4 +172,5 @@ This lists everything the run created in AWS and deletes it only after you type 
 | 2. Assess | about 1 hour (AWS Transform), about 2 (Claude), side by side | the plugin's agents, within your agent limit |
 | 4. Reconcile | 30 to 90 minutes | about $30 to $70 for a full round; a later round only what changed; with Claude only, every rule is checked: estimated $15 to $40 |
 | 5. Design | 30 to 60 minutes | about $35 for a first round; a round that redoes every screen about $60; a later round only what changed |
-| 6, 7, 8 | seconds to minutes | none |
+| 6, 7 | seconds to minutes | none |
+| 8. Remove the AWS resources | about 15 to 35 minutes, in the background | none |
