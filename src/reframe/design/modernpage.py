@@ -27,7 +27,9 @@ INPUTS = {"text", "number", "money", "date", "select", "checkbox", "radio", "pas
 
 
 def _component(c: dict[str, Any], ids: dict[str, str]) -> str:
-    kind = str(c.get("type", "")).lower()
+    from reframe.design.screens import kind_of, plain
+    kind = kind_of(c)
+    name = plain(str(c.get("type", ""))) or kind  # the design system's own name, shown; its kind says how to draw it
     label = html.escape(c.get("label", ""))
     if kind in INPUTS:
         body = f"{label} <span class=\"input\">{html.escape(c.get('shows', '') or kind)}</span>"
@@ -44,7 +46,7 @@ def _component(c: dict[str, Any], ids: dict[str, str]) -> str:
     if c.get("rules"):
         extra.append(f"{len(c['rules'])} rule(s)")
     tail = f' <span class="muted" style="font-size:12.5px">{"; ".join(extra)}</span>' if extra else ""
-    return f'<div class="comp"><span class="ctype">{html.escape(kind)}</span><span>{body}{tail}</span></div>'
+    return f'<div class="comp"><span class="ctype">{html.escape(name)}</span><span>{body}{tail}</span></div>'
 
 
 def draw(folder, value: dict[str, Any]) -> Path:

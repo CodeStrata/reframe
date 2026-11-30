@@ -317,7 +317,7 @@ Read from the context folder, by name:
 | File | What it gives |
 |---|---|
 | `target-architecture.md` | Detail of the target: versions, services, integration, non-functional requirements |
-| `design-system/tokens.json` and `design-system/components.md` | Replace Reframe's own design tokens (colour, type, spacing) and component list. Without them, Reframe's own plain, accessible set is used |
+| `design-system/tokens.json` and `design-system/components.md` | Replace Reframe's own design tokens (colour, type, spacing) and component list. Without them, Reframe's own plain, accessible set is used. `components.md` has one component per line, `- name: what it is`; Markdown around a name (`**Primary button**`) is dropped. With a house list, the modern-screens step also gives each component its kind, which of Reframe's own components it is (a primary button is a `button`, a data grid a `table`), and the prototype and the modern-screens page draw it by that kind under the house's name. A design made before kinds were recorded is drawn from the words in its components' names (P4-14) |
 | `style-reference/` | The house's own examples to follow: screenshots or pages of existing applications, and code samples. The modern screens follow their look and patterns where the design system does not say, and the package's steering and constitution carry the code conventions |
 | `personas.md` | Who uses the system and what they need |
 | `decisions.md` | Decisions to follow, one per heading |
