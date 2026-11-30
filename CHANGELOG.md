@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- CI runs the offline tests on macOS with Python 3.12 only, and on Linux with 3.10 to 3.13: GitHub often gave the four macOS jobs no runner and cancelled them.
 - The repository moved from the CodeStrata organization to `sknampally/reframe`, and the example site to <https://sknampally.github.io/reframe/>. Old GitHub links and git remotes redirect; the old site address does not.
 - A worker whose process the user may not signal (another user's, or one outside a sandbox) is seen as running, so `reframe status` and the one-round-at-a-time checks no longer miss it (#516).
 - A house design system works in the prototype: component names are read without Markdown, the modern-screens step records which of Reframe's own components each one is, and the prototype and the modern-screens page draw them by that kind, so buttons, links, tables and the navigation work. The prototype's home is the screen signing in opens (P4-14, #519).
