@@ -442,13 +442,13 @@ A unit's count of removed examples is kept on its first rule only. So in 115 uni
 - No rule was judged wrong by both judges. Between 56 and 62 of the 65 are correct (86% to 95%), and 59 to 65 correct or minor; the target of 91% needs 4 of the 6 disputed rules settled correct.
 - Every rule with a minor error is rated medium. Of the 6 disputed, 2 are rated high and 4 medium; P3-11 had every sampled rule rated high.
 - The judges agreed on 20 of 21 defect calls (22 notes real, 2 not a defect, 3 disputed).
-- Nine items wait for the owner in `reconcile/audit/settle.csv`; running the audit again then gives the final figures at no cost.
+- Nine items were left for the owner in `reconcile/audit/settle.csv`. The run folder was lost before they were settled, so on 29 November 2026 the owner closed P3-20 with the range: 86% to 95% of the sampled rules correct, and none wrong by both judges. Whether the 91% target is met is not known. SC-06, a mainframe expert's own check of a sample, is the measure that follows.
 
 **Two reviewers.** Pat's JSON download agrees with every rule of one merged unit (4 rules) and with one kept rule, marks a requirement *Needs change* and signs off a function. Sam's CSV download asks a *Question* on the same kept rule and on a capability, and signs off another function. All the marks are in one function, Account Statement Generation and Delivery. `reframe review` showed both reviewers, their sign-offs and the one disagreement, combined as a *Question*.
 
 **Round 4** estimated 1 batch for 1 unit and decided only the disputed unit again, keeping 430. The unit agreed in full kept its round 3 decision word for word. Only the marked function's requirements were written again: its 7 capabilities became 8 (the one asked about was split in two), 36 requirements became 41, and the requirement marked *Needs change* kept its text, since its rules (a sort step with no screen) do not support the comment. The other 34 were reworded although nobody marked them. Both sign-offs show in `reframe status` and on the page.
 
-**Open after P3-20.** The owner settles the nine audit items. Two changes follow from the figures: keep the unmarked requirements of a function that is written again word for word while their rules are unchanged, so reviewers' earlier marks still apply; and keep the count of removed examples on each rule.
+**After P3-20.** The two changes that followed from the figures are done: a function written again keeps, word for word, the requirements nobody marked while their rules are unchanged, so reviewers' earlier marks still apply (P3-26); and each rule keeps its count of removed examples (P3-27). The nine audit items were not settled (above).
 
 ### 8.13 A mainframe expert's own check (SC-06)
 
