@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from reframe.design.legacy import STYLE
+from reframe.design.screens import plain
 
 PAGE = "outputs/design/index.html"
 EXTRA = """
@@ -86,7 +87,7 @@ def capability(s: dict[str, Any], rule_names: dict[str, str]) -> str:
                 f'<span class="ev">{e(x["from"])}</span></td></tr>' for x in s["acceptance"]]
     screens = []
     for x in s["screens"]:
-        parts = "".join(f'<li><code>{e(c.get("type", ""))}</code> {e(c.get("label", ""))}' + (f' <span class="ev">checks: {e(c["validation"])}</span>' if c.get("validation") else "") + "</li>"
+        parts = "".join(f'<li><code>{e(plain(str(c.get("type", ""))))}</code> {e(c.get("label", ""))}' + (f' <span class="ev">checks: {e(c["validation"])}</span>' if c.get("validation") else "") + "</li>"
                         for c in x["components"])
         how = ", ".join(f"{n} {h}" for h, n in x["mapping"].items())
         screens.append(f'<li><a href="{e(x["prototype"])}">{e(x["title"])}</a> <code>{e(x["id"])}</code> · <a href="modern.html#{e(x["id"])}">design</a>'

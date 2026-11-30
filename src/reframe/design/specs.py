@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Any
 
 from reframe.design import contracts as data_contracts
+from reframe.design.screens import plain
 
 FILE = "design/specs.json"
 CONTRACTS = "design/contracts.json"
@@ -250,8 +251,9 @@ def screens_for(key: str, codes: set[str], rule_keys: set[str], modern: dict[str
         found.append({"id": s["id"], "title": s.get("title", ""), "purpose": s.get("purpose", ""), "replaces": s.get("replaces") or [],
                       "journeys": [j for j in s.get("journeys") or [] if j in mine], "prototype": f"prototype/index.html#/{s['id']}",
                       "mapping": dict(how),
-                      "components": [{k: c[k] for k in ("id", "type", "label", "section", "shows", "validation", "goes_to", "keyboard", "rules", "requirements") if c.get(k)}
-                                     for c in parts]})
+                      "components": [{k: (plain(c[k]) if k == "type" else c[k])  # the design system's name, without Markdown marks
+                                      for k in ("id", "type", "label", "section", "shows", "validation", "goes_to", "keyboard", "rules", "requirements")
+                                      if c.get(k)} for c in parts]})
     return found, mine
 
 

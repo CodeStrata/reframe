@@ -129,7 +129,7 @@ function legacyPanel(s) {
 }
 function reviewPanel(s) {
   const rows = [`<div class="revrow"><b>The whole screen</b>${markControl('design/' + s.id)}</div>`].concat(
-    s.components.filter(c => !['page', 'header', 'nav'].includes(c.type)).map(c => `<div class="revrow"><span>${esc(c.label)} <span class="muted">${esc(c.type)}</span></span>${markControl('design/' + s.id + '/' + c.id)}</div>`));
+    s.components.filter(c => !['page', 'header', 'nav'].includes(c.type)).map(c => `<div class="revrow"><span>${esc(c.label)} <span class="muted">${esc(c.component || c.type)}</span></span>${markControl('design/' + s.id + '/' + c.id)}</div>`));
   return `<section class="sec"><h2>Review this screen</h2>${rows.join('')}</section>`;
 }
 function journeysPage() {
