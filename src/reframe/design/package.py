@@ -59,20 +59,24 @@ ROLES = {
     "ui-modernization": ("UI modernization", "Builds the modern screens to the prototype in ui-reference/ and the screen specifications.",
                          ["Build to the prototype and the components listed; do not recreate 3270 habits (typed option codes, paging keys, one error at a time).",
                           "Every validation shows the rule's own message; every input has a visible label; meet WCAG 2.2 AA.",
-                          "Keep keyboard-heavy work fast: the shortcuts the screen specification gives, and a logical tab order."]),
+                          "Keep keyboard-heavy work fast: the shortcuts the screen specification gives, and a logical tab order.",
+                          "Rules classed legacy interaction (function keys, typed Y or N, cursor placement, paging keys, session plumbing) say what the "
+                          "old screen did: build the modern equivalent the screen specification gives, never the key itself."]),
     "data": ("Data", "Models the data contracts on the target stack: tables, entities and their types.",
              ["Keep every field's precision: a packed decimal with 2 fraction digits is an exact decimal, never a float.",
               "Use synthetic data only; never copy production or personal data.",
               "Keep the copybook and field names in a comment or mapping, so the legacy data can be migrated and compared."]),
     "api": ("API", "Builds the services and scheduled jobs the capability runs as, from the design notes.",
-            ["Follow each design note; the mainframe mechanics (VSAM, CICS, JCL, COMMAREA) are not to be copied.",
+            ["Follow each design note; the legacy platform's mechanics (on a mainframe: VSAM, CICS, JCL, COMMAREA) are not to be copied.",
              "A capability that runs as a scheduled job becomes a job with the same inputs, outputs and failure handling.",
              "Name the rules and requirements each endpoint or job implements."]),
     "test-generation": ("Test generation", "Writes an automated test for every acceptance criterion, named by its ID.",
                         ["One test per acceptance criterion, named by its ID, asserting the Then exactly (messages word for word).",
                          "Run the capability's golden dataset (golden/<capability>.json): each case's input through its target, the answers compared with "
                          "golden/compare.py. A formatting difference is reported apart from a business one; a business difference fails.",
-                         "A criterion that cannot be tested as written is reported, not changed."]),
+                         "A criterion that cannot be tested as written is reported, not changed.",
+                         "A criterion's legacy-interaction note names a key or typed answer the modern screen replaces: test the modern behaviour.",
+                         "A golden case with nothing to compare is not a pass: assert its outcome in your own test, then run compare.py with --allow-unchecked."]),
     "compliance": ("Compliance", "Reviews capabilities that touch money, card data, personal data, security or audit.",
                    ["Check card numbers, personal data and credentials are protected in storage, logs and screens.",
                     "Check money is exact (decimal, never float) and every change to it is audited as the rules say.",
@@ -160,11 +164,12 @@ def tasks(s: dict[str, Any], dataset: dict[str, Any] | None = None) -> list[dict
                       "requirements": [s["req_ids"][q["code"]] for q in qs], "rules": rules if rules is not None else rules_of(qs),
                       "depends": depends, **extra})
 
-    records = [b["copybook"] for b in s["contracts"] if b["role"] == "file record"]
-    working = [b["copybook"] for b in s["contracts"] if b["role"] != "file record"]
+    from reframe.design.specs import LEGACY, PERSISTENT
+    records = [b["copybook"] for b in s["contracts"] if b["role"] in PERSISTENT]
+    working = [b["copybook"] for b in s["contracts"] if b["role"] not in PERSISTENT]
     if s["contracts"]:
         add("data", "Model the data the capability reads and writes", reqs,
-            ([f"File records: {', '.join(records)} (see data-contracts.md)."] if records else [])
+            ([f"Stored records (file records, tables or entities): {', '.join(records)} (see data-contracts.md)."] if records else [])
             + ([f"Working records it passes or builds: {', '.join(working)}."] if working else []), [], rules=[], contracts=records + working)
     first = [found[0]["id"]] if found else []
     core = by_class["business rule"] + by_class["side effect"] + by_class["historical artifact"]
@@ -175,18 +180,29 @@ def tasks(s: dict[str, Any], dataset: dict[str, Any] | None = None) -> list[dict
     add("business-rules", "Implement error handling and messages", by_class["error handling"] + by_class["formatting"],
         ["Show every message word for word; formatting rules may be restyled to the design system."], first)
     shape = {"online": "the services behind the screens", "scheduled job": "the scheduled job", "online and scheduled job": "the services and the scheduled job",
-             "service": "the service"}[s["runs_as"]]
+             "service": "the service", "library": "the library the rest of the application calls"}[s["runs_as"]]
     notes = [f"{rid.get(n['rule'], n['rule'])}: {n['note']}" for n in s["design_notes"]]
-    add("api", f"Build {shape}", by_class["design note"] or (reqs if s["runs_as"] != "online" and not s["screens"] else []), notes or ["Expose the rules as the service the screens call."],
+    # every capability gets its service or job task (P4-08, after review): the design notes' requirements when there are
+    # any, else every requirement it implements, so a job beside the screens is never left out
+    served = by_class["design note"] or [q for q in reqs if q["class"] != LEGACY] or reqs
+    add("api", f"Build {shape}", served,
+        notes or (["Expose the rules as the service the screens call."] if "online" in s["runs_as"] else [])
+        + ([f"Build the scheduled job: {', '.join(sorted({r['program'] for r in s['rules'] if r.get('program')}))} in the legacy source."]
+           if "scheduled job" in s["runs_as"] else []),
         [t["id"] for t in found if t["role"] in ("data", "business-rules")])
     service = [t["id"] for t in found if t["role"] in ("api", "business-rules")]
-    for x in s["screens"]:
-        served = {k for c in x["components"] for k in c.get("requirements") or []}
-        qs = [q for q in reqs if q["key"] in served] or [q for q in reqs if set(q["rules"]) & {k for c in x["components"] for k in c.get("rules") or []}]
+    legacy = by_class[LEGACY]
+    for n, x in enumerate(s["screens"]):
+        cited = {k for c in x["components"] for k in c.get("requirements") or []}
+        qs = [q for q in reqs if q["key"] in cited] or [q for q in reqs if set(q["rules"]) & {k for c in x["components"] for k in c.get("rules") or []}]
+        if n == 0 and legacy:  # the old screen's mechanics: the first screen task carries them, as what the modern screen replaces
+            qs = qs + [q for q in legacy if q not in qs]
         add("ui-modernization", f"Build the screen {x['title']} ({x['id']})", qs,
             [f"To the prototype: ui-reference/index.html#/{x['id']}."] + [f"{c.get('type', '')} \"{c.get('label', '')}\"" + (f": {c['validation']}" if c.get("validation") else "")
                                                                          for c in x["components"]],
             service, screen=x["id"])
+    if legacy and not s["screens"]:
+        found[-1]["requirements"] += [s["req_ids"][q["code"]] for q in legacy if s["req_ids"][q["code"]] not in found[-1]["requirements"]]
     cases = (dataset or {}).get("cases") or []
     add("test-generation", "Write a test for every acceptance criterion" + (", and run the golden dataset" if cases else ""), reqs,
         [f"{len(s['acceptance'])} acceptance criteria, each a test named by its ID."]
@@ -211,7 +227,8 @@ def status_line(s: dict[str, Any]) -> str:
 
 def criterion(s: dict[str, Any], x: dict[str, Any]) -> str:
     rules = ", ".join(s["rule_ids"].get(k, k) for k in x["rules"])
-    return f"GIVEN {md(x['given'])} WHEN {md(x['when'])} THEN {md(x['then'])} ({s['ac_ids'][x['id']]}{'; ' + rules if rules else ''})"
+    note = f" *{md(x['note'])}*" if x.get("note") else ""
+    return f"GIVEN {md(x['given'])} WHEN {md(x['when'])} THEN {md(x['then'])} ({s['ac_ids'][x['id']]}{'; ' + rules if rules else ''}){note}"
 
 
 def rules_table(s: dict[str, Any]) -> str:
@@ -230,8 +247,10 @@ def examples(s: dict[str, Any]) -> str:
 
 
 def screens_md(s: dict[str, Any]) -> str:
+    context = [f"{md(x['title'])} ({x['id']})" for x in s.get("context_screens") or []]
+    also = f"Also in its journeys, with nothing of this capability: {', '.join(context)}." if context else ""
     if not s["screens"]:
-        return f"No screens: it runs as {s['runs_as']}."
+        return f"No screens: it runs as {s['runs_as']}." + (f" {also}" if also else "")
     out = []
     for x in s["screens"]:
         out.append(f"### {md(x['title'])} ({x['id']})\n\n{md(x['purpose'])}\n\nPrototype: `ui-reference/index.html#/{x['id']}`."
@@ -241,6 +260,12 @@ def screens_md(s: dict[str, Any]) -> str:
             reqs = ", ".join(s["req_ids"].get(k.rpartition("/")[2], "") for k in c.get("requirements") or [] if k.rpartition("/")[2] in s["req_ids"])
             out.append(f"| {md(c.get('label', ''))} | {c.get('type', '')} | {md(c.get('shows', ''))} | {md(c.get('validation', ''))} | {c.get('goes_to', '')} | {reqs} |")
         out.append("")
+    if also:
+        out.append(also)
+    legacy = [r for r in s["rules"] if r.get("class") == "legacy interaction"]
+    if legacy:
+        out.append("\n**Legacy interaction to replace** (the old screen's mechanics; build the modern equivalent above, not the key):\n")
+        out += [f"- {s['rule_ids'].get(r['key'], r['key'])} {md(r.get('name', ''))}: {', '.join(r.get('mechanics') or [])}." for r in legacy]
     return "\n".join(out)
 
 
@@ -250,15 +275,27 @@ def contracts_md(s: dict[str, Any], books: dict[str, Any]) -> str:
         c = books.get(b["copybook"])
         if not c:
             continue
-        if b["role"] != "file record":
+        if b["role"] not in ("file record", "table", "entity"):
             out.append(f"- {b['copybook']} (working storage of {', '.join(b['programs'])}): see data-contracts.md.")
             continue
-        out.append(contract_md(c, f"File record of {', '.join(b['programs'])}."))
+        what = {"file record": "File record", "table": "Table", "entity": "Entity"}[b["role"]]
+        out.append(contract_md(c, f"{what} of {', '.join(b['programs'])}."))
     return "\n".join(out) or "None found in the source."
 
 
 def contract_md(c: dict[str, Any], note: str = "") -> str:
     out = [f"#### {c['copybook']}\n\n{note} Source: `{c['file']}`.\n" if note else f"#### {c['copybook']}\n\nSource: `{c['file']}`.\n"]
+    if c.get("kind") in ("table", "entity"):  # any stack but the mainframe: the declared type and the keys, not a PIC
+        for r in c["records"]:
+            out.append(f"{'Table' if c['kind'] == 'table' else 'Entity'} `{r['name']}`:\n\n| {'Column' if c['kind'] == 'table' else 'Field'} | Key | "
+                       f"Declared as | Type | Code type | Column type | Values |\n|---|---|---|---|---|---|---|")
+            for f in r["fields"]:
+                declared = f["pic"] + (" " + f["usage"] if f.get("usage") else "")
+                values = "; ".join(f"{x['name']} = {x['value']}" for x in f.get("conditions") or [])
+                out.append(f"| {f['name']} | {md(f.get('key', ''))} | {md(declared)} | {md(f['says'])} | "
+                           f"{md((f.get('stack') or {}).get('code', ''))} | {md((f.get('stack') or {}).get('column', ''))} | {md(values)} |")
+            out.append("")
+        return "\n".join(out)
     for r in c["records"]:
         out.append(f"Record `{r['name']}`:\n\n| Field | In | PIC | Type | Code type | Column type | Values |\n|---|---|---|---|---|---|---|")
         for f in r["fields"]:
@@ -346,8 +383,14 @@ def design_md(s: dict[str, Any], books: dict[str, Any]) -> str:
         "## Testing", "", f"Every acceptance criterion in requirements.md is a test named by its ID ({len(s['acceptance'])} in all)."])
 
 
+def order_line(s: dict[str, Any]) -> list[str]:
+    """Where the capability comes in the order of replacement (P4-12), and why; nothing when there is no order."""
+    p = s.get("replacement")
+    return [f"**Order of replacement:** {p['position']} of {p['of']}, {p['wave_name']}. {p['reason']}", ""] if p else []
+
+
 def tasks_md(s: dict[str, Any], ts: list[dict[str, Any]]) -> str:
-    return "\n".join([f"# Implementation plan: {s['title']} ({s['id']})", "", status_line(s), ""] + task_lines(s, ts, numbered=True)) + "\n"
+    return "\n".join([f"# Implementation plan: {s['title']} ({s['id']})", "", status_line(s), ""] + order_line(s) + task_lines(s, ts, numbered=True)) + "\n"
 
 
 def spec_md(s: dict[str, Any], books: dict[str, Any]) -> str:
@@ -381,7 +424,7 @@ def speckit_plan(s: dict[str, Any], books: dict[str, Any], stack: dict[str, Any]
 
 
 def speckit_tasks(s: dict[str, Any], ts: list[dict[str, Any]]) -> str:
-    out = [f"# Tasks: {s['title']} ({s['id']})", "", status_line(s), "", "Each task names the role that does it; the role files are in .claude/agents/.", ""]
+    out = [f"# Tasks: {s['title']} ({s['id']})", "", status_line(s), ""] + order_line(s) + ["Each task names the role that does it; the role files are in .claude/agents/.", ""]
     for t in ts:
         out.append(f"- [ ] {t['id']} [{t['role']}] {md(t['title'])}. Requirements: {', '.join(t['requirements'])}"
                    + (f". Rules: {', '.join(t['rules'])}" if t["rules"] else "") + (f". Criteria: {', '.join(t['criteria'])}" if t.get("criteria") else "")
@@ -393,7 +436,7 @@ def speckit_tasks(s: dict[str, Any], ts: list[dict[str, Any]]) -> str:
 
 def role_md(role: str) -> str:
     name, what, rules = ROLES[role]
-    return "\n".join(["---", f"name: {role}", f"description: {what}", "---", "", f"You are the {name.lower()} role in the forward build of a modernized mainframe application.",
+    return "\n".join(["---", f"name: {role}", f"description: {what}", "---", "", f"You are the {name.lower()} role in the forward build of a modernized legacy application.",
                       "", what, "", "## Template", "", "For each task you take: read the task's requirements, rules and criteria by ID in the specification; "
                       "do the work; name the IDs you implemented; list what you could not do and why.", "", "## Guardrails", ""]
                      + [f"- {r}" for r in rules] + ["- The legacy source is read-only. Use synthetic data only.", "- A draft capability is confirmed with the owner before it is built.", ""]
@@ -463,22 +506,28 @@ def traceability_md(specs: list[dict[str, Any]], ts: dict[str, list[dict[str, An
 
 
 def write(root: Path, specs: list[dict[str, Any]], books: dict[str, Any], stack: dict[str, Any] | None, journeys: list[dict[str, Any]],
-          prototype: Path | None, project: str, context: dict[str, str], programs: dict[str, list[str]] | None = None) -> dict[str, list[dict[str, Any]]]:
+          prototype: Path | None, project: str, context: dict[str, str], programs: dict[str, list[str]] | None = None,
+          replacement: dict[str, Any] | None = None) -> dict[str, list[dict[str, Any]]]:
     """Every form of the package under root. Returns the tasks by capability."""
+    placed = {p["key"]: p for p in (replacement or {}).get("order") or []}
+    specs = [{**s, "replacement": {**placed[s["key"]], "of": len(placed)}} if s["key"] in placed else s for s in specs]
+    by_order = sorted(specs, key=lambda s: (s["replacement"]["position"] if s.get("replacement") else len(specs) + 1))
+    ordered = [f"{s['replacement']['position']}. {s['id']} {md(s['title'])} ({s['replacement']['wave_name']}): {s['replacement']['reason']}"
+               for s in by_order if s.get("replacement")]
     datasets = {s["id"]: golden.dataset(s) for s in specs}
     ts = {s["id"]: tasks(s, datasets[s["id"]]) for s in specs}
-    contracts = "# Data contracts\n\nThe copybooks the capabilities' programs copy, as typed records, read from the legacy source.\n\n" + \
+    contracts = "# Data contracts\n\nThe copybooks, tables or entities the capabilities' code uses, as typed records, read from the legacy source.\n\n" + \
                 "\n".join(contract_md(c) for c in books.values())
     trace = traceability_md(specs, ts)
     product = product_md(specs, journeys, project, context.get("personas", ""), context.get("decisions", ""))
     tech = "# Tech\n\n## Target stack\n\n" + stack_md(stack, context.get("architecture", "")) + "\n"
     files: dict[str, str] = {}
     known = handover.facts(specs, journeys, programs or {})
-    files["START-HERE.md"] = handover.start_here(known, project, stack, None)
+    files["START-HERE.md"] = handover.start_here(known, project, stack, None, context.get("legacy", ""))
     kept = [d for d in datasets.values() if d["cases"] or d["uncovered"]]
     comparer = Path(golden_compare.__file__).read_text()
     for form in FORMS:
-        files[f"{form}/START-HERE.md"] = handover.start_here(known, project, stack, form)
+        files[f"{form}/START-HERE.md"] = handover.start_here(known, project, stack, form, context.get("legacy", ""))
         files[f"{form}/data-contracts.md"] = contracts
         files[f"{form}/traceability.md"] = trace
         files[f"{form}/golden/README.md"] = golden.readme(kept)
@@ -502,19 +551,23 @@ def write(root: Path, specs: list[dict[str, Any]], books: dict[str, Any], stack:
         files[f"{base}/design.md"] = design_md(s, books)
         files[f"{base}/tasks.md"] = tasks_md(s, ts[s["id"]])
     # Claude Code
+    has_ui = bool(prototype and prototype.is_file())  # a codebase with no screens has no prototype (L1-04)
     index = "\n".join(f"- [{s['id']} {md(s['title'])}](specs/{s['folder']}.md): {s['status']}, {s['runs_as']}" for s in specs)
     files["claude-code/CLAUDE.md"] = "\n".join([
         f"# {project}, modernized", "", "Build the modernized application from the specifications here. Each capability's specification is in `specs/`; "
-        "the build tasks, each for a role, are in `tasks.md`; the prototype in `ui-reference/index.html` is the UI to build to; the data contracts are in "
+        "the build tasks, each for a role, are in `tasks.md`; " + ("the prototype in `ui-reference/index.html` is the UI to build to; " if has_ui else
+        "the legacy codebase has no screens, so there is no prototype: the capabilities run as jobs or services; ") + "the data contracts are in "
         "`data-contracts.md`; `traceability.md` takes every ID back to the legacy source.", "", "## Target stack", "", stack_md(stack, context.get("architecture", "")), "",
         "## Conventions", ""] + conventions() + ["", "## House conventions", "", handover.house(context.get("style", "")), "",
         "## Skills", "", "In `.claude/skills/`: " + ", ".join(f"`{n}`" for n in handover.SKILLS) + ". Fill in their placeholders first; START-HERE.md says how.", "",
         "## Capabilities", "", index, ""])
-    files["claude-code/tasks.md"] = "# Tasks\n\nBuild final capabilities first. Each task names its role and the IDs it implements.\n\n" + "\n\n".join(
-        f"## {s['id']} {md(s['title'])} ({s['status']})\n\n" + "\n".join(task_lines(s, ts[s["id"]])) for s in specs) + "\n"
+    files["claude-code/tasks.md"] = "# Tasks\n\n" + ("Build the capabilities in the order of replacement below, from their risk and what they touch (P4-12). "
+                                                    if ordered else "Build final capabilities first. ") + "Each task names its role and the IDs it implements.\n\n" + "\n\n".join(
+        f"## {s['id']} {md(s['title'])} ({s['status']})\n\n" + "\n".join(order_line(s) + task_lines(s, ts[s["id"]])) for s in by_order) + "\n"
     for s in specs:
         files[f"claude-code/specs/{s['folder']}.md"] = spec_md(s, books)
-    files["claude-code/ui-reference/README.md"] = ("# UI reference\n\n`index.html` is Reframe's clickable prototype of the modern screens: open it in a browser. "
+    if has_ui:
+        files["claude-code/ui-reference/README.md"] = ("# UI reference\n\n`index.html` is Reframe's clickable prototype of the modern screens: open it in a browser. "
                                                    "Each screen is a route (`#/<screen id>`); *Show the legacy screen* shows the 3270 screen it replaces.\n")
     # Spec Kit
     files["spec-kit/.specify/memory/constitution.md"] = "\n".join([
@@ -524,12 +577,16 @@ def write(root: Path, specs: list[dict[str, Any]], books: dict[str, Any], stack:
         "3. Every requirement, rule, acceptance criterion and task keeps its ID, so the build stays traceable to the legacy source (traceability.md).",
         "4. The target stack is the engineer's: " + (f"{stack['stack']}." if stack else "not given yet; nothing that depends on it is built until it is."),
         "5. Final capabilities (signed off) are built to as written; draft ones are confirmed with the owner first.",
-        "6. Order of replacement: final capabilities first; the risk-ranked order (P4-12) will replace this when it exists.",
+        ("6. Order of replacement: the order below, from each capability's risk and what it touches (P4-12): read-only first, then updates, then money, "
+         "security and audit; capabilities that share data or screens are built together. Draft ones are confirmed with the owner first."
+         if ordered else "6. Order of replacement: final capabilities first."),
         "7. A business rule is kept exactly; a historical artifact is carried only after asking.", "", "## Roles", ""]
-        + [f"- `{r}`: {ROLES[r][1]}" for r in ROLES] + ["", "## Technical context", "", handover.technical_context(stack), "",
+        + [f"- `{r}`: {ROLES[r][1]}" for r in ROLES] + (["", "## Order of replacement", ""] + ordered if ordered else [])
+        + ["", "## Technical context", "", handover.technical_context(stack), "",
                                                          "## House conventions", "", handover.house(context.get("style", "")), "", "## Conventions", ""] + conventions()) + "\n"
     for role in ROLES:
         files[f"spec-kit/.claude/agents/{role}.md"] = role_md(role)
+        files[f"claude-code/.claude/agents/{role}.md"] = role_md(role)
     for n, s in enumerate(specs, 1):
         base = f"spec-kit/specs/{n:03d}-{s['folder']}"
         files[f"{base}/spec.md"] = speckit_spec(s)
@@ -653,7 +710,7 @@ def run(folder, context: Path | None = None, notes: str = "") -> dict[str, Any]:
     books = (folder.load("design/contracts.json") or {}).get("contracts") or {}
     stack = folder.load(STACK) or None
     journeys = (folder.load("design/journeys.json") or {}).get("journeys") or []
-    prototype = folder.path("outputs/design/prototype/index.html")
+    prototype = None if (folder.load("design/modern.json") or {}).get("left_out") else folder.path("outputs/design/prototype/index.html")
     project = folder.state.get("project") or "the application"
     have = versions(folder)
     latest = folder.path(f"{FOLDER}/v{have[-1]}") if have else None
@@ -661,11 +718,15 @@ def run(folder, context: Path | None = None, notes: str = "") -> dict[str, Any]:
         root = Path(tmp) / "package"
         inventory = (folder.load("design/screens.json") or {}).get("screens") or []
         programs = {s["map"]: [p["name"] for p in s.get("programs") or []] for s in inventory}
-        ts = write(root, specs, books, stack, journeys, prototype, project, read_context(context), programs)
+        from reframe.source import profile
+        stack_profile = profile.of_run(folder)  # START-HERE names the stack (docs/any-legacy.md, section 5.5)
+        told = {**read_context(context), "legacy": f"{stack_profile['words']['languages']}, {stack_profile.get('family', 'mainframe')}"}
+        from reframe.design import order
+        ts = write(root, specs, books, stack, journeys, prototype, project, told, programs, folder.load(order.FILE))
         problems = check(root, specs, ts)
         made = manifest(specs, ts, stack)
         same = latest is not None and (latest / "manifest.json").is_file() and json.loads((latest / "manifest.json").read_text()).get("digest") == digest(root)
-        if same:
+        if same and latest is not None:  # same already needs latest
             version, target = have[-1], latest
         else:
             version = (have[-1] + 1) if have else 1
@@ -695,7 +756,7 @@ def copy_out(folder, target: Path, form: str = "all") -> dict[str, Any]:
     source = folder.path(f"{FOLDER}/v{have[-1]}")
     if target.exists() and any(target.iterdir()):
         return {"written": 0, "left": [f"{target} is not empty: copy into an empty folder, so no filled-in file is overwritten"]}
-    cleaner = Cleaner(folder)
+    cleaner = Cleaner(folder, generic=False)  # the application's own e-mail addresses and IDs stay (P4-08, after review)
     chosen = FORMS if form == "all" else (form,)
     planned, left = {}, []
     for p in sorted(source.rglob("*")):

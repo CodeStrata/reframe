@@ -105,15 +105,24 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(golden_compare.compare_literal("Credit Limit is not valid", "credit limit  is not valid"), "formatting")
         self.assertEqual(golden_compare.compare_literal("Credit Limit is not valid", "Saved"), "business")
 
+    def test_a_message_with_a_value_in_it_matches_any_value_in_its_place(self):  # L1-09: '<quantity> in stock.'
+        self.assertEqual(golden_compare.compare_literal("<quantity> in stock.", "10 in stock."), "match")
+        self.assertEqual(golden_compare.compare_literal("Added <item id> to your cart.", "Added EST-1 to your cart."), "match")
+        self.assertEqual(golden_compare.compare_literal("<quantity> in stock.", "10  IN STOCK."), "formatting")
+        self.assertEqual(golden_compare.compare_literal("<quantity> in stock.", "Back ordered."), "business")
+        self.assertEqual(golden_compare.compare_literal("<quantity> in stock.", None), "missing")
+
     def test_a_dataset_is_equivalent_when_no_case_differs_in_business_or_is_unanswered(self):
         d = golden.dataset(SPEC)
         actual = {"OATM-C16-GD-01": {"text": "CREDIT LIMIT IS NOT VALID"}, "OATM-C16-GD-03": {"text": "Changes committed to database"},
                   "OATM-C16-GD-02": {"text": "Saved"}, "OATM-C16-GD-04": {"text": "Cancelled"}}
         report = golden_compare.compare(d, actual)
         self.assertEqual(report["counts"], {"match": 1, "formatting": 1, "business": 0, "missing": 0, "unchecked": 2})
-        self.assertTrue(report["equivalent"])
+        self.assertFalse(report["equivalent"])  # two cases had nothing to compare: never a pass (#421, after review)
+        self.assertEqual((report["verified"], report["of"]), (2, 4))
+        self.assertTrue(golden_compare.compare(d, actual, allow_unchecked=True)["equivalent"])  # the team asserts those two itself
         del actual["OATM-C16-GD-03"]
-        self.assertFalse(golden_compare.compare(d, actual)["equivalent"])
+        self.assertFalse(golden_compare.compare(d, actual, allow_unchecked=True)["equivalent"])
 
     def test_values_to_compare_are_compared_by_kind(self):
         case = {"id": "X-GD-01", "expected": {"outcome": "", "literals": [], "values": [{"field": "balance", "value": "100.00", "kind": "money"}]}}

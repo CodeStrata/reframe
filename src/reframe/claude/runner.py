@@ -71,12 +71,29 @@ def environment(auth: str, aws_credentials: Callable[[], dict[str, str]] | None 
     return env
 
 
+TOKEN_KEYS = {"input_tokens": "inputTokens", "output_tokens": "outputTokens", "cache_read_input_tokens": "cacheReadInputTokens",
+              "cache_creation_input_tokens": "cacheCreationInputTokens"}
+
+
+def session_tokens(result: dict[str, Any]) -> dict[str, int]:
+    """The tokens a result line accounts for. modelUsage covers the whole session, its agents included, like total_cost_usd
+    (so on a resumed session both include the earlier attempts). A usage-limit result carries an empty "usage" but a full
+    modelUsage (found on Bank-of-Z's rule extraction, 29 November 2026: 0 tokens shown for about 30 million), so
+    modelUsage comes first and "usage" is used only when modelUsage has no counts."""
+    models = [m for m in (result.get("modelUsage") or {}).values() if isinstance(m, dict)]
+    totals = {key: sum(int(m.get(camel) or 0) for m in models) for key, camel in TOKEN_KEYS.items()}
+    if any(totals.values()):
+        return totals
+    usage = result.get("usage") or {}
+    return {key: int(usage.get(key) or 0) for key in TOKEN_KEYS}
+
+
 def summarize(name: str, lines: list[dict[str, Any]], seconds: float, returncode: int) -> StepResult:
     session = next((line.get("session_id") for line in lines if line.get("session_id")), None)
     results = [line for line in lines if line.get("type") == "result"]
     if not results:
         tail = " ".join(str(line)[:200] for line in lines[-3:])
-        problem = "signin" if any(w in tail.casefold() for w in SIGNIN_WORDS) else "limit" if any(w in tail.casefold() for w in LIMIT_WORDS) else "failed"
+        problem: str | None = "signin" if any(w in tail.casefold() for w in SIGNIN_WORDS) else "limit" if any(w in tail.casefold() for w in LIMIT_WORDS) else "failed"
         return StepResult(name, False, text=f"no result (exit {returncode}) {tail}", session_id=session, seconds=seconds, problem=problem)
     # Claude Code can end with an empty "success" result for a background task's notice, after the step's real result
     # (found on the second test codebase, 26 November 2026: the real one was the usage limit). That notice is not the step's answer.
@@ -86,8 +103,7 @@ def summarize(name: str, lines: list[dict[str, Any]], seconds: float, returncode
                     or (r.get("is_error") and any(w in str(r.get("result") or "").casefold() for w in LIMIT_WORDS))), None)
     if limited is not None:
         last = {**last, "is_error": True, "result": limited.get("result") or "usage limit reached"}
-    usage = last.get("usage") or {}
-    tokens = {key: int(usage.get(key) or 0) for key in ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")}
+    tokens = session_tokens(last)
     text = str(last.get("result") or "")
     lowered = text.casefold()
     failed = bool(last.get("is_error")) or last.get("subtype") != "success"

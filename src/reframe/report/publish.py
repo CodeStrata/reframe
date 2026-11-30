@@ -32,9 +32,15 @@ API_KEY = re.compile(r"\bsk-ant-[A-Za-z0-9_-]{16,}")
 
 
 class Cleaner:
-    """The run's own identifiers, and the generic kinds, replaced by placeholders."""
+    """The run's own identifiers, and the generic kinds, replaced by placeholders.
 
-    def __init__(self, folder: RunFolder) -> None:
+    `generic` (the default, for anything published) also replaces every e-mail address and ID. A package copied out for
+    the team that builds from it (P4-08, after review) passes generic=False: it keeps the e-mail addresses and IDs that
+    are the application's own data, such as a validation rule's sample address or a golden case's input, and is still
+    cleaned of the account, ARNs, S3 locations, the AWS profile, the run's resources, local paths and API keys."""
+
+    def __init__(self, folder: RunFolder, generic: bool = True) -> None:
+        self.generic = generic
         state = folder.state
         self.exact: list[tuple[str, str]] = []
         account = str(state.get("account") or "")
@@ -65,9 +71,10 @@ class Cleaner:
         text = S3_URI.sub("s3://<bucket>", text)
         if self.resources is not None:
             text = self.resources.sub("<run resource>", text)
-        # each distinct ID gets a stable stand-in, so keys and links that use it stay unique
-        text = UUID.sub(lambda m: "id-" + hashlib.sha256(m.group(0).lower().replace("_", "-").encode()).hexdigest()[:10], text)
-        text = EMAIL.sub("<email>", text)
+        if self.generic:
+            # each distinct ID gets a stable stand-in, so keys and links that use it stay unique
+            text = UUID.sub(lambda m: "id-" + hashlib.sha256(m.group(0).lower().replace("_", "-").encode()).hexdigest()[:10], text)
+            text = EMAIL.sub("<email>", text)
         text = API_KEY.sub("<api key>", text)
         if self.profile is not None:
             text = self.profile.sub("<profile>", text)
@@ -75,8 +82,10 @@ class Cleaner:
 
     def left(self, text: str) -> list[str]:
         found = []
-        for name, pattern in (("an ARN", ARN), ("an S3 location", re.compile(r"s3://(?!<bucket>)[a-z0-9]", re.I)), ("an ID", UUID), ("an e-mail address", EMAIL),
-                              ("an API key", API_KEY)):
+        kinds = [("an ARN", ARN), ("an S3 location", re.compile(r"s3://(?!<bucket>)[a-z0-9]", re.I)), ("an API key", API_KEY)]
+        if self.generic:
+            kinds += [("an ID", UUID), ("an e-mail address", EMAIL)]
+        for name, pattern in kinds:
             if pattern.search(text):
                 found.append(name)
         for old, _ in self.exact:

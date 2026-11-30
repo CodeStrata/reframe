@@ -11,6 +11,7 @@ import importlib
 import sys
 
 from reframe import __version__
+from reframe.source.profile import FAMILIES
 
 # how Claude signs in; the same as reframe.claude.preflight.AUTHS, kept here so the CLI starts without loading it
 AUTHS = ("subscription", "api-key", "bedrock")
@@ -42,16 +43,16 @@ def _run_option(parser: argparse.ArgumentParser) -> None:
 
 def parser() -> argparse.ArgumentParser:
     from reframe.core.helptext import Parser
-    top = Parser(prog="reframe", description="Run an AWS Transform mainframe assessment end to end and bring back its requirements.")
+    top = Parser(prog="reframe", description="From legacy source to reviewed requirements, business rules and a design to build from: with Claude, and for mainframe code with AWS Transform beside it.")
     top.add_argument("--version", action="version", version=f"reframe {__version__}")
     commands = top.add_subparsers(dest="command", metavar="<command>")
 
     def command(name: str, help: str) -> argparse.ArgumentParser:
         return commands.add_parser(name, help=help, description=help)
 
-    run = command("run", "Assess mainframe source with AWS Transform and Claude, or with Claude only (--tools claude, no AWS): with no "
+    run = command("run", "Assess legacy source with Claude, and mainframe source with AWS Transform beside it (--tools claude: Claude only, no AWS): with no "
                               "options, a guided run that checks and sets up everything first; the AWS resources stay until reframe teardown")
-    run.add_argument("--source", help="the mainframe source: a local folder, a local .zip file, or a GitHub URL; given, nothing is asked "
+    run.add_argument("--source", help="the legacy source: a local folder, a local .zip file, or a GitHub URL; given, nothing is asked "
                      "and the prerequisites are assumed to be set up")
     run.add_argument("--profile", help="the AWS CLI profile to sign in with (default: the one saved by the guided setup)")
     run.add_argument("--ref", help="for a Git checkout or URL: the branch, tag or commit to assess (default: HEAD)")
@@ -66,6 +67,9 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--tools", choices=("both", "claude", "aws"), default="both",
                      help="both: AWS Transform and Claude, side by side (needs an AWS account); claude: Claude only, with no AWS at all; aws: "
                           "AWS Transform only (reframe claude adds Claude later)")
+    run.add_argument("--legacy", choices=FAMILIES, default=None,
+                     help="the codebase's family, overriding the stack profile Reframe works out after the snapshot (docs/any-legacy.md, "
+                          "section 4); AWS Transform is offered only for mainframe")
     run.add_argument("--max-agents", type=int, help="the agent limit for Claude's rule extraction (default 600; use 650 or more for CardDemo)")
     run.add_argument("--auth", choices=AUTHS, default=None,
                      help="how Claude signs in: your Claude subscription (default), an Anthropic API key in ANTHROPIC_API_KEY, or Amazon Bedrock "
@@ -142,6 +146,7 @@ def parser() -> argparse.ArgumentParser:
     design.add_argument("--form", choices=("kiro", "claude-code", "spec-kit", "all"), default="all", help="with --package: which form (default: all)")
     design.add_argument("--check", metavar="COPY", help="list the placeholders left in a copy of the package; runs nothing")
     design.add_argument("--open", action="store_true", help="open the design page when done")
+    design.add_argument("--foreground", action="store_true", help="run in this terminal instead of a background worker")
     design.add_argument("--auth", choices=AUTHS, default="subscription",
                         help="how Claude signs in: subscription (default), api-key (ANTHROPIC_API_KEY) or bedrock")
 
@@ -169,12 +174,13 @@ def parser() -> argparse.ArgumentParser:
     reports.add_argument("--profile", help="the AWS profile (default: the one saved by reframe setup)")
     reports.add_argument("--region", help="the AWS region (default: the saved one, then us-east-1)")
 
-    teardown = command("teardown", "List every AWS resource the run created, ask for consent, record it, then remove them")
+    teardown = command("teardown", "List every AWS resource the run created, ask for consent, record it, then remove them in the background")
     _run_option(teardown)
+    teardown.add_argument("--foreground", action="store_true", help="delete in this terminal instead of a background worker")
 
     worker = commands.add_parser("worker")  # internal: the background worker started by run, resume and teardown
     worker.add_argument("folder")
-    worker.add_argument("--task", choices=("run", "teardown", "claude", "reconcile"), default="run")
+    worker.add_argument("--task", choices=("run", "teardown", "claude", "reconcile", "design"), default="run")
     return top
 
 

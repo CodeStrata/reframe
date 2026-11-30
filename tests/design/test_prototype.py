@@ -79,6 +79,13 @@ class PrototypeTest(ScreensTest):
             self.assertTrue(set(re.findall(r'href="#/([^"]+)"', v.get("html", ""))) <= known, v["route"])
         self.assertNotIn("http", page.read_text().replace("http-equiv", ""))  # nothing loaded from outside
 
+    def test_marks_are_kept_per_project_run_and_source(self):  # L1-09: two prototypes opened from files shared one key
+        page = prototype.draw(self.folder, self.build()).read_text()
+        self.assertIn("const STORE = 'reframe-design:' + (D.project || '') + ':' + (D.run || '')", page)
+        self.assertNotIn("setItem('reframe-design-marks'", page)  # the old fixed key is only read, once, for this prototype's own screens
+        done = subprocess.run([NODE, str(RENDER), str(prototype.draw(self.folder, self.build()))], capture_output=True, text=True, timeout=60)
+        self.assertNotIn('"ok": false', done.stdout.replace('"ok":false', '"ok": false'))
+
 
 if __name__ == "__main__":
     unittest.main()

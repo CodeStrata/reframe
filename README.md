@@ -10,7 +10,7 @@
 <p align="center">
   <b>From legacy source to reviewed requirements, business rules and a design to build from.</b>
   <br />
-  <sub>Tested end to end on mainframe COBOL and CICS. On other languages, Claude's assessment and the reconciliation should work, untested.</sub>
+  <sub>Tested end to end on mainframe COBOL and CICS, and live on Java and .NET web applications with Claude only. PHP is tested offline.</sub>
 </p>
 
 <p align="center">
@@ -43,10 +43,17 @@
 
 Reframe reads a legacy codebase and tells you, in plain words a business can review, what it does. It assesses the code with Claude's [code-modernization plugin](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/code-modernization), and with AWS Transform as well if you have it, then checks every business rule against the source code itself. From that it designs the modern application, down to a package an AI coding tool can build from.
 
-| Codebase | What runs | Tested |
-|---|---|---|
-| **Mainframe:** COBOL, JCL, CICS, BMS | Everything: Claude's assessment and AWS Transform's, the reconciliation against the code, the design and the package | **Yes**, end to end on AWS's CardDemo |
-| **Other languages:** Java, .NET, PHP, Python, C and more | With Claude only, since AWS Transform writes requirements only for the mainframe. The assessment and the reconciliation should work: Claude's plugin reads any language. The design reads screens, flows and data definitions from mainframe sources only, so it stops on other codebases for now | **No.** Full support is planned ([the 1.1 specification](docs/any-legacy.md)) |
+Reframe works out what the codebase is first, its *stack profile*, and picks its tools and readers from it:
+
+| Family | Tools | How the design reads screens, flow and data | Proven |
+|---|---|---|---|
+| **Mainframe:** COBOL, PL/I, JCL, CICS, BMS, IMS | Claude's assessment and AWS Transform's, reconciled | Exact readers with no model: BMS maps, CICS transfers and definitions (CSD or resource-builder YAML), copybooks | **End to end** on AWS's CardDemo |
+| **Java:** Java, JSP, JSF, Groovy, Kotlin | Claude only: AWS Transform writes requirements only for the mainframe | The general reader: views, fields and actions by a checked Claude step; links from routes and patterns; SQL DDL with no model, entities by a checked step | **Live** on JPetStore 6, Claude only ([results](docs/any-legacy.md)) |
+| **.NET:** C#, VB.NET, ASP.NET, Razor | Claude only | The general reader, with the MVC and Web Forms conventions | **Live** on eShopModernizing, Claude only ([results](docs/any-legacy.md)) |
+| **Web scripts:** PHP, Perl, Ruby, Python, classic ASP | Claude only | The general reader | Offline, on small fixtures |
+| **Front end, native, 4GL, mixed** | Claude only | The general reader | **Not yet:** they run, unproven |
+
+A codebase with no screens (a batch system, a service or a library) gets its specifications, golden datasets, package and backlog without journeys, screens or a prototype. Both live codebases were also built in another language from the package alone, as a test of the package ([the results](docs/any-legacy.md)).
 
 It is for modernization teams, architects and the business people who have to say "yes, that is what the system does" before anything is rebuilt.
 
@@ -114,6 +121,8 @@ Both tools assess the same snapshot. The comparison shows where they agree and w
 
 ## How it works
 
+[How Reframe works](docs/how-it-works.md) explains it in two pages: the four pipelines, traceability from a line of legacy code to a test, and where reviewers' marks live and how they come back.
+
 ![How a Reframe run works: the snapshot, the two assessments side by side, the reports, the reconciliation against the source code, the design, sharing and teardown](docs/images/reframe.svg)
 
 | Step | Command | What happens |
@@ -130,7 +139,7 @@ Every step is recorded before it starts and confirmed after it ends, so a run th
 You need macOS or Linux (on Windows, WSL2), Python 3.10 or later and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv tool install "git+https://github.com/CodeStrata/reframe@v1.0.0"
+uv tool install "git+https://github.com/CodeStrata/reframe@v1.1.0"
 ```
 
 ### With Claude only
@@ -221,14 +230,15 @@ The figures are from live runs and are recorded in [docs/acceptance.md](docs/acc
 | [How to run Reframe](docs/how-to-run.md) | One page from install to handover |
 | [The guide](docs/guide.md) | Every step in detail: the guided run, Claude only, results, reviews, the reconciliation, the design, sharing and teardown |
 | [Commands](docs/cli.md) | Every command, option and example |
-| Specifications | [The AWS Transform assessment](docs/specification.md), [the Claude assessment](docs/pipeline-2.md), [the reconciliation](docs/pipeline-3.md), [the design](docs/pipeline-4.md), [sharing](docs/sharing.md), [release 1.0](docs/release-1.md) |
+| Specifications | [The AWS Transform assessment](docs/specification.md), [the Claude assessment](docs/pipeline-2.md), [the reconciliation](docs/pipeline-3.md), [the design](docs/pipeline-4.md), [sharing](docs/sharing.md), [release 1.0](docs/release-1.md), [any legacy codebase](docs/any-legacy.md) |
 | [The plan](docs/plan.md) | Every story, with what done means and the results |
 
 ## Roadmap
 
-- **Beyond the mainframe (1.1):** any legacy codebase Claude's plugin reads (Java, .NET, PHP and more), with Claude only, and screens, flows and data contracts read for each stack ([the specification](docs/any-legacy.md)).
+- **Beyond the mainframe (1.1):** done: the stack profile, Claude-only runs by family, the reconciliation in the stack's words, and screens, flows, data contracts and "runs as" read for each stack, live on JPetStore 6 and eShopModernizing ([the results](docs/any-legacy.md)).
+- **A second public mainframe codebase:** IBM's Bank-of-Z end to end, with both tools.
 - **Proof at scale:** a codebase several times CardDemo's size, and a mainframe expert's own check of the audit.
-- **Later:** a replacement order from the specifications, real legacy outputs under GnuCOBOL, and Claude on Amazon Bedrock, live ([docs/plan.md](docs/plan.md)).
+- **Later:** real legacy outputs in the golden datasets (the GnuCOBOL spike is done), and Claude on Amazon Bedrock, live ([docs/plan.md](docs/plan.md)).
 
 ## Contributing
 

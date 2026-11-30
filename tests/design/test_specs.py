@@ -108,7 +108,7 @@ class SpecsTest(ScreensTest):
         # acceptance criteria: one per worked example, then the written ones; every requirement has one
         first = acct["acceptance"][0]
         self.assertEqual((first["id"], first["given"], first["when"], first["then"]),
-                         ("AC-01", "ACCT-ID: (blank)", "the account number is blank", "it shows 'Enter an account'"))
+                         ("AC-01", "ACCT-ID: (blank)", "the account view processes these inputs", "it shows 'Enter an account'"))
         self.assertEqual(acct["acceptance"][1]["given"], "no particular input")
         self.assertEqual([x["from"] for x in sign["acceptance"]], ["worked example 1 of the rule", "written from the rule"])
         self.assertEqual({q["code"]: q["criteria"] for q in sign["requirements"]}, {"REQ-F-001": ["AC-01"], "REQ-F-002": ["AC-02"]})
@@ -181,6 +181,11 @@ class SpecsTest(ScreensTest):
         found = contracts.copybooks(legacy)
         self.assertIn("LGCMAREA", found)
         self.assertNotIn("SIGN00", found)
+
+    def test_a_value_with_a_space_at_either_end_or_none_is_quoted(self):  # L1-09: JPetStore's keyword ' Dog' lost its space
+        from reframe.design import specs as built
+        self.assertEqual(built.given_of({"given": [{"field": "keyword", "value": " Dog"}, {"field": "note", "value": ""}, {"field": "id", "value": "EST-1"}]}),
+                         'keyword: " Dog"; note: ""; id: EST-1')
 
     def test_the_checks_on_an_answer(self):
         data = {"capabilities": [{"key": "K#1", "requirements": [{"code": "R1", "rules": ["a"]}, {"code": "R2", "rules": ["b"]}],

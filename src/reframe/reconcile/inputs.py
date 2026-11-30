@@ -22,7 +22,6 @@ import yaml
 from reframe.core.errors import Outcome, Stop
 from reframe.core.runfolder import RunFolder, iso
 
-SOURCE_SUFFIXES = (".cbl", ".cob", ".jcl", ".cpy", ".bms", ".prc", ".proc", ".asm", ".pli", ".ctl")
 TEXT, PDF, WORD = (".md", ".markdown", ".txt"), (".pdf",), (".docx",)
 MARKS = {"Agree": "agree", "Needs change": "change", "Question": "question"}
 
@@ -63,12 +62,22 @@ def preflight(folder: RunFolder, context: Path | None, auth: str = "subscription
 
 # ---- R1: the rules and their source citations -------------------------------------------------------------------------
 
-def source_files(legacy: Path) -> dict[str, list[str]]:
-    """Program name -> the snapshot's source files with that stem, relative to the snapshot."""
+def source_files(legacy: Path, family: str = "mainframe") -> dict[str, list[str]]:
+    """Program name -> its source files, relative to the snapshot (docs/any-legacy.md, section 5.3). For the mainframe,
+    every kind of mainframe source in Reframe's table (reframe.source.kinds) with that stem, by extension or, for a member
+    with none, by its content. For any other family the program is the file's path (L1-02), so each source file of one of
+    the profile's languages stands for itself, keyed by its path in capitals."""
+    from reframe.source import kinds, profile
     found: dict[str, list[str]] = defaultdict(list)
     for f in sorted(legacy.rglob("*")):
-        if f.is_file() and f.suffix.lower() in SOURCE_SUFFIXES:
-            found[f.stem.upper()].append(f.relative_to(legacy).as_posix())
+        if not f.is_file():
+            continue
+        rel = f.relative_to(legacy).as_posix()
+        if family == "mainframe":
+            if kinds.is_source(f):
+                found[f.stem.upper()].append(rel)
+        elif not profile.is_library(rel) and profile.language(rel, kinds.read_head(f)) not in (None, "SQL"):
+            found[rel.upper()].append(rel)
     return found
 
 
@@ -78,7 +87,8 @@ def aws_citations(folder: RunFolder) -> dict[str, list[tuple[str | None, list[in
     found: dict[str, list[tuple[str | None, list[int]]]] = {}
     for path in sorted(folder.path("outputs/requirements").rglob("traceability.yaml")):
         for rule in (yaml.safe_load(path.read_text()) or {}).get("rules") or []:
-            own, other = [], []
+            own: list[int] = []
+            other: list[tuple[str | None, list[int]]] = []
             for entry in rule.get("traceability_lines") or []:
                 if isinstance(entry, dict):
                     other.append((str(entry.get("file")), [int(n) for n in entry.get("lines") or [] if str(n).isdigit()]))
@@ -102,7 +112,8 @@ def rules(folder: RunFolder) -> dict[str, dict[str, Any]]:
     """Every rule pipeline 3 can use, by key: AWS Transform's business rules and Claude's rule cards, with their citations."""
     from reframe.claude.workspace import paths
     from reframe.report.build import collect, collect_claude
-    files, traced = source_files(paths(folder)["legacy"]), aws_citations(folder)
+    from reframe.source import profile
+    files, traced = source_files(paths(folder)["legacy"], profile.of_run(folder)["family"]), aws_citations(folder)
     found: dict[str, dict[str, Any]] = {}
     for r in collect(folder)["rules"]:
         if r.get("disposition") != "captured":
@@ -178,7 +189,7 @@ def review_file(path: Path, name: str) -> dict[str, Any] | None:
             return None
         rows = [{(k or "").strip().lower(): (v or "").strip() for k, v in row.items()} for row in reader]
     first = lambda column: next((r[column] for r in rows if r.get(column)), "")  # noqa: E731
-    found = {"file": name, "format": "csv", "reviewer": first("reviewer"), "tool": first("tool"), "sha256": first("source_sha256"), "marks": [], "signoffs": []}
+    found: dict[str, Any] = {"file": name, "format": "csv", "reviewer": first("reviewer"), "tool": first("tool"), "sha256": first("source_sha256"), "marks": [], "signoffs": []}
     if "key" not in columns:
         return {**found, "unusable": NO_KEY}
     found["marks"] = [{"key": r["key"], "status": MARKS.get(r.get("status", "")), "comment": r.get("comment", ""), "at": r.get("marked_at", "")}

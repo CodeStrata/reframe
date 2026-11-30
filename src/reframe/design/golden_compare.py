@@ -3,11 +3,15 @@
 This file is copied as it is into the package (golden/compare.py), so it uses the Python standard library only and
 imports nothing from Reframe. Run it on the stack you build with, or port it.
 
-    python compare.py golden/<capability>.json actual.json [--report report.json]
+    python3 compare.py golden/<capability>.json actual.json [--report report.json]
 
 actual.json holds what the new system answered for each case, by case ID:
 
     {"OATM-C16-GD-01": {"text": "the message or output the system showed", "values": {"<field>": "<value>"}}}
+
+Exit code: 0 when every case was checked and none differs; 1 when a case differs in business behaviour or was not
+answered; 2 when nothing differs but some cases had nothing to compare (pass --allow-unchecked once your own tests assert
+those outcomes). An unchecked case is never counted as equivalent.
 
 Each expected value is compared by its kind. Money, dates, status codes, IDs and counts are compared exactly by value;
 a difference only in how the value is written (padding, case, an edited amount's layout, a date's layout) is reported
@@ -86,12 +90,21 @@ def compare_value(expected: Any, actual: Any, kind: str) -> str:
     return FORMATTING if _plain(e) == _plain(a) else BUSINESS
 
 
+PLACEHOLDER = re.compile(r"(<[A-Za-z][\w ]{0,30}>)")
+
+
 def compare_literal(literal: str, text: str | None) -> str:
     """A message or code the rule quotes, looked for in what the system showed."""
     if text is None:
         return MISSING
     if literal in text:
         return MATCH
+    if PLACEHOLDER.search(literal):  # 'Added <item id> to your cart.': the rule quotes a message with a value in it
+        pattern = "".join(".+?" if PLACEHOLDER.fullmatch(part) else re.escape(part) for part in PLACEHOLDER.split(literal))
+        if re.search(pattern, text, re.S):
+            return MATCH
+        plain = "".join(".+?" if PLACEHOLDER.fullmatch(part) else re.escape(_plain(part)) for part in PLACEHOLDER.split(literal))
+        return FORMATTING if re.search(plain, _plain(text), re.S) else BUSINESS
     return FORMATTING if _plain(literal) in _plain(text) else BUSINESS
 
 
@@ -115,11 +128,17 @@ def compare_case(case: dict[str, Any], actual: dict[str, Any] | None) -> dict[st
     return {"case": case["id"], "result": worst, "checks": checks}
 
 
-def compare(dataset: dict[str, Any], actuals: dict[str, Any]) -> dict[str, Any]:
+def compare(dataset: dict[str, Any], actuals: dict[str, Any], allow_unchecked: bool = False) -> dict[str, Any]:
+    """The comparison of every case. A case with nothing machine-checkable is "unchecked": it is never counted as
+    equivalent, because nothing was compared. `equivalent` needs every case checked and none different, unless
+    allow_unchecked says the unchecked ones are asserted by the team's own tests; `verified` says how many were checked."""
     results = [compare_case(c, actuals.get(c["id"])) for c in dataset["cases"]]
     counts = {k: sum(1 for r in results if r["result"] == k) for k in (MATCH, FORMATTING, BUSINESS, MISSING, "unchecked")}
+    clean = counts[BUSINESS] == 0 and counts[MISSING] == 0
     return {"dataset": dataset["dataset"], "capability": dataset["capability"], "expected_from": dataset["expected_from"],
-            "counts": counts, "equivalent": counts[BUSINESS] == 0 and counts[MISSING] == 0, "results": results}
+            "counts": counts, "verified": counts[MATCH] + counts[FORMATTING], "of": len(results),
+            "equivalent": clean and (counts["unchecked"] == 0 or allow_unchecked), "allow_unchecked": allow_unchecked,
+            "results": results}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -127,12 +146,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("dataset")
     parser.add_argument("actual")
     parser.add_argument("--report", help="write the full report here as JSON")
+    parser.add_argument("--allow-unchecked", action="store_true",
+                        help="accept cases with nothing to compare (their outcome is asserted by your own tests); without it they fail")
     args = parser.parse_args(argv)
     with open(args.dataset) as f:
         dataset = json.load(f)
     with open(args.actual) as f:
         actuals = json.load(f)
-    report = compare(dataset, actuals)
+    report = compare(dataset, actuals, args.allow_unchecked)
     if args.report:
         with open(args.report, "w") as f:
             json.dump(report, f, indent=1)
@@ -142,9 +163,14 @@ def main(argv: list[str] | None = None) -> int:
     for r in report["results"]:
         if r["result"] in (BUSINESS, MISSING):
             print(f"  {r['case']}: {r['result']}" + "".join(f"; {x['what']}: {x['result']}" for x in r["checks"] if x["result"] != MATCH))
+    if c["unchecked"]:
+        print(f"{c['unchecked']} case(s) had nothing to compare, so they show nothing about equivalence: assert their outcome in your own "
+              "tests" + (", as --allow-unchecked says you do." if args.allow_unchecked else ", then run again with --allow-unchecked."))
     if dataset["expected_from"] != "legacy outputs":
         print("The expected outputs come from the rules: equivalence is asserted from the rules, not proven against the legacy system.")
-    return 0 if report["equivalent"] else 1
+    if c[BUSINESS] or c[MISSING]:
+        return 1
+    return 0 if report["equivalent"] else 2  # 2: nothing differs, but some cases were not checked
 
 
 if __name__ == "__main__":

@@ -74,7 +74,7 @@ def domains_of_screens(screens: dict[str, Any], rules: list[dict[str, Any]], req
         by_program[str(r.get("program", "")).upper()][r.get("function", "")] += 1
     found: dict[str, list[str]] = defaultdict(list)
     for s in screens["screens"]:
-        counts = Counter()
+        counts: Counter[str] = Counter()
         for p in s["programs"]:
             counts.update(by_program.get(p["name"].upper(), Counter()))
         function = counts.most_common(1)[0][0] if counts else None
@@ -89,7 +89,7 @@ def screen_brief(s: dict[str, Any], full: bool) -> dict[str, Any]:
         def label_for(f):
             near = [t for (line, end), t in labels.items() if line == f["line"] and end <= f["column"] + 2 and t]
             return near[-1] if near else ""
-        brief["inputs"] = [{"field": f["name"], "label": label_for(f), "length": f["length"]} for f in s["fields"] if f["kind"] == "input"]
+        brief["inputs"] = [{"field": f["name"], "label": f.get("label") or label_for(f), "length": f["length"]} for f in s["fields"] if f["kind"] == "input"]
         brief["shows"] = [f["name"] for f in s["fields"] if f["kind"] == "output"][:60]
         brief["keys"] = [{"key": k["key"], "says": k["says"]} for k in s["keys"]["shown"]]
     return brief
@@ -201,7 +201,8 @@ def run(folder, claude, context: Path | None = None, more=None, plan_only: bool 
     log = saved.get("log") or []
     folder_in = places["analysis"] / "reframe" / "design"
     folder_in.mkdir(parents=True, exist_ok=True)
-    lock, stopped = threading.Lock(), []
+    lock = threading.Lock()
+    stopped: list[Any] = []
     todo, why = [], []
     for key, mine in sorted(by_domain.items()):
         data = domain_input(domains.get(key) or {"name": key, "functions": []}, screens, mine, flow, requirements, personas)
@@ -224,7 +225,8 @@ def run(folder, claude, context: Path | None = None, more=None, plan_only: bool 
         safe = "".join(c if c.isalnum() else "-" for c in (key or "no-domain")).strip("-")[:50]
         path = folder_in / f"journeys-{safe}.json"
         path.write_text(json.dumps(data, indent=1))
-        prompt = PROMPT.format(input=f"analysis/{project}/{path.relative_to(places['analysis']).as_posix()}", legacy=f"legacy/{project}")
+        from reframe.source import profile
+        prompt = profile.in_words(PROMPT, profile.of_run(folder)).format(input=f"analysis/{project}/{path.relative_to(places['analysis']).as_posix()}", legacy=f"legacy/{project}")
         answer, wrong, attempts = None, ["no answer"], 0
         for attempt in (1, 2):
             attempts = attempt

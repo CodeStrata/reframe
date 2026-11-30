@@ -33,7 +33,7 @@ class PackageTest(SpecsTest):
         self.assertEqual(len(list((root / "spec-kit/.claude/agents").glob("*.md"))), 6)
         kiro = (root / "kiro/.kiro/specs/sig-01-sign-on/requirements.md").read_text()
         self.assertIn("**Status: FINAL**, signed off by Pat, 2026-11-25.", kiro)
-        self.assertIn("GIVEN USERID: ADMIN001; PASSWD: WRONG WHEN the password does not match THEN it shows 'Wrong Password. Try again ...' (SIG-C01-AC-01; SIG-BR-001)", kiro)
+        self.assertIn("GIVEN USERID: ADMIN001; PASSWD: WRONG WHEN the sign-on processes these inputs THEN it shows 'Wrong Password. Try again ...' (SIG-C01-AC-01; SIG-BR-001)", kiro)
         self.assertIn("**Status: DRAFT**", (root / "kiro/.kiro/specs/va-01-view-an-account/design.md").read_text())
         design = (root / "kiro/.kiro/specs/va-01-view-an-account/design.md").read_text()
         self.assertIn("Record `ACCOUNT-RECORD`", design)
@@ -91,6 +91,17 @@ class PackageTest(SpecsTest):
             self.assertNotIn(str(Path.home()), (Path(out) / "kiro/traceability.md").read_text())
 
 
+    def test_the_proof_slice_falls_back_to_the_journeys_that_start_there(self):  # L1-09: eShop's service is behind an interface
+        from reframe.design import handover
+        journeys = [{"id": "J01", "name": "Find and view a product", "steps": [{"screen": "CATALOG-INDEX"}]}, {"id": "J02", "steps": [{"screen": "OTHER"}]}]
+        specs = [{"id": "CB-C01", "title": "Browse", "acceptance": [1, 2], "folder": "cb-01", "status": "draft", "rules": [{"program": "SVC.CS", "class": "business rule", "key": "r1"}],
+                  "journeys": ["J01"], "function_name": "f", "questions": [], "tables": [], "rule_ids": {}},
+                 {"id": "CB-C02", "title": "Other", "acceptance": [1], "folder": "cb-02", "status": "draft", "rules": [], "journeys": ["J02"],
+                  "function_name": "f", "questions": [], "tables": [], "rule_ids": {}}]
+        found = handover.facts(specs, journeys, {"CATALOG-INDEX": ["Views/Catalog/Index.cshtml", "Controllers/CatalogController.cs"]})
+        self.assertEqual([p["id"] for p in found["proof"]], ["CB-C01"])
+        self.assertEqual(found["first_journey"], "Find and view a product")
+
     def test_placeholders_skills_and_the_guide_until_ready(self):
         value = package.run(self.folder)
         root = Path(value["path"])
@@ -99,6 +110,10 @@ class PackageTest(SpecsTest):
                          "**Decision table gaps:** 1", "SIG-C01 Sign on", "python -m reframe.design.package --check <your copy>"):
             self.assertIn(expected, guide)
         self.assertNotIn("VA-C01 View an account (", guide)  # the proof slice is the sign-on's programs only
+        start = next(line for line in guide.splitlines() if line.startswith("## 6. Prove it: build "))  # named by the journey that starts there
+        journeys = (self.folder.load("design/journeys.json") or {}).get("journeys") or []
+        self.assertEqual(start, "## 6. Prove it: build " + next(j["name"] for j in journeys if j["steps"] and j["steps"][0]["screen"] == "SIGN0A"))
+        self.assertRegex(guide, r"\(1 acceptance criterion;|\([02-9]\d* acceptance criteria;")
         for form in package.FORMS:
             self.assertTrue((root / form / "START-HERE.md").is_file(), form)
         for name in handover.SKILLS:

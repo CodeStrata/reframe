@@ -45,12 +45,13 @@ def _literal(value: Any) -> str:
 
 class Quads:
     def __init__(self, run: str) -> None:
-        self.run, self.graph, self.lines = run, graph_iri(run), []
+        self.run, self.graph = run, graph_iri(run)
+        self.lines: list[str] = []
 
     def iri(self, kind: str, ident: str) -> str:
         return f"urn:reframe:claude:{self.run}:{kind}:{_local(ident)}"
 
-    def add(self, subject: str, predicate: str, obj: str, literal: bool = True) -> None:
+    def add(self, subject: str, predicate: str, obj: Any, literal: bool = True) -> None:
         if obj is None or obj == "":
             return
         o = _literal(obj) if literal else f"<{obj}>"
@@ -113,7 +114,8 @@ def build(run: str, sha256: str, model: dict[str, Any], generated: dict[str, Any
             for ident in step.get("nodes") or []:
                 if ident in node_iri:
                     q.add(s, "involves", node_iri[ident], literal=False)
-    modules_by_name = {m.get("name", "").upper(): node_iri[m["id"]] for m in model.get("modules") or [] if m.get("id") in node_iri}
+    from reframe.claude.retrieve import module_keys
+    modules_by_name = {key: node_iri[m["id"]] for m in model.get("modules") or [] if m.get("id") in node_iri for key in module_keys(m)}
     rule_iri = {}
     for card in model.get("rules") or []:
         r = q.iri("rule", card["id"])

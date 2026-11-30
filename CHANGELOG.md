@@ -2,6 +2,55 @@
 
 What changed in each release. Releases are tagged on `main`; the stories behind each are in [docs/plan.md](docs/plan.md).
 
+## 1.1.0 (29 November 2026)
+
+Any legacy codebase Claude's code-modernization plugin reads, not only mainframes: Java, .NET and PHP join mainframe COBOL, CICS and JCL. Outside the mainframe a run is Claude only, since AWS Transform writes requirements and business rules only for mainframe code.
+
+**The stack profile**
+- `stack-profile.json` names a codebase's languages, family, screens, routes, jobs and data, with the files that show them; vendored libraries and build wrappers are left out. `--legacy` overrides it; `reframe status` and the reports show it.
+- AWS Transform is offered only for a mainframe codebase, and refused before anything is made otherwise.
+
+**The reconciliation and the design, in the stack's words**
+- The prompts, source files and evidence checks follow the profile: programs are a web application's files, not COBOL members.
+- The general reader: each view's fields and actions by a checked Claude step; the routes and links between screens by pattern with no model (Spring and JAX-RS annotations, Stripes, MVC conventions, Razor helpers, the Web Forms route table, redirects, forms), and a checked step for the rest. Included parts (JSP includes, Razor partials and layouts, master pages, user controls, PHP includes) are folded into the pages that include them.
+- A codebase without screens (batch jobs, services, libraries) gets its specifications, golden datasets, package and backlog, with the screens left out and the page saying why.
+- Data contracts from SQL DDL with no model, and from entity classes by a checked step, with their keys; a file that holds SQL (a mapper, a query file) names the tables it uses. The target stack's types apply, SQL integers by their width.
+- "Runs as": online, a scheduled job, a service or a library, from the screens, routes and job definitions.
+- The order of replacement (P4-12): read-only capabilities first, then updates, then money, security and audit, shared data and screens kept together, with the reason for each, on the design page and in the package.
+
+**The AI-DLC package**
+- The Claude Code form has the role files the tasks name, in `.claude/agents/`.
+- The proof slice is named by the journey it starts; a value with a space at either end is quoted in the criteria; a message with a value in it (`'<quantity> in stock.'`) matches any value in its place in `golden/compare.py`.
+
+**After the forward-engineering review (28 November 2026)**
+- Specifications: rules only about the old screen's mechanics are *legacy interaction*, with no acceptance criterion; an example's criterion states its event, not the rule's condition; a journey's screen with nothing of the capability is named as context, not given an empty table (#393).
+- The package: every capability has its service or job task; SQL tables and ORM entities are stored records, rendered with their columns; the copy for the team keeps the application's own e-mail addresses and IDs (#394, #478).
+- Golden datasets: values an outcome states are compared by value; an unchecked case is never a pass, and `compare.py` exits 2 until the team asserts it (#421).
+
+**Mainframe source packages**
+- One table of source kinds, from AWS Transform's list: upper-case extensions, `.cobol`, `.pl1`, and members with no extension or `.txt` classed by their content.
+- CICS transactions from DFHCSDUP's DEFINE statements (with `$`, `#` and `@` in names) and from IBM's CICS resource-builder YAML.
+- A package check after the snapshot, before any upload: files AWS Transform's table does not name, content and extension that disagree, files that are not text or not in one encoding, and which system extracts are present.
+- The guide says how to bring source from a mainframe.
+
+**Claude's usage limit (from the Bank-of-Z run, MP-05)**
+- Rule extraction is done only when the plugin's result has no phase whose agents were refused (the P0 panel's judges, the data-object catalog); `reframe resume` resumes the workflow so only those agents run again.
+- The resume prompt says the limit has reset, so Claude finishes the step instead of offering to later.
+- A step stopped by the limit shows the tokens it used, not zero: tokens come from the whole session, agents included.
+
+**The design in the background (MP-07)**
+- `reframe design` runs its round in a background worker, as pipeline 4's specification says and as the assessment and the reconciliation do; `--foreground` keeps it in the terminal. `reframe status` shows the round's stage, and a round that stops part-way is finished by `reframe resume` or the next `reframe design`.
+
+**Teardown in the background (MP-08)**
+- `reframe teardown` asks for consent in the terminal, then deletes in a background worker; `--foreground` keeps it in the terminal. The worker acts only on a consent the terminal recorded for it and has not used, and the resources must still be exactly the ones consented to. `reframe status` shows the last step, or why it stopped.
+
+**Code quality**
+- `reframe.core.commands` is one module per command group, and every module is type-checked.
+
+**Proven on**
+- Live, Claude only: JPetStore 6 (Java) and eShopModernizing (.NET Framework), from `reframe run` to `reframe export`, run locally; nothing from them is committed. Results in [docs/any-legacy.md](docs/any-legacy.md), section 7.
+- Live, with both tools: IBM's Bank-of-Z (mainframe), from `reframe run` through the reconciliation, teardown and a first design round, run locally; nothing from it is committed. What happened at each step is in [docs/how-it-works.md](docs/how-it-works.md).
+
 ## 1.0.0 (27 November 2026)
 
 The first release for anyone to try: with Claude only, or with Claude and AWS Transform. Tested end to end on mainframe code; open source under the MIT License, at github.com/CodeStrata/reframe.

@@ -36,7 +36,7 @@ class BacklogTest(PackageTest):
         sign_on = next(s for s in stories if s[2].startswith("SIG-C01"))
         self.assertIn("SIG-REQ-F-", sign_on[4])
         self.assertIn("h3. Acceptance criteria", sign_on[4])
-        self.assertIn("SIG-C01-AC-01: Given USERID: ADMIN001; PASSWD: WRONG When the password does not match Then it shows 'Wrong Password. Try again ...' (SIG-BR-001)",
+        self.assertIn("SIG-C01-AC-01: Given USERID: ADMIN001; PASSWD: WRONG When the sign-on processes these inputs Then it shows 'Wrong Password. Try again ...' (SIG-BR-001)",
                       sign_on[5])
         self.assertIn("Golden dataset: golden/SIG-C01.json", sign_on[4])
         self.assertEqual(sign_on[8:12][2], "final")

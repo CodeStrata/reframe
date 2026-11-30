@@ -51,7 +51,28 @@ BATCH = 12  # capabilities per step
 # asks before carrying a historical artifact; technical steps become design notes.
 CLASS = {"business": "business rule", "validation": "business rule", "compliance": "business rule", "display": "formatting",
          "error_handling": "error handling", "side_effect": "side effect", "leftover": "historical artifact", "technical": "design note"}
-CLASS_ORDER = ("business rule", "side effect", "error handling", "formatting", "historical artifact", "design note")
+CLASS_ORDER = ("business rule", "side effect", "error handling", "formatting", "historical artifact", "legacy interaction", "design note")
+LEGACY = "legacy interaction"
+# The data contracts a capability keeps: a mainframe file record, an SQL table or an ORM entity (L1-06). The rest are
+# records a program only builds or passes.
+PERSISTENT = ("file record", "table", "entity")
+
+# The old screen's mechanics (P4-07, after review): a rule that is only about them says what the terminal did, not what
+# the business needs, so it is classed "legacy interaction": the modern screen replaces it, and it gets no acceptance
+# criterion. Read from the rule's words, with no model; a technical rule stays a design note.
+KEY = r"(?:PF\s?\d{1,2}|PA\s?\d|F\d{1,2}|ENTER|CLEAR)"
+MECHANICS_ONLY = (
+    ("an unsupported key", re.compile(r"invalid key|any key other than|keys? other than|unsupported key|unrecogni[sz]ed key|no other key", re.I)),
+    ("cursor placement", re.compile(r"^\W*(?:(?:WHEN|IF) [^,]*,\s*(?:THEN\s+)?)?THE [^,]*? SHALL (?:place|put|position|move|set) the cursor", re.I)),
+    ("a paging key", re.compile(r"\b(?:PF\s?[78]|F[78])\b|\bpag(?:e|es|ing) (?:forward|backward|back|up|down)\b", re.I)),
+    ("an exit key", re.compile(rf"\b(?:on|with|presses|pressed)\s+{KEY}\b[^.]*\b(?:return|exit|leave|back to|transfer|go(?:es)? to)\b"
+                               rf"|\b(?:return|exit|leave)\w*\b[^.]*\b(?:on|with)\s+{KEY}\b", re.I)),
+    ("session plumbing", re.compile(r"EIBCALEN|COMMAREA|pseudo-?conversational|RETURN TRANSID|first time (?:in|into|through)|re-?entry|"
+                                    r"on re-?entering|\bsender\b|calling program|\bcaller\b", re.I)),
+)
+# Mentions of the old screen's mechanics in a rule that keeps its business meaning: its criteria carry a note, so the
+# team builds the modern equivalent the screen specification gives, not the key or the typed answer.
+MENTIONS = re.compile(rf"\b{KEY}\b|\((?:Y/N|Y or N)\)|\bY or N\b|\btyp(?:e|es|ing) [YN]\b|\bcursor\b|EIBCALEN|EIBAID|COMMAREA", re.I)
 
 SCHEMA = {"type": "object", "required": ["capabilities"], "properties": {
     "capabilities": {"type": "array", "items": {"type": "object", "required": ["key", "summary", "acceptance", "design_notes"], "properties": {
@@ -97,9 +118,23 @@ def class_of(kind: str) -> str:
     return CLASS.get(kind or "", "business rule")
 
 
+def mechanics_of(rule: dict[str, Any]) -> list[str]:
+    """Which of the old screen's mechanics a rule is only about (empty when it is about the business)."""
+    text = f"{rule.get('name', '')} {rule.get('text', '')}"
+    return [what for what, rx in MECHANICS_ONLY if rx.search(text)]
+
+
+def class_for(rule: dict[str, Any]) -> str:
+    """A rule's class: from its kind, except that a rule only about the old screen's mechanics is legacy interaction."""
+    kind = rule.get("kind", "")
+    if kind != "technical" and mechanics_of(rule):
+        return LEGACY
+    return class_of(kind)
+
+
 def requirement_class(rules: list[dict[str, Any]]) -> str:
     """A requirement's class: the first of its rules' classes in CLASS_ORDER."""
-    found = {class_of(r.get("kind", "")) for r in rules}
+    found = {class_for(r) for r in rules}
     return next((c for c in CLASS_ORDER if c in found), "business rule")
 
 
@@ -108,18 +143,32 @@ SUBJECT = re.compile(r"^\s*THE\s+(.+?)\s+SHALL\b", re.I | re.S)
 
 
 def when_of(rule: dict[str, Any]) -> str:
-    """The trigger of a rule in EARS form ("WHEN x, THE y SHALL z" gives "x"), or "<y> runs"."""
+    """The trigger of a rule in EARS form ("WHEN x, THE y SHALL z" gives "x"), or "<y> runs". A trigger written as two
+    ("WHEN x, WHEN y") is joined into one ("x and y")."""
     text = rule.get("text", "")
     m = TRIGGER.match(text)
     if m:
-        return re.sub(r"\s+", " ", m.group(1)).strip()
+        trigger = re.sub(r"\s+", " ", m.group(1)).strip()
+        return re.sub(r",?\s+(?:WHEN|IF)\s+", " and ", trigger)
     m = SUBJECT.match(text)
     subject = re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
     return f"{subject} runs" if m else f"{rule.get('name') or 'the rule'} applies"
 
 
+def event_of(rule: dict[str, Any]) -> str:
+    """What happens in a worked example, without the rule's condition: "<the part of the system> processes these inputs".
+    The condition belongs to the rule; a worked example may show the case it is not met (P4-07, after review), so the
+    example's criterion never restates it."""
+    m = re.search(r"(?:^\s*|,\s*(?:THEN\s+)?)THE\s+(.+?)\s+SHALL\b", rule.get("text", ""), re.I | re.S)
+    subject = re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
+    return f"the {subject} processes these inputs" if subject else f"{rule.get('name') or 'the system'} is applied to these inputs"
+
+
 def given_of(example: dict[str, Any]) -> str:
-    given = [f"{g.get('field', '')}: {g.get('value', '')}" for g in example.get("given") or []]
+    def value(v: Any) -> str:
+        v = str(v if v is not None else "")
+        return f'"{v}"' if v != v.strip() or not v else v
+    given = [f"{g.get('field', '')}: {value(g.get('value', ''))}" for g in example.get("given") or []]
     return "; ".join(given) if given else "no particular input"
 
 
@@ -133,19 +182,52 @@ def example_criteria(reqs: list[dict[str, Any]], rules: dict[str, Any]) -> list[
     found = []
     for k, codes in behind.items():
         r = rules.get(k) or {}
+        if class_for(r) == LEGACY:
+            continue  # the old screen's mechanics: the modern screen replaces them, so no criterion
+        mentions = list(dict.fromkeys(m.group(0) for m in MENTIONS.finditer(r.get("text", ""))))
         for i, x in enumerate(r.get("examples") or [], 1):
-            found.append({"requirements": codes, "rules": [k], "given": given_of(x), "when": when_of(r), "then": str(x.get("then", "")),
-                          "from": f"worked example {i} of the rule"})
+            item = {"requirements": codes, "rules": [k], "given": given_of(x), "when": event_of(r), "then": str(x.get("then", "")),
+                    "from": f"worked example {i} of the rule"}
+            if mentions:
+                item["note"] = ("Legacy interaction: " + ", ".join(mentions) + ". The modern screen replaces it; build and test the "
+                                "equivalent its screen specification gives, not the key or the typed answer.")
+            found.append(item)
     return found
 
 
-def runs_as(rules: list[dict[str, Any]], online: set[str]) -> str:
+def what_runs(legacy: Path) -> tuple[set[str], set[str]]:
+    """For any stack but the mainframe (L1-07): the source files of job definitions and of routes, each with the files it
+    uses, by path in capitals (a program's name, L1-02)."""
+    from reframe.design.general import used_files
+    from reframe.source import profile
+    stems: dict[str, list[str]] = defaultdict(list)
+    for item in legacy.rglob("*"):
+        if item.is_file():
+            stems[item.stem].append(item.relative_to(legacy).as_posix())
+    jobs: set[str] = set()
+    routes: set[str] = set()
+    for what, into in (("jobs", jobs), ("routes", routes)):
+        for rel in profile.files_with(legacy, what):
+            into |= {x.upper() for x in [rel, *used_files(legacy, rel, stems)]}
+    return jobs, routes
+
+
+def runs_as(rules: list[dict[str, Any]], online: set[str], jobs: set[str] | None = None, routes: set[str] | None = None) -> str:
     """How the capability runs in the new application: online (behind screens), as a scheduled job (from JCL), or both;
-    a service when the source shows neither."""
+    a service when the source shows neither. For any stack but the mainframe (L1-07, docs/any-legacy.md section 5.4),
+    `jobs` and `routes` are the source files of job definitions and routes, with the files they use: a rule whose code
+    is one of them, or whose entry cites one, runs as a scheduled job, or as a service when no screen reaches it; a
+    library when nothing in the source shows how it runs."""
     entries = [e.lower() for r in rules for e in r.get("entry") or []]
     on = any("/csd/" in e or e.endswith(".csd") for e in entries) or any(str(r.get("program", "")).upper() in online for r in rules)
     job = any(re.search(r"/(jcl|proc|scheduler)/|\.jcl\b|\.prc\b", e) for e in entries)
-    return "online and scheduled job" if on and job else "online" if on else "scheduled job" if job else "service"
+    if jobs is None:
+        return "online and scheduled job" if on and job else "online" if on else "scheduled job" if job else "service"
+    code = {str(r.get("program", "")).upper() for r in rules} | {e.rsplit(":", 1)[0].upper() for e in entries}
+    on = on or bool(code & online)
+    job = job or bool(code & jobs)
+    served = bool(code & (routes or set()))
+    return "online and scheduled job" if on and job else "online" if on else "scheduled job" if job else "service" if served else "library"
 
 
 def screens_for(key: str, codes: set[str], rule_keys: set[str], modern: dict[str, Any], journeys: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
@@ -159,10 +241,8 @@ def screens_for(key: str, codes: set[str], rule_keys: set[str], modern: dict[str
     found = []
     for s in modern.get("screens") or []:
         parts = [c for c in s.get("components") or [] if set(c.get("requirements") or []) & codes or set(c.get("rules") or []) & rule_keys]
-        if not parts and not set(s.get("journeys") or []) & set(mine):
-            continue
-        if not parts and not s.get("replaces"):
-            continue  # the shared header and navigation, in every journey
+        if not parts:
+            continue  # a screen of the journey with nothing of this capability: named as context (context_screens), not specified
         how: dict[str, int] = defaultdict(int)
         for m in s.get("replaces") or []:
             for h, n in mapping.get(m, {}).items():
@@ -173,6 +253,15 @@ def screens_for(key: str, codes: set[str], rule_keys: set[str], modern: dict[str
                       "components": [{k: c[k] for k in ("id", "type", "label", "section", "shows", "validation", "goes_to", "keyboard", "rules", "requirements") if c.get(k)}
                                      for c in parts]})
     return found, mine
+
+
+def context_screens(key: str, found: list[dict[str, Any]], modern: dict[str, Any], journeys: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """The other screens of the capability's journeys: named, with no component table, since none of their components
+    serves it (P4-07, after review)."""
+    mine = {j["id"] for j in journeys if key in (j.get("capabilities") or [])}
+    have = {x["id"] for x in found}
+    return [{"id": s["id"], "title": s.get("title", "")} for s in modern.get("screens") or []
+            if s["id"] not in have and set(s.get("journeys") or []) & mine and s.get("replaces")]
 
 
 def questions_for(rule_keys: list[str], rules: dict[str, Any], sme: list[dict[str, Any]], own: list[Any]) -> list[dict[str, Any]]:
@@ -191,7 +280,8 @@ def questions_for(rule_keys: list[str], rules: dict[str, Any], sme: list[dict[st
     return found
 
 
-def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None = None,
+             contracts: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     """Every capability's specification without the model's parts, and what the model step is to write for each."""
     requirements = folder.load("outputs/reconcile/requirements.json") or {}
     rules = {r["key"]: r for r in (folder.load("outputs/reconcile/rules.json") or {}).get("rules") or []}
@@ -205,7 +295,17 @@ def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None 
         signed[x["function"]].append({"reviewer": x.get("reviewer", ""), "at": x.get("at", ""), "comment": x.get("comment", "")})
     online = {p["name"].upper() for s in inventory.get("screens") or [] for p in s.get("programs") or []} | \
              {str(t.get("program", "")).upper() for t in flow.get("transactions") or []}
-    uses = data_contracts.uses(legacy) if legacy and legacy.is_dir() else {}
+    jobs: set[str] | None = None
+    routes: set[str] | None = None
+    written: dict[str, str] = {}
+    if contracts is not None:  # any stack but the mainframe (L1-06): the tables and entities each source file names
+        from reframe.design import schema
+        uses = schema.uses(legacy, contracts) if legacy and legacy.is_dir() else {}
+        if legacy and legacy.is_dir():
+            jobs, routes = what_runs(legacy)
+            written = {p.relative_to(legacy).as_posix().upper(): p.relative_to(legacy).as_posix() for p in legacy.rglob("*") if p.is_file()}
+    else:
+        uses = data_contracts.uses(legacy) if legacy and legacy.is_dir() else {}
     domain_of = {f: d for d in requirements.get("domains") or [] for f in d.get("functions") or []}
     names = requirements.get("names") or {}
     found = []
@@ -219,13 +319,20 @@ def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None 
             mine = [rules[k] for k in rule_keys if k in rules]
             codes = {f"{page}/{q['code']}" for q in reqs}
             screens, journey_ids = screens_for(key, codes, set(rule_keys), modern, journeys)
+            context = context_screens(key, screens, modern, journeys)
+            shown = {x["id"] for x in screens} | {x["id"] for x in context}
+            # every screen of the capability's journeys, in order, as the model step reads them: unchanged by the review's
+            # split into specified and context screens, so a saved answer still fits
+            titles = [x.get("title", "") for x in modern.get("screens") or [] if x["id"] in shown]
             programs = sorted({str(r.get("program", "")).upper() for r in mine if r.get("program")})
+            if contracts is not None:  # the files the rules cite: a mapper's SQL names the tables a controller's rule reads (L1-09)
+                programs += sorted({str(e).split(":")[0].upper() for r in mine for e in r.get("evidence") or []} - set(programs))
             books: dict[str, dict[str, Any]] = {}
             for p in programs:
                 for b, role in (uses.get(p) or {}).items():
                     entry = books.setdefault(b, {"copybook": b, "role": role, "programs": []})
-                    entry["programs"].append(p)
-                    if role == "file record":
+                    entry["programs"].append(written.get(p, p))
+                    if role in PERSISTENT:
                         entry["role"] = role
             criteria = example_criteria(reqs, rules)
             covered = {c for x in criteria for c in x["requirements"]}
@@ -234,17 +341,19 @@ def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None 
                 "domain_key": domain.get("key", ""), "number": cap["number"], "title": cap.get("title", ""), "story": cap.get("story", ""),
                 "risk": cap.get("risk", ""), "touches": cap.get("touches") or [],
                 "status": "final" if signed.get(page) else "draft", "signed_off": signed.get(page) or [],
-                "runs_as": runs_as(mine, online),
+                "runs_as": runs_as(mine, online, jobs, routes),
                 "requirements": [{"key": f"{page}/{q['code']}", "code": q["code"], "kind": q.get("kind", ""), "pattern": q.get("pattern", ""), "text": q["text"],
                                   "rules": q.get("rules") or [], "class": requirement_class([rules[k] for k in q.get("rules") or [] if k in rules])} for q in reqs],
-                "rules": [{"key": r["key"], "name": r.get("name", ""), "kind": r.get("kind", ""), "class": class_of(r.get("kind", "")),
+                "rules": [{"key": r["key"], "name": r.get("name", ""), "kind": r.get("kind", ""), "class": class_for(r),
+                           **({"mechanics": mechanics_of(r)} if class_for(r) == LEGACY else {}),
                            "confidence": r.get("confidence", ""), "decision": r.get("decision", ""), "program": r.get("program", ""), "text": r["text"],
                            "examples": r.get("examples") or [], "evidence": r.get("evidence") or []} for r in mine],
                 "acceptance": criteria,
-                "needs_criteria": [q["code"] for q in reqs if q["code"] not in covered],
+                "needs_criteria": [q["code"] for q in reqs if q["code"] not in covered
+                                   and requirement_class([rules[k] for k in q.get("rules") or [] if k in rules]) != LEGACY],
                 "technical_rules": [r["key"] for r in mine if r.get("kind") == "technical"],
-                "screens": screens, "journeys": journey_ids,
-                "contracts": sorted(books.values(), key=lambda b: (b["role"] != "file record", b["copybook"])),
+                "screens": screens, "journeys": journey_ids, "context_screens": context, "screen_titles": titles,
+                "contracts": sorted(books.values(), key=lambda b: (b["role"] not in PERSISTENT, b["copybook"])),
                 "tables": cap.get("tables") or [],
                 "questions": questions_for(rule_keys, rules, sme, cap.get("questions") or []),
             })
@@ -271,7 +380,7 @@ def batch_input(mine: list[dict[str, Any]]) -> dict[str, Any]:
         "key": s["key"], "title": s["title"], "story": s["story"], "runs_as": s["runs_as"],
         "requirements": [{"code": q["code"], "text": q["text"], "rules": q["rules"]} for q in s["requirements"]],
         "rules": [{"key": r["key"], "kind": r["kind"], "name": r["name"], "text": r["text"][:400]} for r in s["rules"]],
-        "screens": [x["title"] for x in s["screens"]],
+        "screens": s.get("screen_titles", [x["title"] for x in s["screens"]]),
         "needs_criteria": s["needs_criteria"], "technical_rules": s["technical_rules"]} for s in mine]}
 
 
@@ -340,7 +449,7 @@ def problems(answer: dict[str, Any] | None, data: dict[str, Any]) -> list[str]:
 def finish(spec: dict[str, Any], written: dict[str, Any] | None) -> dict[str, Any]:
     """A specification with the model's parts added, and its acceptance criteria numbered."""
     written = written or {}
-    out = {k: v for k, v in spec.items() if k not in ("needs_criteria", "technical_rules")}
+    out = {k: v for k, v in spec.items() if k not in ("needs_criteria", "technical_rules", "screen_titles")}
     out["summary"] = written.get("summary", "")
     criteria = list(spec["acceptance"]) + [{"requirements": [x["requirement"]], "rules": x.get("rules") or [], "given": x["given"], "when": x["when"],
                                             "then": x["then"], "from": "written from the rule"} for x in written.get("acceptance") or []
@@ -397,7 +506,8 @@ def stack_of(folder, stack: str | None) -> dict[str, Any] | None:
     return folder.load(STACK) or None
 
 
-def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = False, signoffs: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = False, signoffs: list[dict[str, Any]] | None = None,
+        screenless: bool = False) -> dict[str, Any]:
     """D6. `more(name, data)` gives a batch's extra input for a round (the decisions that name its capabilities);
     `signoffs` adds sign-offs read in the round; `plan_only` says what would be redone, and why, without a step."""
     from reframe.claude.steps import stop_for
@@ -407,12 +517,22 @@ def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = F
     project = folder.state["project"]
     if not (folder.load("outputs/reconcile/requirements.json") or {}).get("functions"):
         raise ValueError("run the reconciliation first")
-    if not folder.load("design/modern.json"):
+    if not screenless and not folder.load("design/modern.json"):  # a codebase with no screens has none to wait for (L1-04)
         raise ValueError("run the screen inventory, the flow, the journeys and the modern screens first")
     target = stack_of(folder, None if plan_only else stack)
     types = data_contracts.stack_types(target)
-    built = assemble(folder, places["legacy"], signoffs)
-    books = data_contracts.contracts(places["legacy"], set(built["books"]), types)
+    from reframe.source import profile
+    stack_profile = profile.of_run(folder)
+    schema_problems: list[str] = []
+    if stack_profile.get("family", "mainframe") == "mainframe":
+        built = assemble(folder, places["legacy"], signoffs)
+        books = data_contracts.contracts(places["legacy"], set(built["books"]), types)
+    else:  # the schema with no model and the entities by a checked step (L1-06)
+        from reframe.design import schema
+        read = schema.read(folder, None if plan_only else claude, places["legacy"], stack_profile, types)
+        schema_problems = [f"data contracts: {p}" for p in read["problems"]]
+        built = assemble(folder, places["legacy"], signoffs, read["contracts"])
+        books = {name: c for name, c in read["contracts"].items() if name in set(built["books"])}
     if not plan_only:
         folder.save(CONTRACTS, {"stack": target, "notes": types["notes"], "contracts": books})
     saved = folder.load(FILE, {}) or {}
@@ -443,7 +563,8 @@ def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = F
         safe = slug(name)[:50] + "-" + hashlib.sha256(name.encode()).hexdigest()[:6]  # unique: batches of one function share a long name
         path = folder_in / f"specs-{safe}.json"
         path.write_text(json.dumps(data, indent=1))
-        prompt = PROMPT.format(input=f"analysis/{project}/{path.relative_to(places['analysis']).as_posix()}", legacy=f"legacy/{project}")
+        from reframe.source import profile
+        prompt = profile.in_words(PROMPT, profile.of_run(folder)).format(input=f"analysis/{project}/{path.relative_to(places['analysis']).as_posix()}", legacy=f"legacy/{project}")
         answer, wrong, attempts = None, ["no answer"], 0
         for attempt in (1, 2):
             attempts = attempt
@@ -491,9 +612,11 @@ def run(folder, claude, stack: str | None = None, more=None, plan_only: bool = F
     value = {"batches": kept, "log": log, "stack": target, "stack_notes": types["notes"],
              "specs": [{k: s[k] for k in ("key", "function", "function_name", "domain", "number", "title", "status", "runs_as")} for s in specs],
              "counts": counts(specs, books),
-             "problems": batch_problems + found,
+             "problems": batch_problems + schema_problems + found,
              "steps": len(todo), "cost_usd": round(sum(x.get("cost_usd") or 0 for x in log), 2)}
     folder.save(FILE, value)
+    from reframe.design import order
+    folder.save(order.FILE, order.order(specs))  # the order of replacement (P4-12), from risk and what each touches
     value["full"] = specs
     value["contracts"] = books
     value["round"] = told
@@ -509,7 +632,7 @@ def counts(specs: list[dict[str, Any]], books: dict[str, Any]) -> dict[str, Any]
             "contracts": len(books), "tables": sum(len(s["tables"]) for s in specs), "gaps": sum(s["gaps"] for s in specs),
             "questions": len({q["id"] or q["question"] for s in specs for q in s["questions"]}),
             "classes": {c: sum(1 for s in specs for r in s["rules"] if r["class"] == c) for c in CLASS_ORDER},
-            "runs_as": {k: sum(1 for s in specs if s["runs_as"] == k) for k in ("online", "scheduled job", "online and scheduled job", "service")}}
+            "runs_as": {k: sum(1 for s in specs if s["runs_as"] == k) for k in ("online", "scheduled job", "online and scheduled job", "service", "library")}}
 
 
 def main(argv: list[str] | None = None) -> int:

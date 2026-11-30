@@ -215,7 +215,7 @@ class ReconcileAndDesignTest(CommandsTest):
 
     def design(self, **k):
         return self.call(commands.design, ns(**{"run": None, "check": None, "package": None, "form": "all", "context": None, "auth": "subscription",
-                                                "stack": None, "plan": False, "open": False, **k}))
+                                                "stack": None, "plan": False, "open": False, "foreground": False, **k}))
 
     def test_a_package_copy_with_placeholders_left_is_not_ready(self):
         found = {"files": {"START-HERE.md": ["[FILL IN: stack]"]}, "drafts": [], "ready": False, "placeholders": 1}
@@ -243,6 +243,65 @@ class ReconcileAndDesignTest(CommandsTest):
         self.claude_run()
         with mock.patch("reframe.design.package.copy_out", return_value={"left": ["the target folder is not empty"]}):
             self.assertEqual(self.design(package=str(Path(self.tmp.name) / "out")), REFUSED)
+
+
+    def test_a_round_is_requested_and_runs_in_a_background_worker(self):
+        # 29 November 2026, on Bank-of-Z: the round kept the terminal for its whole length, unlike the other pipelines
+        folder = self.claude_run()
+        with mock.patch("reframe.claude.preflight.check", return_value=mock.Mock(ok=True)), mock.patch("reframe.design.pipeline.run") as run, \
+                mock.patch.object(commands, "_start_worker", return_value=55) as started:
+            self.assertEqual(self.design(stack="React; FastAPI; PostgreSQL", open=True), 0)
+        run.assert_not_called()
+        self.assertEqual(started.call_args.args[1], "design")
+        request = find_run(folder.root.name).state["design"]["request"]
+        self.assertEqual((request["auth"], request["stack"], request["open"], request["context"]), ("subscription", "React; FastAPI; PostgreSQL", True, None))
+        self.assertIn("runs in the background (process 55)", self.said())
+
+    def test_the_worker_runs_the_requested_round(self):
+        folder = self.claude_run()
+        value = {"round": 1, "stages": {"specs": {"redone": [], "kept": []}}, "changes": "c.md", "package": {"version": 1, "new": True, "path": "p"}}
+        with mock.patch("reframe.claude.preflight.check", return_value=mock.Mock(ok=True)), \
+                mock.patch("reframe.reconcile.pipeline.claude_code", return_value="claude") as made, \
+                mock.patch("reframe.design.pipeline.run", return_value=value) as run:
+            self.assertEqual(self.design(stack="React; NestJS; PostgreSQL", foreground=True), 0)
+        self.assertEqual(run.call_args.args[1:], ("claude", None, "React; NestJS; PostgreSQL"))
+        self.assertEqual(made.call_args.args[1], "subscription")
+        self.assertIn("Package v1 (new)", self.said())
+        self.assertFalse(folder.path("design.lock").exists())
+
+    def test_a_round_that_stops_in_the_worker_is_recorded_for_status(self):
+        folder = self.claude_run(design={"round": 2, "status": "running", "stage": "journeys", "request": {"auth": "subscription"}})
+        with mock.patch("reframe.reconcile.pipeline.claude_code"), \
+                mock.patch("reframe.design.pipeline.run", side_effect=Stop(Outcome.WAITING_HUMAN, "Claude's usage limit was reached")):
+            self.assertNotEqual(self.call(commands.design_work, folder), 0)
+        design = find_run(folder.root.name).state["design"]
+        self.assertEqual((design["status"], design["outcome"], design["round"]), ("failed", "WAITING_HUMAN", 2))
+        self.call(commands.status, ns(run=folder.root.name))
+        self.assertIn("failed", self.said())
+        self.assertIn("usage limit was reached", self.said())
+        self.assertIn("reframe resume", self.said())
+
+    def test_resume_finishes_a_design_round_that_stopped(self):
+        folder = self.claude_run(status="DONE", claude={"status": "DONE"}, reconcile={"status": "DONE"},
+                                 design={"round": 2, "status": "failed", "request": {"auth": "subscription"}})
+        with mock.patch.object(commands, "_claude_wanted", return_value=False), \
+                mock.patch.object(commands, "_start_worker", return_value=66) as started:
+            self.assertEqual(self.call(commands.resume, ns(run=folder.root.name, foreground=False)), 0)
+        self.assertEqual(started.call_args.args[1], "design")
+        self.assertIn("the design round 2 (process 66)", self.said())
+        done = self.claude_run(status="DONE", claude={"status": "DONE"}, design={"round": 1, "status": "done"})
+        with mock.patch.object(commands, "_claude_wanted", return_value=False), mock.patch.object(commands, "_start_worker") as started:
+            self.call(commands.resume, ns(run=done.root.name, foreground=False))
+        started.assert_not_called()
+
+    def test_a_second_round_is_not_started_while_one_runs(self):
+        folder = self.claude_run()
+        folder.path("design.lock").write_text(str(os.getppid()))  # another live process holds it
+        with mock.patch("reframe.claude.preflight.check") as check, mock.patch.object(commands, "_start_worker") as started:
+            self.assertEqual(self.design(), 0)
+        started.assert_not_called()
+        check.assert_not_called()
+        self.assertIn("already running", self.said())
 
 
 class ReadingCommandsTest(CommandsTest):
@@ -279,6 +338,65 @@ class ReadingCommandsTest(CommandsTest):
         self.aws_run()
         with mock.patch("sys.stdin", new=io.StringIO()):
             self.assertEqual(self.call(commands.teardown, ns(run=None)), REFUSED)
+
+    def consented(self, folder, items):
+        """What reframe.core.teardown.ask records when the person types yes."""
+        from reframe.core import teardown as stage
+
+        def ask(ctx, prompt, say):
+            folder.save("teardown/consents.json", folder.load("teardown/consents.json", []) + [{"resources": items, "sha256": stage.digest(items)}])
+            return items
+        return ask
+
+    def tty(self):
+        return mock.patch("sys.stdin", new=mock.Mock(isatty=lambda: True))
+
+    def test_teardown_asks_in_the_terminal_and_deletes_in_a_background_worker(self):
+        # 29 November 2026, on Bank-of-Z: the deleting kept the terminal for about 35 minutes
+        folder = self.aws_run()
+        items = [{"kind": "Neptune cluster", "from": "Terraform project", "name": "graph"}]
+        with self.tty(), mock.patch("reframe.core.pipeline.Context.load"), mock.patch("reframe.core.teardown.ask", side_effect=self.consented(folder, items)), \
+                mock.patch("reframe.core.teardown.delete") as delete, mock.patch.object(commands, "_start_worker", return_value=91) as started:
+            self.assertEqual(self.call(commands.teardown, ns(run=None)), 0)
+        delete.assert_not_called()
+        self.assertEqual(started.call_args.args[1], "teardown")
+        self.assertEqual(find_run(folder.root.name).state["teardown"]["status"], "requested")
+        self.assertIn("runs in the background (process 91)", self.said())
+
+    def test_the_worker_deletes_what_was_consented_to_once(self):
+        folder = self.aws_run()
+        items = [{"kind": "Neptune cluster", "from": "Terraform project", "name": "graph"}]
+        done = {"steps": [{"step": "job", "outcome": "deleted"}], "leftovers": {"exists": [], "stale_index": [], "unchecked": []}}
+        with self.tty(), mock.patch("reframe.core.pipeline.Context.load"), mock.patch("reframe.core.teardown.ask", side_effect=self.consented(folder, items)), \
+                mock.patch("reframe.core.teardown.delete", return_value=done) as delete:
+            self.assertEqual(self.call(commands.teardown, ns(run=None, foreground=True)), 0)
+            self.assertEqual(delete.call_args.args[1], items)
+            self.assertEqual(find_run(folder.root.name).state["teardown"]["status"], "done")
+            self.assertEqual(self.call(commands.teardown_work, find_run(folder.root.name)), REFUSED)  # the consent is used
+        self.assertEqual(delete.call_count, 1)
+        self.assertIn("Teardown finished.", self.said())
+        self.assertFalse(folder.path("run.lock").exists())
+
+    def test_the_worker_deletes_nothing_without_a_consent_from_the_terminal(self):
+        folder = self.aws_run()
+        with mock.patch("reframe.core.teardown.delete") as delete:
+            self.assertEqual(self.call(commands.teardown_work, folder), REFUSED)
+            folder.update(teardown={"status": "requested", "consent": "an older one"})
+            folder.save("teardown/consents.json", [{"resources": [], "sha256": "the latest"}])
+            self.assertEqual(self.call(commands.teardown_work, find_run(folder.root.name)), REFUSED)
+        delete.assert_not_called()
+
+    def test_a_teardown_stopped_by_the_aws_sign_in_is_shown_by_status(self):
+        folder = self.aws_run()
+        items = [{"kind": "Neptune cluster", "from": "Terraform project", "name": "graph"}]
+        with self.tty(), mock.patch("reframe.core.pipeline.Context.load"), mock.patch("reframe.core.teardown.ask", side_effect=self.consented(folder, items)), \
+                mock.patch("reframe.core.teardown.delete", side_effect=NotSent("the AWS sign-in has expired")):
+            self.assertEqual(self.call(commands.teardown, ns(run=None, foreground=True)), SIGNIN)
+        tear = find_run(folder.root.name).state["teardown"]
+        self.assertEqual((tear["status"], tear["outcome"]), ("stopped", "WAITING_SIGNIN"))
+        self.call(commands.status, ns(run=folder.root.name))
+        self.assertIn("stopped: the AWS sign-in has expired", self.said())
+        self.assertIn("reframe teardown again", self.said())
 
     def reports(self, **k):
         return self.call(commands.reports, ns(**{"profile": "team-dev", "region": "us-east-1", "action": None, "path": None, "to": None, "run": None, **k}))

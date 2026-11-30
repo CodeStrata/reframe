@@ -4,6 +4,8 @@ Everything about running Reframe, step by step. Start with [How to run Reframe](
 
 - [The home screen](#the-home-screen)
 - [Run an assessment: the guided way](#run-an-assessment-the-guided-way)
+- [Bringing source from a mainframe](#bringing-source-from-a-mainframe)
+- [What Reframe reads for each stack](#what-reframe-reads-for-each-stack)
 - [Claude only, with no AWS](#claude-only-with-no-aws)
 - [If a run stops](#if-a-run-stops)
 - [Results](#results)
@@ -141,6 +143,63 @@ The worker sends your answer within a minute. In autonomous mode, a question Ref
 By default each run creates its own Neptune Serverless graph in a private network with no internet access. It bills until you run `reframe teardown`.
 
 To use a Neptune cluster you already have, pass `--graph existing` to choose from a list, or `--graph <cluster name>`. With no `--graph`, interactive mode lists the clusters in the region and asks. Reframe uses an existing cluster as it is and never changes or deletes it. It offers one only if it meets every need: available with an instance, Serverless, engine 1.4.5.1 or later, IAM authentication, encryption, subnets in two availability zones with an S3 gateway endpoint, a security group pair, and a bulk-loader role that can read the run's source bucket. For each cluster it rejects, it says why.
+
+## Bringing source from a mainframe
+
+A Git repository of the application, like CardDemo's, is the easiest source. Code taken from a mainframe usually comes as AWS Transform documents its source package, in [the AWS Transform user guide's page on mainframe source artifacts](https://docs.aws.amazon.com/transform/latest/userguide/transform-app-mainframe-source-artifacts.html). Reframe reads that package as it is: give `--source` the folder or the ZIP file.
+
+**The package.**
+- Put one folder per artifact type, for example `cobol/`, `jcl/`, `copybooks/`, `db2/`, `ims/`, `cics/` and `ca7/`. The names are AWS's examples; Reframe does not need them.
+- Use AWS Transform's extensions, in any case: `.cbl` (or `.cob`, `.cobol`), `.cpy`, `.bms`, `.jcl`, `.prc`, `.pl1`, `.asm`, `.csd`, `.dbd`, `.psb`, `.sql` and the others on AWS's page. A member downloaded with no extension, or as `.txt`, is classed by its content, as AWS Transform classes it.
+- Keep every file in one encoding. Files transferred in text mode arrive in ASCII or UTF-8. AWS Transform asks for one encoding across the files, or its documentation can have empty sections.
+
+**The system extracts** come from the running system, not the source library. AWS's page gives the job for each. Each is optional, and Reframe reports which are there:
+- the catalog listing, from IDCAMS `LISTCAT`;
+- the CICS definitions, from `DFHCSDUP` `EXTRACT`, as a `.csd` file. The design's flow reads its `DEFINE TRANSACTION` statements, and also IBM's CICS resource-builder YAML (`resourceDefinitions`), where a codebase keeps its definitions that way;
+- the IMS definitions, as IMS Stage 1 from `DFSURDD0`, `.ims`;
+- the CA-7 job reports, from `LJOB`, `.ca7`.
+
+**SMF data** goes in its own folder in S3, not with the source. AWS Transform uses it for its activity analysis, which Reframe does not run, so leave it out of what you give `--source`.
+
+**The package check.** After the snapshot, and before anything is uploaded, Reframe writes `package-check.json` in the run folder. It changes nothing in the source. `reframe status` shows it, and the reviews show it at the foot of the overview. It lists:
+- the files whose extension AWS Transform's table does not name, and those among them that look like mainframe source all the same, for example JCL kept as a template;
+- the files whose content is not what their extension says, with what AWS Transform will take them as. IMS DBD and PSB macros kept as `.asm` are taken as Assembler;
+- the files that are not text, and the encodings of the source files;
+- which system extracts are present.
+
+Where the check finds something, fix the package and start a new run, or go ahead knowing what AWS Transform will leave out.
+
+## What Reframe reads for each stack
+
+After the snapshot, Reframe works out what the codebase is, with no model, and records it in `stack-profile.json` in the run folder:
+- its languages, by file and by line;
+- its family: the one that carries more than half the lines;
+- what it has, with the files that show it: screens, routes, jobs and data.
+
+`reframe status` shows it, and so do the reviews. `reframe run --legacy <family>` overrides the family. For a local source, the guided run shows the profile before it starts, and asks only when no family carries most of the code.
+
+### Mainframe
+
+As in the rest of this guide:
+- Both assessments, AWS Transform's and Claude's, reconciled.
+- The exact readers, with no model: BMS maps for the screens, CICS transfers and definitions for the flow (a CSD extract or IBM's resource-builder YAML), and copybooks for the data contracts.
+- The prompts speak of COBOL, PERFORM, CALL and copybooks.
+
+### Java, .NET, web scripts and the rest
+
+AWS Transform writes requirements only for mainframe code. So these runs are Claude only (`reframe run --tools claude`): Reframe refuses `--tools both` or `aws` before it creates anything, and the guided run does not offer AWS Transform.
+
+- **Programs** are source files, named by their path, so two `OrderService.java` files in different folders stay apart.
+- **The reconciliation** speaks of the stack's languages, and of following a call, an include, an import or an inherited method. Every cited line is still checked against the snapshot.
+- **Screens:** the general reader reads the views, pages and forms the profile found. A Claude step lists each screen's fields and actions; Reframe checks every line it cites, asks again once with the reasons, and otherwise keeps the screen with no fields.
+- **Flow:** links are read from patterns with no model: an href, a form's action, a redirect, Spring and JAX-RS route annotations, Stripes' `@UrlBinding`, the ASP.NET MVC conventions, and a script page's own path. A checked Claude step settles the rest; what fails twice stays open, on the flow page.
+- **Data contracts:** `CREATE TABLE` in SQL DDL, read with no model. Entity classes (JPA, Entity Framework) by a checked Claude step.
+- **Runs as:** online when the rules are in code behind a screen; a scheduled job when a job definition (cron, Quartz, Spring Batch, `@Scheduled`, Windows tasks) runs them; a service when only routes reach them; a library otherwise.
+- **Legacy screens** are shown as their fields and actions, citing the view's lines. The old page is not drawn.
+
+### A codebase with no screens
+
+A batch system, a service or a library gets its final specifications, golden datasets, package and backlog. The journeys, modern screens and prototype are left out, and the design page says why.
 
 ## Claude only, with no AWS
 
@@ -423,7 +482,7 @@ This is optional too. It puts the cleaned copy on the repository's `gh-pages` br
 | Folder | What it does |
 |---|---|
 | `src/reframe/core/` | The CLI, the run folder and its change records, preflight, the stage pipeline and teardown |
-| `src/reframe/source/` | Taking the source snapshot and uploading it to S3 |
+| `src/reframe/source/` | Taking the source snapshot, the table of source kinds, the package check, and uploading the snapshot to S3 |
 | `src/reframe/infrastructure/` | The Terraform roots and modules, the Neptune cluster checks and the network clean-up |
 | `src/reframe/transform/` | AWS Transform: the MCP client, the workspace and connector, the job driver, answering questions, retrieval |
 | `src/reframe/claude/` | The Claude assessment: the pinned plugin, running Claude Code headless, the workspace, the plugin's steps, retrieval, the generated requirements and the graph load |

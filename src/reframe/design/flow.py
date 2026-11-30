@@ -2,7 +2,8 @@
 
 Read from the source with no model, each link citing its lines:
 
-- transaction to program, from the CSD (DEFINE TRANSACTION ... PROGRAM);
+- transaction to program, from the CSD (DEFINE TRANSACTION ... PROGRAM, as DFHCSDUP writes it) or from IBM's CICS
+  resource-builder YAML (`resourceDefinitions`, each `transaction` naming its `program`) (MP-02);
 - program to program, from EXEC CICS XCTL and LINK, and RETURN TRANSID to another transaction;
 - a target held in a variable is resolved from the program's MOVEs into it and the VALUE clauses of the program and the
   copybooks it copies; a target taken from a table, such as a menu's option table, is resolved to every program in the
@@ -83,10 +84,10 @@ def data_items(text: str, file: str) -> list[Item]:
         val = value.group(1) if value else None
         if val and val[0] in "'\"":
             val = val[1:-1].replace("''", "'")
-        items.append(Item(int(m.group(1)), (m.group(2) or "FILLER").upper(), (re.search(r"\bPIC(?:TURE)?\s+(?:IS\s+)?(\S+)", rest, re.I) or [None, ""])[1],
-                          val, ((re.search(rf"\bREDEFINES\s+({NAME})", rest, re.I) or [None, ""])[1]).upper(),
-                          int((re.search(r"\bOCCURS\s+(\d+)", rest, re.I) or [None, 0])[1]), line, file,
-                          ((re.search(r"\b(COMP(?:UTATIONAL)?(?:-[1-5])?|BINARY|PACKED-DECIMAL|DISPLAY)\b", rest, re.I) or [None, ""])[1]).upper()))
+        items.append(Item(int(m.group(1)), (m.group(2) or "FILLER").upper(), _first(r"\bPIC(?:TURE)?\s+(?:IS\s+)?(\S+)", rest),
+                          val, _first(rf"\bREDEFINES\s+({NAME})", rest).upper(),
+                          int(_first(r"\bOCCURS\s+(\d+)", rest, "0")), line, file,
+                          _first(r"\b(COMP(?:UTATIONAL)?(?:-[1-5])?|BINARY|PACKED-DECIMAL|DISPLAY)\b", rest).upper()))
     return items
 
 
@@ -129,9 +130,20 @@ class Program:
     paragraphs: dict[str, tuple[int, int]]  # name -> (first line, last line)
 
 
+def _first(pattern: str, text: str, default: str = "") -> str:
+    """Group 1 of the pattern's first match in the text, ignoring case, or the default when it does not match."""
+    m = re.search(pattern, text, re.I)
+    return m.group(1) if m else default
+
+
 def _copybooks(legacy: Path) -> dict[str, Path]:
-    return {p.stem.upper(): p for p in legacy.rglob("*") if p.is_file() and p.suffix.lower() in (".cpy", "")
-            and p.parent.name.lower().startswith("cpy")}
+    """Copybooks by name, from Reframe's table of source kinds (MP-01): wherever they are, by extension or content. Those in
+    a folder whose name starts with `cpy` come first, as before, when two share a name."""
+    from reframe.source import kinds
+    found: dict[str, Path] = {}
+    for p in sorted(kinds.copybooks(legacy), key=lambda p: (not p.parent.name.lower().startswith("cpy"), p.as_posix())):
+        found.setdefault(p.stem.upper(), p)
+    return found
 
 
 def read_program(path: Path, legacy: Path, copybooks: dict[str, Path]) -> Program:
@@ -144,7 +156,8 @@ def read_program(path: Path, legacy: Path, copybooks: dict[str, Path]) -> Progra
             items += data_items(book.read_text(errors="replace"), book.relative_to(legacy).as_posix())
     constants = {x.name: (str(x.value), x.file, x.line) for x in items if x.value is not None and x.name != "FILLER"}
     body = lines_of(text)
-    paragraphs, start, name = {}, None, None
+    paragraphs: dict[str, tuple[int, int]] = {}
+    start, name = 0, None  # start is set with name
     procedure = next((i for i, b in enumerate(body) if re.search(r"\bPROCEDURE\s+DIVISION\b", b, re.I)), len(body))
     for i in range(procedure + 1, len(body)):
         m = re.match(rf"^({NAME})\.\s*$", body[i][:4].strip() and body[i] or "", re.I)  # a paragraph name, starting in area A
@@ -208,9 +221,9 @@ def resolve(program: Program, expr: str, depth: int = 0) -> list[dict[str, Any]]
         return [{"value": value.strip(), "how": "constant", "lines": [f"{file}:{line}"]}] if value.strip() else []
     for source, line in moves_into(program, name):
         values = resolve(program, source, depth + 1)
-        if depth == 0 and REF.match(source) and values and all(v["value"].upper() == program.name for v in values):
+        if depth == 0 and (ref := REF.match(source)) and values and all(v["value"].upper() == program.name for v in values):
             # a variable the program only ever sets to itself, before transferring away: whoever comes next sends it back
-            found.append({"value": program.name, "how": "caller", "lines": [f"{program.file}:{line}"], "via": REF.match(source).group(1).upper()})
+            found.append({"value": program.name, "how": "caller", "lines": [f"{program.file}:{line}"], "via": ref.group(1).upper()})
             continue
         for v in values:
             found.append({**v, "how": v["how"] if v["how"] != "literal" else "moved", "lines": v["lines"] + [f"{program.file}:{line}"]})
@@ -223,15 +236,54 @@ def resolve(program: Program, expr: str, depth: int = 0) -> list[dict[str, Any]]
 
 # ---- the flow ----------------------------------------------------------------------------------------------------------
 
+CICS_NAME = r"([A-Za-z0-9$#@][^\s()]{0,7})"  # a CICS resource name: letters, digits and the national characters $ # @, up to 8
+
+
 def transactions(legacy: Path) -> list[dict[str, Any]]:
+    """Every transaction with its program, each citing the line that defines it: from the CSD's DEFINE statements and from
+    IBM's CICS resource-builder YAML. A transaction defined twice keeps every definition; the flow uses the first."""
+    from reframe.source import kinds
     found = []
-    for path in sorted(p for p in legacy.rglob("*") if p.is_file() and p.suffix.lower() == ".csd"):
+    for path in kinds.files(legacy, "csd"):
         text = path.read_text(errors="replace")
-        for m in re.finditer(r"DEFINE\s+TRANSACTION\((\w+)\)(.*?)(?=\bDEFINE\b|\Z)", text, re.S | re.I):
-            program = re.search(r"\bPROGRAM\((\w+)\)", m.group(2), re.I)
+        for m in re.finditer(r"DEFINE\s+TRANSACTION\(\s*" + CICS_NAME + r"\s*\)(.*?)(?=\bDEFINE\b|\Z)", text, re.S | re.I):
+            program = re.search(r"\bPROGRAM\(\s*" + CICS_NAME + r"\s*\)", m.group(2), re.I)
             if program:
                 found.append({"transaction": m.group(1).upper(), "program": program.group(1).upper(),
                               "lines": [f"{path.relative_to(legacy).as_posix()}:{text[:m.start()].count(chr(10)) + 1}"]})
+    for path in sorted(p for p in legacy.rglob("*") if p.is_file() and p.suffix.lower() in (".yaml", ".yml")):
+        found += resource_builder(path, legacy)
+    return found
+
+
+def resource_builder(path: Path, legacy: Path) -> list[dict[str, Any]]:
+    """The transactions in one file of IBM's CICS resource-builder YAML: a top-level `resourceDefinitions` list whose items
+    are `transaction:` mappings with a `name` and a `program`. Any other YAML gives nothing."""
+    import yaml
+    text = path.read_text(errors="replace")
+    if "resourceDefinitions" not in text:
+        return []
+    try:
+        root = yaml.compose(text, Loader=yaml.SafeLoader)
+    except yaml.YAMLError:
+        return []
+    if not isinstance(root, yaml.MappingNode):
+        return []
+    found = []
+    for key, value in root.value:
+        if key.value != "resourceDefinitions" or not isinstance(value, yaml.SequenceNode):
+            continue
+        for item in value.value:
+            if not isinstance(item, yaml.MappingNode):
+                continue
+            for kind, body in item.value:
+                if kind.value != "transaction" or not isinstance(body, yaml.MappingNode):
+                    continue
+                fields = {k.value: v.value for k, v in body.value if isinstance(v, yaml.ScalarNode)}
+                name, program = str(fields.get("name") or ""), str(fields.get("program") or "")
+                if re.fullmatch(CICS_NAME, name) and re.fullmatch(CICS_NAME, program):
+                    found.append({"transaction": name.upper(), "program": program.upper(),
+                                  "lines": [f"{path.relative_to(legacy).as_posix()}:{kind.start_mark.line + 1}"]})
     return found
 
 
@@ -247,7 +299,7 @@ def _branch(program: Program, line: int) -> tuple[int, int]:
     end, depth, started = line, 0, False
     for i in range(line, min(len(program.lines), line + 80)):
         body = program.lines[i].strip()
-        word = (re.match(r"^([A-Z-]+)", body, re.I) or [None, ""])[1].upper()
+        word = _first(r"^([A-Z-]+)", body).upper()
         if not started and depth == 0 and (word in ("WHEN", "AND", "OR", "") or body.startswith("(")):
             end = i + 1  # more of the condition, or a WHEN stacked on this one: they share the statements that follow
             continue
@@ -266,9 +318,9 @@ def _branch(program: Program, line: int) -> tuple[int, int]:
 
 def flow(legacy: Path, screens: dict[str, Any]) -> dict[str, Any]:
     copybooks = _copybooks(legacy)
-    programs = {p.stem.upper(): read_program(p, legacy, copybooks) for p in sorted(legacy.rglob("*"))
-                if p.is_file() and p.suffix.lower() in (".cbl", ".cob")}
-    by_tran = {}
+    from reframe.source import kinds
+    programs = {p.stem.upper(): read_program(p, legacy, copybooks) for p in kinds.files(legacy, "cobol")}
+    by_tran: dict[str, dict[str, Any]] = {}
     trans = transactions(legacy)
     for t in trans:
         by_tran.setdefault(t["transaction"], t)
@@ -308,9 +360,10 @@ def flow(legacy: Path, screens: dict[str, Any]) -> dict[str, Any]:
     keys = []
     for s in screens.get("screens") or []:
         for k in s["keys"]["handled"]:
-            prog = programs.get(k["program"])
-            if not prog:
+            handler = programs.get(k["program"])
+            if not handler:
                 continue
+            prog = handler
             first, last = _branch(prog, k["line"])
             targets = []
             for var in transfer_vars.get(prog.name, set()):

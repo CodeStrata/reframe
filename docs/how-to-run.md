@@ -7,7 +7,7 @@ One page, start to finish. The detail of each step is in [the guide](guide.md); 
 ## 0. Install, once
 
 ```bash
-uv tool install "git+https://github.com/CodeStrata/reframe@v1.0.0"
+uv tool install "git+https://github.com/CodeStrata/reframe@v1.1.0"
 ```
 
 Then choose what this computer will run:
@@ -113,7 +113,7 @@ reframe design --open
 - a final specification for every capability (final where its function is signed off, draft otherwise);
 - the AI-DLC package.
 
-`--open` opens the design page.
+The round runs in the background, like the assessment and the reconciliation, so the terminal is free. `reframe status` shows its stage (legacy screens and flow, journeys, modern screens, specifications, package), and `reframe events --follow` shows each stage as it starts. `--open` opens the design page when the round is done; `--foreground` runs it in the terminal instead. If a round stops part-way (for example at Claude's usage limit), `reframe resume` (or `reframe design` again) finishes the same round.
 
 To change the design, put more context in `inputs/design/` and run `reframe design` again. That can be personas, decisions, a design system, a style reference, the prototype's review downloads or sign-offs from the reconciliation page. Only the parts it touches are redone, and `design/changes-<round>.md` says what changed and why. Give the target stack when you know it; Reframe never chooses one:
 
@@ -163,7 +163,7 @@ A Pages site is public, so Reframe names the repository and the address first an
 reframe teardown
 ```
 
-This lists everything the run created in AWS and deletes it only after you type `yes`. The reconciliation and the design need no AWS resources, so tear down as soon as both assessments are done. A Claude-only run created nothing in AWS, so it has nothing to remove.
+This lists everything the run created in AWS and deletes it only after you type `yes`. The deleting runs in the background (about 15 minutes with a new Neptune graph, and about 20 more while AWS releases the graph loader's network interfaces), so the terminal is free; `reframe status` shows its last step, and `--foreground` keeps it in the terminal. If it stops (for example when the AWS sign-in expires), `reframe teardown` again lists what is left and asks again. The reconciliation and the design need no AWS resources, so tear down as soon as both assessments are done. A Claude-only run created nothing in AWS, so it has nothing to remove.
 
 ## What it takes
 
@@ -172,4 +172,5 @@ This lists everything the run created in AWS and deletes it only after you type 
 | 2. Assess | about 1 hour (AWS Transform), about 2 (Claude), side by side | the plugin's agents, within your agent limit |
 | 4. Reconcile | 30 to 90 minutes | about $30 to $70 for a full round; a later round only what changed; with Claude only, every rule is checked: estimated $15 to $40 |
 | 5. Design | 30 to 60 minutes | about $35 for a first round; a round that redoes every screen about $60; a later round only what changed |
-| 6, 7, 8 | seconds to minutes | none |
+| 6, 7 | seconds to minutes | none |
+| 8. Remove the AWS resources | about 15 to 35 minutes, in the background | none |

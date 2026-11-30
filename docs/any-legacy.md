@@ -2,7 +2,7 @@
 
 The owner's direction (27 November 2026): Reframe should not be only for mainframes. It should take any legacy codebase that the tools it drives support, and give the same result: reviewed requirements and business rules, checked against the source, and a package to build from.
 
-Status: **draft for the owner's agreement.** When it is agreed, its stories go into [the plan](plan.md) with an issue each, and are built on a phase branch, as [CONTRIBUTING.md](../CONTRIBUTING.md) says. It builds on release 1.0 ([release-1.md](release-1.md)) and changes nothing in it.
+Status: **agreed** (27 November 2026, #464). Its stories are in [the plan](plan.md), with an issue each under epic #472, and are built on a phase branch, as [CONTRIBUTING.md](../CONTRIBUTING.md) says. It builds on release 1.0 ([release-1.md](release-1.md)) and changes nothing in it.
 
 ## 1. Goal
 
@@ -100,6 +100,8 @@ The profile is shown by `reframe status`, carried into the reports' About sectio
 
 **Journeys, modern screens and the prototype** work from the screens and flow the reader gives them, whatever made them. The modern screen mapping maps legacy fields, whether a BMS field or a form input.
 
+**After review (28 November 2026, #478):** an SQL table and an ORM entity are stored records, like a mainframe file record: rendered with their columns in each specification and named by the data task, not listed as working storage.
+
 ### 5.5 What follows the design (L1-08)
 
 - The package, golden datasets, backlog and reports change only their words: "the legacy source", not "the mainframe". START-HERE names the stack.
@@ -126,9 +128,61 @@ The profile is shown by `reframe status`, carried into the reports' About sectio
   - the package's checks pass.
 - **Recorded in this document:** the time, agents and cost of each run, and what was found and fixed.
 
+### Results (L1-09, 28 and 29 November 2026)
+
+Both codebases ran from the CLI on the owner's yes, Claude only, on the subscription, from the workspace's `.reframe/`, with nothing committed. Costs are the list-price equivalents Claude Code reports. eShopModernizing's input was its two legacy applications only (the MVC and Web Forms solutions' `src`, 316 files), not the repository's modernized versions.
+
+| Stage | JPetStore 6 (Java, JSP) | eShopModernizing (.NET Framework MVC and Web Forms) |
+|---|---|---|
+| Profile | `java`: Java 46 files, JSP 20, SQL 3; 20 views, 6 route files, 14 data files | `dotnet`: C# and Razor; 307 vendored script files left out |
+| `reframe run --tools claude` | 40 minutes, $22.08: 13 shards (estimate 15 to 40 agents, "tiny estate"); 11 functions, 29 rules, 112 requirements | about 50 minutes of work, $21.62, with a stop at the usage limit during extract-rules and `reframe resume` after the reset; 12 shards (estimate 120 to 180 agents); 23 functions, 46 rules, 198 requirements |
+| Agents | the logs show 3 subagents in assess and 40 in map | the same: 3 and 40 |
+| `reframe reconcile` | 4 minutes, $6.29: 29 rules decided against the code; 72 recommended rules, all cited by 78 requirements; 21 possible defects; 7 SME questions from 9 | 5 minutes, $9.04: 46 rules decided; 79 recommended rules, all cited by 117 requirements; 14 possible defects; 16 SME questions from 20 |
+| Screens and flow | 20 views; 86 links by pattern, 2 by model, none unresolved | 15 views in round 1; 13 screens in round 2, with 6 parts folded or left out (two layouts, two master pages, a partial, a user control); 48 links by pattern, none by model, 1 unresolved (a link built at run time, `<%: SwitchUrl %>`) |
+| Data contracts | 8 tables from the SQL DDL, with their keys; the inventory table, read only in a mapper, was missing until the fix below | 6, from the entity classes of both applications, by a checked step |
+| `reframe design` | 14 minutes, $10.72: 13 journeys, 15 modern screens, 24 capabilities (all draft), 123 golden cases | two rounds, 23 minutes, $15.94: 7 journeys, 8 modern screens, 37 capabilities (all draft) |
+| `--package` and `--check` | 64 files in the Claude Code form; ready once the engineer's placeholders are filled | 86 files; ready once filled |
+| `reframe export` | Jira and Azure DevOps: 10 epics, 24 stories, 78 requirements, 87 acceptance criteria | Jira and Azure DevOps: 19 epics, 37 stories, 117 requirements, 126 acceptance criteria |
+
+No stage stopped for a fault in the code.
+
+**Built in another language from the package alone.** To test the package as a build would use it, Claude Code (headless, on the subscription) built each application in a new language from the Claude Code form alone, with no access to the legacy source. The engineer's placeholders were filled for a local test build, and the owner confirmed the draft capabilities for this test only.
+
+| | JPetStore 6 → React with TypeScript, NestJS, PostgreSQL | eShopModernizing → React with TypeScript, Python 3.12 with FastAPI, PostgreSQL |
+|---|---|---|
+| The proof slice | 4 capabilities, 22 minutes, $7.32: 11 of 11 criteria pass; 37 package gaps recorded | 4 capabilities, 15 of 15 criteria, before the rest |
+| The whole build | 24 capabilities; the rest in 58 minutes, $27.58; 87 of 87 criteria pass; 117 back-end and 111 front-end tests | 37 capabilities in one run of 72 minutes, $19.49; 125 of 126 criteria pass; 241 back-end tests against PostgreSQL and 41 screen tests |
+| End to end | a script through browse, search, cart, sign on, checkout and orders: 17 of 17 steps | a script through browse, view, add, edit and delete: 21 of 21 steps |
+| Golden datasets | 123 cases: 45 match, 4 formatting, 2 business (both from the datasets: a template literal and a title the case says must not appear), 72 for the tests to assert | 105 cases: 21 match, none differ, 84 for the tests to assert |
+| Package gaps | 37 | 23 |
+| For the owner | the reconciled rules let a crafted request change any account, password included, as the legacy does; a repeated confirmation places a second order; three rules contradict their screen's text | the one criterion not met asks for the legacy binary brand file, which its own design note says not to copy; a brand "delete" that deletes nothing and an unprinted correlation ID are carried as historical artifacts; anyone can change the catalog, as in the legacy |
+
+**Found and fixed in Reframe:**
+- *A web application profiled by its vendored scripts.* eShopModernizing's unminified jQuery, Bootstrap and ASP.NET scripts outweighed its C#: library files and folders are now left out, and build wrappers (`mvnw.cmd`, `build.cmd`) are no longer jobs.
+- *Links the patterns missed.* A view returned through a constant from a long method (JPetStore), the Web Forms route table and routes by name, `~` as the application root, and Razor's `Url.Action` in any case (eShopModernizing).
+- *Included parts read as screens.* JPetStore's `IncludeTop.jsp` started 7 of its 13 journeys and became part of a modern screen. Includes, Razor partials and layouts, `_ViewStart`, master pages, user controls and PHP includes are now folded into the pages that include them, and a layout, partial, master page or control is never a screen, even when nothing names it.
+- *The proof slice.* It was always titled "Sign in", and on eShopModernizing it listed no capability, because the controller reaches its service through an interface. It is now named by the journey that starts it, and falls back to that journey's capabilities.
+- *What the build found missing in the package:*
+  - the Claude Code form had no role files, though every task names a role;
+  - a table read only in a MyBatis mapper was missing from the contracts (files that hold SQL, and the files a rule cites, now count);
+  - the contracts showed no keys and used mainframe words (`PIC`, "working storage of") for tables and entities;
+  - an SQL `INT` was typed as a `BIGINT`;
+  - a leading space in an example's value was lost;
+  - a quoted message with a value in it (`'<quantity> in stock.'`) could never match;
+  - the golden README said `python`.
+- *What the Python build found missing in the entity contracts:* eShopModernizing's entities were read from its Entity Framework context, which configures only some properties, so the stock fields and the description were missing; the classes a context names in `DbSet<...>` are now read too. A C# `decimal` with no declared precision was given 18 digits and no decimals, which would have dropped the cents; it now says its precision is not declared, for the team to decide.
+- *The prototype's review marks* were kept under one fixed key in the browser, so two prototypes opened from files could mix them. They are now kept per project, run and source, as the review pages keep theirs.
+- *The start message* gave CardDemo's two hours for every codebase.
+
+**Seen, not a fault in Reframe:**
+- On eShopModernizing, Claude's plugin names its functions after the code's layers (`bootstrap`, `mvc-host`, `wf-host`), not business functions.
+- Two pairs of capabilities on JPetStore restate the same rule (search, and placing an order); the build implemented each once with both IDs.
+- The MVC and Web Forms applications share route paths (`/Catalog/Create`), and in one codebase the first one found wins.
+- Rule programs are kept in upper case, as the reconciliation matches them, so a web file's path shows in capitals in `traceability.md`.
+
 ## 8. Not in 1.1
 
-- **AWS Transform for other stacks.** It transforms code rather than documenting it, so there is nothing to reconcile yet. Revisit if AWS adds requirements for them.
+- **AWS Transform for other stacks.** It transforms code rather than documenting it, so there is nothing to reconcile yet. Revisit if AWS adds requirements for them. Whether its code analyses could give a second opinion on debt and security is looked at in [aws-transform-other-stacks.md](aws-transform-other-stacks.md).
 - **Exact readers beyond the mainframe** (ASP.NET, JSP and Struts, Spring MVC). The general reader comes first; an exact one is added where the live runs show it pays.
 - **PL/I exact readers and the DSF codebase** ([SC-01](spikes/sc-01-larger-codebase.md)): a story of their own. PL/I is a mainframe language, so it already gets the profile and the general readers.
 - **Proving the `4gl` family.** It runs on the general readers, unproven, until a codebase with a licence that allows testing is found.
