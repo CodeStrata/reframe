@@ -102,6 +102,7 @@ def quoted(text: str) -> list[str]:
 def build(screens: dict[str, Any], modern: dict[str, Any], journeys: dict[str, Any], rules: list[dict[str, Any]], project: str) -> dict[str, Any]:
     """The prototype's data: screens with components and sample values, the shell, routes, journeys and legacy copies."""
     from reframe.design.legacy import grid
+    from reframe.design.screens import kind_of, plain
     examples = {r["key"]: r.get("examples") or [] for r in rules}
     legacy = {s["map"]: s for s in screens["screens"]}
     all_screens = modern["screens"]
@@ -112,6 +113,9 @@ def build(screens: dict[str, Any], modern: dict[str, Any], journeys: dict[str, A
     home = max(outgoing, key=lambda k: (outgoing[k], k)) if outgoing else (rendered[0]["id"] if rendered else "")
     entry_map = next((r["screen"] for r in (screens.get("reach") or [])), None)
     start = next((s["id"] for s in rendered if any("SGN" in m or "SIGN" in m for m in s["replaces"])), None) or home
+    signed_in = next((c["goes_to"] for s in rendered if s["id"] == start and start != home for c in s.get("components") or []
+                      if kind_of(c) == "button" and c.get("goes_to") in ids and c["goes_to"] != start), None)
+    home = signed_in or home  # where signing in leads, when the application has a sign-in
 
     def route(target: str) -> str:
         return target if target in ids else home if target else ""
@@ -136,9 +140,9 @@ def build(screens: dict[str, Any], modern: dict[str, Any], journeys: dict[str, A
     for s in rendered:
         comps = []
         for c in s.get("components") or []:
-            kind = str(c.get("type", "")).lower()
+            kind = kind_of(c)
             item = {k: c.get(k, "") for k in ("id", "label", "section", "shows", "validation", "keyboard")}
-            item.update({"type": kind, "goes_to": route(c.get("goes_to", "")), "rules": len(c.get("rules") or []),
+            item.update({"type": kind, "component": plain(str(c.get("type", ""))) or kind, "goes_to": route(c.get("goes_to", "")), "rules": len(c.get("rules") or []),
                          "messages": quoted(c.get("validation", "")) + (quoted(c.get("shows", "")) if kind == "message" else [])})
             if kind == "display":
                 item["value"] = value_for(s["id"], c)
@@ -153,7 +157,7 @@ def build(screens: dict[str, Any], modern: dict[str, Any], journeys: dict[str, A
             comps.append(item)
         success = ""
         for c in s.get("components") or []:
-            if str(c.get("type", "")).lower() != "message":
+            if kind_of(c) != "message":
                 continue
             m = re.search(r"success\w*\W[^']*'([^']+)'", c.get("shows", ""), re.I)
             if m:
@@ -171,10 +175,10 @@ def build(screens: dict[str, Any], modern: dict[str, Any], journeys: dict[str, A
     for sh in shells:
         for c in sh.get("components") or []:
             target = c.get("goes_to")
-            if c.get("type") == "link" and target in ids and target not in seen:
+            if kind_of(c) == "link" and target in ids and target not in seen:
                 seen.add(target)
                 nav.append({"label": c.get("label", target), "to": target, "group": c.get("section", "")})
-    app = next((c.get("label") for sh in shells for c in sh.get("components") or [] if c.get("type") == "header" and c.get("label")), project)
+    app = next((c.get("label") for sh in shells for c in sh.get("components") or [] if kind_of(c) == "header" and c.get("label")), project)
     by_legacy = defaultdict(list)
     for s in rendered:
         for m in s["replaces"]:

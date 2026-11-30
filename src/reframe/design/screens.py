@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import threading
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -50,13 +51,45 @@ COMPONENTS = {
     "nav": "the application's navigation", "header": "the application's header",
 }
 
+# A house design system's component names, by the words in them, as Reframe's own: for a design made before the
+# modern-screens step recorded each component's kind (P4-14). The first word found wins, so "menu button" is a button.
+GUESS = (("password", "password"), ("search", "search"), ("table", "table"), ("grid", "table"), ("date", "date"),
+         ("calendar", "date"), ("dropdown", "select"), ("select", "select"), ("picker", "select"), ("combo", "select"),
+         ("checkbox", "checkbox"), ("toggle", "checkbox"), ("switch", "checkbox"), ("radio", "radio"), ("money", "money"),
+         ("amount", "money"), ("currency", "money"), ("number", "number"), ("numeric", "number"), ("button", "button"),
+         ("link", "link"), ("dialog", "dialog"), ("modal", "dialog"), ("message", "message"), ("alert", "message"),
+         ("banner", "message"), ("toast", "message"), ("tabs", "tabs"), ("header", "header"), ("nav", "nav"), ("menu", "nav"),
+         ("list", "list"), ("field", "text"), ("input", "text"), ("text", "text"), ("card", "display"), ("badge", "display"),
+         ("display", "display"), ("value", "display"), ("label", "display"), ("section", "section"), ("form", "form"),
+         ("page", "page"))
+
+
+def plain(name: str) -> str:
+    """A component name as written in components.md, without Markdown's emphasis or code marks."""
+    return re.sub(r"[*_`]+", " ", name).strip().lower()
+
+
+def kind_of(c: dict[str, Any]) -> str:
+    """Which of Reframe's own components a component is, to draw it: the kind the step recorded, its type when that is
+    Reframe's own, else the type's words; a component none of them settles is a button when it opens a screen, else a
+    read-only value."""
+    for value in (c.get("kind"), c.get("type")):
+        name = plain(str(value or ""))
+        if name in COMPONENTS:
+            return name
+    words = re.findall(r"[a-z]+", plain(str(c.get("type") or "")))
+    for word, kind in GUESS:
+        if word in words:
+            return kind
+    return "button" if c.get("goes_to") else "display"
+
 SCHEMA = {"type": "object", "required": ["screens", "mapping"], "properties": {
     "screens": {"type": "array", "items": {"type": "object", "required": ["id", "title", "purpose", "journeys", "replaces", "components"], "properties": {
         "id": {"type": "string"}, "title": {"type": "string"}, "purpose": {"type": "string"},
         "journeys": {"type": "array", "items": {"type": "string"}}, "replaces": {"type": "array", "items": {"type": "string"}},
         "components": {"type": "array", "items": {"type": "object", "required": ["id", "type", "label"], "properties": {
             "id": {"type": "string"}, "type": {"type": "string"}, "label": {"type": "string"}, "section": {"type": "string"},
-            "shows": {"type": "string"}, "validation": {"type": "string"}, "goes_to": {"type": "string"}, "keyboard": {"type": "string"},
+            "shows": {"type": "string"}, "validation": {"type": "string"}, "goes_to": {"type": "string"}, "keyboard": {"type": "string"}, "kind": {"type": "string"},
             "rules": {"type": "array", "items": {"type": "string"}}, "requirements": {"type": "array", "items": {"type": "string"}}}}}}}},
     "mapping": {"type": "array", "items": {"type": "object", "required": ["legacy_screen", "legacy", "kind", "how", "becomes", "why"], "properties": {
         "legacy_screen": {"type": "string"}, "legacy": {"type": "string"}, "kind": {"type": "string", "enum": ["screen", "field", "key"]},
@@ -66,7 +99,7 @@ PROMPT = """Read {input}. It holds one business domain of a legacy mainframe app
 
 Design the modern screens for this domain's journeys, and map the legacy screens to them.
 
-Screens ("screens"): each with an "id" (S- and a few words, such as S-ACCOUNT-VIEW), "title", "purpose", the "journeys" it serves (their ids), the legacy screens it "replaces" (map names), and its "components". Each component has an "id" unique in the screen, a "type" from "components" exactly, a "label", and as needed: "section" (the group it is in), "shows" (the data it shows or takes), "validation" (what is checked and the message, in the rule's words), "goes_to" (for a button or link: the id of the screen it opens), "keyboard" (a shortcut), "rules" (the keys of the rules it applies or shows) and "requirements" (the keys of the requirements it serves).
+Screens ("screens"): each with an "id" (S- and a few words, such as S-ACCOUNT-VIEW), "title", "purpose", the "journeys" it serves (their ids), the legacy screens it "replaces" (map names), and its "components". Each component has an "id" unique in the screen, a "type" from "components" exactly, a "label", and as needed: "section" (the group it is in), "shows" (the data it shows or takes), "validation" (what is checked and the message, in the rule's words), "goes_to" (for a button or link: the id of the screen it opens), "keyboard" (a shortcut), "rules" (the keys of the rules it applies or shows) and "requirements" (the keys of the requirements it serves). If the file lists "kinds", the design system is the house's own: give each component also a "kind", which of the "kinds" it is (a primary button is a "button", a data grid a "table"), so the prototype can draw it.
 - Do not recreate poor 3270 usability: no typed option codes or selection letters where a link, button or row action will do; no paging keys where a table pages; show related things together.
 - Never hide a validation in the screen only: every validation rule of a legacy screen's program must be cited by a component of a modern screen that replaces it.
 - Keep keyboard-heavy work fast: give shortcuts where people repeat a task, and keep a logical tab order.
@@ -100,8 +133,9 @@ def components(context: Path | None) -> dict[str, str]:
         found = {}
         for line in path.read_text().splitlines():
             if line.strip().startswith("-") and ":" in line:
-                name, _, what = line.strip("- ").partition(":")
-                found[name.strip().lower()] = what.strip()
+                name, _, what = line.strip().lstrip("-").strip().partition(":")
+                if plain(name):
+                    found[plain(name)] = re.sub(r"^[*_`]+\s*", "", what).strip()
         if found:
             return found
     return dict(COMPONENTS)
@@ -153,7 +187,7 @@ def domain_input(key: str, name: str, mine: list[str], screens: dict[str, Any], 
             "journeys": [{"id": j["id"], "name": j["name"], "role": j["role"], "goal": j["goal"],
                           "steps": [{"screen": s["screen"], "action": s["action"]} for s in j["steps"]]} for j in here],
             "requirements": [{"key": k, "text": texts.get(k, "")} for k in wanted],
-            "components": parts}
+            "components": parts, **({"kinds": COMPONENTS} if parts != COMPONENTS else {})}
 
 
 # ---- checks ------------------------------------------------------------------------------------------------------------
@@ -187,8 +221,10 @@ def problems(answer: dict[str, Any] | None, data: dict[str, Any]) -> list[str]:
                 found.append(f'{sid}: component id "{cid}" is empty or used twice')
             seen.add(cid)
             component_ids.add(f"{sid}/{cid}")
-            if str(c.get("type", "")).lower() not in parts:
+            if plain(str(c.get("type", ""))) not in parts:
                 found.append(f'{sid}/{cid}: type "{c.get("type")}" is not a component of the design system')
+            if data.get("kinds") and plain(str(c.get("kind", ""))) not in data["kinds"]:
+                found.append(f'{sid}/{cid}: kind "{c.get("kind", "")}" is not one of the "kinds"')
             for k in c.get("rules") or []:
                 if k not in rules:
                     found.append(f'{sid}/{cid}: rule "{k}" is not listed')
