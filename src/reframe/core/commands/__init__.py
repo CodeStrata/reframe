@@ -57,9 +57,9 @@ from reframe.core.commands.reading import (  # noqa: E402
     CLAUDE_NEXT, NEXT, STATUS_STYLE, STEP_STYLE, _claude_status as _claude_status, _reconcile_status as _reconcile_status,
     claude_next, compare, events, report, status)
 from reframe.core.commands.answering import answer  # noqa: E402
-from reframe.core.commands.tearing_down import teardown  # noqa: E402
+from reframe.core.commands.tearing_down import teardown, teardown_work  # noqa: E402
 
 __all__ = ["say", "find_run",
            "run", "start", "start_claude_only", "start_claude_if_ready", "resume", "worker", "claude",
            "status", "events", "report", "compare", "claude_next", "NEXT", "STATUS_STYLE", "STEP_STYLE", "CLAUDE_NEXT",
-           "answer", "reconcile", "review", "design", "design_work", "export", "publish", "reports", "teardown"]
+           "answer", "reconcile", "review", "design", "design_work", "export", "publish", "reports", "teardown", "teardown_work"]

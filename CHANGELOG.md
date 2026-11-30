@@ -41,6 +41,9 @@ Any legacy codebase Claude's code-modernization plugin reads, not only mainframe
 **The design in the background (MP-07)**
 - `reframe design` runs its round in a background worker, as pipeline 4's specification says and as the assessment and the reconciliation do; `--foreground` keeps it in the terminal. `reframe status` shows the round's stage, and a round that stops part-way is finished by `reframe resume` or the next `reframe design`.
 
+**Teardown in the background (MP-08)**
+- `reframe teardown` asks for consent in the terminal, then deletes in a background worker; `--foreground` keeps it in the terminal. The worker acts only on a consent the terminal recorded for it and has not used, and the resources must still be exactly the ones consented to. `reframe status` shows the last step, or why it stopped.
+
 **Code quality**
 - `reframe.core.commands` is one module per command group, and every module is type-checked.
 

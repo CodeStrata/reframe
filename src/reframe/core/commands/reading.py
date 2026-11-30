@@ -72,6 +72,7 @@ def status(args) -> int:
     _claude_status(folder, state)
     _reconcile_status(folder, state)
     _design_status(folder, state)
+    _teardown_status(folder, state)
     if state.get("torn_down"):
         ui.ok(f"Torn down at {state['torn_down']}.")
     return 0
@@ -144,6 +145,23 @@ def _design_status(folder: RunFolder, state: dict[str, Any]) -> None:
                          "out; reframe export --to jira or azure-devops writes the backlog", "bright_cyan")
     elif not pid and status in ("failed", "stopped"):
         ui.state("Next", "fix what the message says, then reframe resume (or reframe design): it finishes this round", "bright_cyan")
+
+
+def _teardown_status(folder: RunFolder, state: dict[str, Any]) -> None:
+    from reframe.core import ui
+    tear = state.get("teardown") or {}
+    status = tear.get("status")
+    if not status or status == "done":
+        return
+    pid = folder.worker_pid("run")
+    if status in ("requested", "running") and pid:
+        steps = (folder.load("teardown/result.json") or {}).get("steps") or []
+        ui.state("Teardown", f"deleting (process {pid})" + (f"; last: {steps[-1]['step']}, {steps[-1]['outcome']}" if steps else ""), "bold yellow")
+    elif status == "incomplete":
+        ui.state("Teardown", f"finished with {tear.get('left')} resources still in AWS; run reframe teardown again", "bold red")
+    elif status in ("stopped", "running"):
+        ui.state("Teardown", f"stopped: {tear.get('message') or 'its worker is gone'}", "bold red")
+        ui.state("Next", "fix what the message says, then reframe teardown again: it lists what is left and asks for consent", "bright_cyan")
 
 
 def claude_next(state: dict[str, Any]) -> str:

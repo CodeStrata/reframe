@@ -339,6 +339,65 @@ class ReadingCommandsTest(CommandsTest):
         with mock.patch("sys.stdin", new=io.StringIO()):
             self.assertEqual(self.call(commands.teardown, ns(run=None)), REFUSED)
 
+    def consented(self, folder, items):
+        """What reframe.core.teardown.ask records when the person types yes."""
+        from reframe.core import teardown as stage
+
+        def ask(ctx, prompt, say):
+            folder.save("teardown/consents.json", folder.load("teardown/consents.json", []) + [{"resources": items, "sha256": stage.digest(items)}])
+            return items
+        return ask
+
+    def tty(self):
+        return mock.patch("sys.stdin", new=mock.Mock(isatty=lambda: True))
+
+    def test_teardown_asks_in_the_terminal_and_deletes_in_a_background_worker(self):
+        # 29 November 2026, on Bank-of-Z: the deleting kept the terminal for about 35 minutes
+        folder = self.aws_run()
+        items = [{"kind": "Neptune cluster", "from": "Terraform project", "name": "graph"}]
+        with self.tty(), mock.patch("reframe.core.pipeline.Context.load"), mock.patch("reframe.core.teardown.ask", side_effect=self.consented(folder, items)), \
+                mock.patch("reframe.core.teardown.delete") as delete, mock.patch.object(commands, "_start_worker", return_value=91) as started:
+            self.assertEqual(self.call(commands.teardown, ns(run=None)), 0)
+        delete.assert_not_called()
+        self.assertEqual(started.call_args.args[1], "teardown")
+        self.assertEqual(find_run(folder.root.name).state["teardown"]["status"], "requested")
+        self.assertIn("runs in the background (process 91)", self.said())
+
+    def test_the_worker_deletes_what_was_consented_to_once(self):
+        folder = self.aws_run()
+        items = [{"kind": "Neptune cluster", "from": "Terraform project", "name": "graph"}]
+        done = {"steps": [{"step": "job", "outcome": "deleted"}], "leftovers": {"exists": [], "stale_index": [], "unchecked": []}}
+        with self.tty(), mock.patch("reframe.core.pipeline.Context.load"), mock.patch("reframe.core.teardown.ask", side_effect=self.consented(folder, items)), \
+                mock.patch("reframe.core.teardown.delete", return_value=done) as delete:
+            self.assertEqual(self.call(commands.teardown, ns(run=None, foreground=True)), 0)
+            self.assertEqual(delete.call_args.args[1], items)
+            self.assertEqual(find_run(folder.root.name).state["teardown"]["status"], "done")
+            self.assertEqual(self.call(commands.teardown_work, find_run(folder.root.name)), REFUSED)  # the consent is used
+        self.assertEqual(delete.call_count, 1)
+        self.assertIn("Teardown finished.", self.said())
+        self.assertFalse(folder.path("run.lock").exists())
+
+    def test_the_worker_deletes_nothing_without_a_consent_from_the_terminal(self):
+        folder = self.aws_run()
+        with mock.patch("reframe.core.teardown.delete") as delete:
+            self.assertEqual(self.call(commands.teardown_work, folder), REFUSED)
+            folder.update(teardown={"status": "requested", "consent": "an older one"})
+            folder.save("teardown/consents.json", [{"resources": [], "sha256": "the latest"}])
+            self.assertEqual(self.call(commands.teardown_work, find_run(folder.root.name)), REFUSED)
+        delete.assert_not_called()
+
+    def test_a_teardown_stopped_by_the_aws_sign_in_is_shown_by_status(self):
+        folder = self.aws_run()
+        items = [{"kind": "Neptune cluster", "from": "Terraform project", "name": "graph"}]
+        with self.tty(), mock.patch("reframe.core.pipeline.Context.load"), mock.patch("reframe.core.teardown.ask", side_effect=self.consented(folder, items)), \
+                mock.patch("reframe.core.teardown.delete", side_effect=NotSent("the AWS sign-in has expired")):
+            self.assertEqual(self.call(commands.teardown, ns(run=None, foreground=True)), SIGNIN)
+        tear = find_run(folder.root.name).state["teardown"]
+        self.assertEqual((tear["status"], tear["outcome"]), ("stopped", "WAITING_SIGNIN"))
+        self.call(commands.status, ns(run=folder.root.name))
+        self.assertIn("stopped: the AWS sign-in has expired", self.said())
+        self.assertIn("reframe teardown again", self.said())
+
     def reports(self, **k):
         return self.call(commands.reports, ns(**{"profile": "team-dev", "region": "us-east-1", "action": None, "path": None, "to": None, "run": None, **k}))
 
