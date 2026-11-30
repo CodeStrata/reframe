@@ -25,7 +25,8 @@ class ExpertTest(AuditTest):
         verdicts = {"o": Judge(self.root), "s": Judge(self.root, verdict=lambda i: "minor" if i["rule"].endswith(("merged1", "merged2")) else "correct")}
         audit.run(self.folder, judges={"opus": "o", "sonnet": "s"}, say=lambda *_: None, make_claude=lambda model: verdicts[model])
         settle = self.folder.path(f"{audit.FOLDER}/settle.csv")
-        rows = list(csv.DictReader(settle.open()))
+        with settle.open() as f:
+            rows = list(csv.DictReader(f))
         for row in rows:
             row["owner_verdict"] = "correct"
         with settle.open("w", newline="") as f:
@@ -36,7 +37,8 @@ class ExpertTest(AuditTest):
         return audit.sample(self.folder)
 
     def fill(self, verdicts):
-        rows = list(csv.DictReader((self.out / "verdicts.csv").open()))
+        with (self.out / "verdicts.csv").open() as f:
+            rows = list(csv.DictReader(f))
         for row in rows:
             row.update(verdicts.get(row["id"], {}))
         sheet = self.out / "filled.csv"
@@ -59,7 +61,8 @@ class ExpertTest(AuditTest):
         self.assertIn("<span class='hit'><b>    1</b> line 1</span>", page)  # the cited lines, marked
         self.assertIn("<span class='ctx'><b>    3</b> line 3</span>", page)  # and their context
         self.assertEqual(page.count("Possible defect:"), 1)  # a unit's note, once
-        sheet = list(csv.DictReader((self.out / "verdicts.csv").open()))
+        with (self.out / "verdicts.csv").open() as f:
+            sheet = list(csv.DictReader(f))
         self.assertEqual([r["id"] for r in sheet], [i["id"] for i in items])
         self.assertTrue(all(r["verdict"] == "" for r in sheet))
         self.assertEqual(json.loads((self.out / "pack.json").read_text())["items"], [i["id"] for i in items])

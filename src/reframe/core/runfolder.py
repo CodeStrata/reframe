@@ -220,10 +220,14 @@ class RunFolder:
             path.unlink()
 
     def worker_pid(self, name: str = "run") -> int | None:
+        """The live process holding the lock, or None. A process this user may not signal (PermissionError) is alive,
+        as lock() takes it."""
         path = self.path(f"{name}.lock")
         try:
             pid = int(path.read_text().strip())
             os.kill(pid, 0)
+            return pid
+        except PermissionError:
             return pid
         except (OSError, ValueError):
             return None
