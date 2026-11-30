@@ -1,8 +1,10 @@
 """`reframe publish`: a cleaned copy of a run's reports, for people who don't run Reframe (docs/sharing.md, S-01).
 
-The copy holds AWS Transform's review (aws/), Claude's review (claude/), the comparison (comparison/), the plugin's own
-report and map (claude/plugin/) and an index page. The three Reframe pages are rendered again from their data with
-links that work inside the copy. Every file is then cleaned of the run's identifiers, and the whole copy is checked
+The copy holds AWS Transform's review (aws/) and its own catalog and coverage report (aws/transform/), Claude's review
+(claude/) and the plugin's own report and map (claude/plugin/), the comparison (comparison/), the reconciled review
+(reconciled/), the design and the prototype (design/), and an index page. The Reframe pages are rendered again from
+their data with links that work inside the copy, and every page gets a bar that says where it is and links to the
+other parts. Every file is then cleaned of the run's identifiers, and the whole copy is checked
 for each kind; if any is left, nothing is written and the file is named.
 """
 
@@ -186,6 +188,71 @@ def _design_pages(folder: RunFolder) -> dict[str, str]:
     return found
 
 
+# AWS Transform's own pages, as it wrote them, and where they go in the copy: its business-function catalog (an app whose
+# data is in script files, so it opens from any folder) and its specifications with the coverage report
+AWS_OWN = (("catalog", "aws/transform/catalog"), ("requirements/spec", "aws/transform/spec"))
+AWS_TEXT = (".html", ".css", ".js", ".json", ".md", ".csv", ".yaml", ".yml", ".txt")
+AWS_LINKS = {"coverage": "transform/spec/coverage-summary/coverage-report.html", "catalog": "transform/catalog/index.html"}
+
+
+def _aws_pages(folder: RunFolder) -> dict[str, str]:
+    """AWS Transform's own pages, under aws/transform/ (its local server script is left out: the copy needs none)."""
+    found = {}
+    for source, to in AWS_OWN:
+        base = folder.root / "outputs" / source
+        if base.is_dir():
+            for p in sorted(base.rglob("*")):
+                if p.is_file() and p.suffix.lower() in AWS_TEXT:
+                    found[f"{to}/{p.relative_to(base).as_posix()}"] = p.read_text(errors="replace")
+    return found
+
+
+# The copy's parts, in reading order: (page, title, in the bar). A part is in a page's breadcrumb when the page is in its
+# folder; parts not in the bar are levels of the breadcrumb only.
+PARTS = (("index.html", "Overview", True), ("aws/index.html", "AWS Transform's review", True),
+         ("aws/transform/catalog/index.html", "AWS Transform's catalog", True),
+         ("aws/transform/spec/coverage-summary/coverage-report.html", "AWS Transform's coverage report", True),
+         ("claude/index.html", "Claude's review", True), ("claude/plugin/REPORT.html", "The plugin's report", True),
+         ("claude/plugin/TOPOLOGY.html", "The plugin's map", False), ("comparison/index.html", "Compared", True),
+         ("reconciled/index.html", "Reconciled review", True), ("design/index.html", "The design", True),
+         ("design/legacy/index.html", "Legacy screens", False), ("design/prototype/index.html", "Prototype", True))
+BAR = ('<nav class="rf-crumbs" aria-label="Where you are" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;'
+       "font:13px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;padding:7px 16px;border-bottom:1px solid rgba(128,128,128,.35)\">"
+       '<span>{trail}</span><span>{links}</span></nav>')
+
+
+def breadcrumb(name: str, text: str, names: Iterable[str]) -> str:
+    """A page of the copy with a bar at its top: where it is (Overview › part › page) and a link to every other part,
+    so a reader can go back and forth between the reviews, AWS's and the plugin's own pages, the design and the
+    prototype. `names` are the copy's pages, which say which parts it has. The package is left as it is: it is handed
+    to the team that builds from it. A page published again gets its bar replaced, not a second one."""
+    if not name.endswith(".html") or name.startswith("design/package/"):
+        return text
+    have = set(names)
+    parts = [(href, title, bar) for href, title, bar in PARTS if href in have]
+    up = "../" * name.count("/")
+    e = html.escape
+
+    def folder_of(href: str) -> str:
+        return href.rsplit("/", 1)[0] + "/" if "/" in href else ""
+
+    here, own = folder_of(name), name in {href for href, _, _ in parts}
+    # a part is a level when it is this page, sits in a folder above it, or heads the folder this page is one of many in
+    levels = [(href, title) for href, title, _ in parts
+              if href == name or (here.startswith(folder_of(href)) and (folder_of(href) != here or not own))]
+    if not levels or levels[-1][0] != name:
+        found = re.search(r"<title>(.*?)</title>", text, re.S)
+        page = html.unescape(re.sub(r"\s+", " ", found.group(1))).strip() if found else name.rsplit("/", 1)[-1]
+        levels.append((name, page[:70] + ("…" if len(page) > 70 else "")))
+    trail = " › ".join(f'<b aria-current="page">{e(title)}</b>' if href == name else f'<a href="{up}{href}">{e(title)}</a>'
+                       for href, title in levels)
+    current = {href for href, _ in levels}
+    links = " · ".join(f'<b>{e(title)}</b>' if href in current else f'<a href="{up}{href}">{e(title)}</a>' for href, title, bar in parts
+                       if bar and href != "index.html")
+    text = re.sub(r'<nav class="rf-crumbs".*?</nav>', "", text, count=1, flags=re.S)
+    return re.sub(r"<body[^>]*>", lambda m: m.group(0) + BAR.format(trail=trail, links=links), text, count=1)
+
+
 def publish(folder: RunFolder, target: Path) -> dict[str, Any]:
     from reframe.claude.workspace import paths
     from reframe.report import build, compare
@@ -205,7 +272,9 @@ def publish(folder: RunFolder, target: Path) -> dict[str, Any]:
     if not alone:
         aws = build.collect(folder)
         aws["nav"] = ([["Claude's review", "../claude/index.html"], ["AWS Transform and Claude compared", "../comparison/index.html"]] if both else []) + to_reconciled
-        aws["links"] = {}  # AWS's own pages are not part of the copy
+        own = _aws_pages(folder)
+        pages.update(own)
+        aws["links"] = {key: href for key, href in AWS_LINKS.items() if f"aws/{href}" in own}  # AWS's own pages, in the copy
         pages["aws/index.html"] = _render(build.TEMPLATE, aws, f"Business review: {aws['project']}")
     if claude:
         data = build.collect_claude(folder)
@@ -230,6 +299,10 @@ def publish(folder: RunFolder, target: Path) -> dict[str, Any]:
     snapshot = folder.load("snapshot.json") or {}
     plugin = (state.get("claude") or {}).get("plugin") or {}
     cards = [] if alone else [("aws/index.html", "AWS Transform's business review", "Business domains, functions, capabilities, requirements and business rules, from overview down to each requirement.")]
+    if f"aws/{AWS_LINKS['catalog']}" in pages:
+        cards.append((f"aws/{AWS_LINKS['catalog']}", "AWS Transform's own catalog", "The business-function catalog as AWS Transform wrote it."))
+    if f"aws/{AWS_LINKS['coverage']}" in pages:
+        cards.append((f"aws/{AWS_LINKS['coverage']}", "AWS Transform's own coverage report", "AWS Transform's specifications and how much of the code they cover, as it wrote them."))
     if claude:
         cards.append(("claude/index.html", "Claude's business review", "The code-modernization plugin's rule cards, with requirements generated by Reframe from them, in the same layout."))
     if both:
@@ -252,6 +325,7 @@ def publish(folder: RunFolder, target: Path) -> dict[str, Any]:
         rows="".join(f"<tr><td>{html.escape(k)}</td><td>{html.escape(str(v))}</td></tr>" for k, v in rows), published=iso()[:10],
         footer="The assessment is model output: two runs can differ." if alone else "Both assessments are model output: two runs of either tool can differ.",
         removed="; local paths are removed" if alone else "; identifiers of the AWS account that ran it are removed")
+    pages = {name: breadcrumb(name, text, pages) for name, text in pages.items()}
     cleaned = {name: cleaner.clean(text) for name, text in pages.items()}
     problems = [f"{name}: {', '.join(found)}" for name, text in cleaned.items() if (found := cleaner.left(text))]
     if problems:
