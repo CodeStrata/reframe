@@ -2,7 +2,7 @@
 
 What changed in each release. Releases are tagged on `main`; the stories behind each are in [docs/plan.md](docs/plan.md).
 
-## 1.1.0 (unreleased)
+## 1.1.0 (29 November 2026)
 
 Any legacy codebase Claude's code-modernization plugin reads, not only mainframes: Java, .NET and PHP join mainframe COBOL, CICS and JCL. Outside the mainframe a run is Claude only, since AWS Transform writes requirements and business rules only for mainframe code.
 
@@ -49,6 +49,7 @@ Any legacy codebase Claude's code-modernization plugin reads, not only mainframe
 
 **Proven on**
 - Live, Claude only: JPetStore 6 (Java) and eShopModernizing (.NET Framework), from `reframe run` to `reframe export`, run locally; nothing from them is committed. Results in [docs/any-legacy.md](docs/any-legacy.md), section 7.
+- Live, with both tools: IBM's Bank-of-Z (mainframe), from `reframe run` through the reconciliation, teardown and a first design round, run locally; nothing from it is committed. What happened at each step is in [docs/how-it-works.md](docs/how-it-works.md).
 
 ## 1.0.0 (27 November 2026)
 
