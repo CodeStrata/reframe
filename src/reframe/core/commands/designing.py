@@ -8,10 +8,12 @@ from pathlib import Path
 
 from reframe.core import commands
 from reframe.core.errors import Outcome, Stop
+from reframe.core.runfolder import iso
 
 
 def design(args) -> int:
-    """`reframe design` (docs/pipeline-4.md): a design round, its plan, the package copied out, or a copy's readiness."""
+    """`reframe design` (docs/pipeline-4.md): a design round in a background worker (or this terminal with --foreground),
+    its plan, the package copied out, or a copy's readiness."""
     from reframe.core import ui
     from reframe.design import handover, package, pipeline
     if args.check:
@@ -31,39 +33,87 @@ def design(args) -> int:
             ui.ok(f"Package v{done['version']} copied to {done['path']}: {done['written']} files. Open START-HERE.md there.")
             return 0
         context = Path(args.context).expanduser().resolve() if args.context else None
-        claude = None
-        if not args.plan:
-            from reframe.claude import preflight
-            from reframe.reconcile.pipeline import claude_code
-            report = preflight.check(args.auth, aws_identity=preflight.run_identity(folder) if args.auth == "bedrock" else None)
-            if not report.ok:
-                raise Stop(Outcome.REFUSED, report.problems())
-            claude = claude_code(folder, args.auth)
         if args.plan:
-            value = pipeline.run(folder, claude, context, args.stack, args.plan)
-        else:
-            folder.lock("design")  # one round at a time: two at once write the same parts and pay Claude twice (26 November 2026)
-            try:
-                value = pipeline.run(folder, claude, context, args.stack, args.plan)
-            finally:
-                folder.unlock("design")
+            value = pipeline.run(folder, None, context, args.stack, True)
+            _summary(folder, value, plan=True)
+            return 0
+        if context and not context.is_dir():
+            raise Stop(Outcome.REFUSED, f"the context folder {args.context} does not exist")
+        pid = folder.worker_pid("design")
+        if pid:
+            ui.ok(f"Run {folder.root.name}: a design round is already running (process {pid}). Follow it: reframe status")
+            return 0
+        from reframe.claude import preflight
+        report = preflight.check(args.auth, aws_identity=preflight.run_identity(folder) if args.auth == "bedrock" else None)
+        if not report.ok:
+            raise Stop(Outcome.REFUSED, report.problems())
+        request = {"auth": args.auth, "context": str(context) if context else None, "stack": args.stack, "open": bool(args.open), "at": iso()}
+        folder.update(design={**(folder.state.get("design") or {}), "request": request})
     except (Stop, ValueError) as stop:
         return commands._fail(stop if isinstance(stop, Stop) else Stop(Outcome.REFUSED, str(stop)))
-    ui.section(f"Run {folder.root.name} · the design" + (" · plan" if args.plan else f" · round {value['round']}"))
+    if getattr(args, "foreground", False):
+        return design_work(folder)
+    pid = commands._start_worker(folder, "design")
+    ui.panel(f"The design runs in the background (process {pid}). It needs no AWS resources.\n"
+             "Follow it:  reframe status   ·   reframe events --follow" + ("\nThe design page opens when it is done." if args.open else ""),
+             "Started", "green")
+    return 0
+
+
+def design_work(folder) -> int:
+    """The design round a request recorded, in a background worker or with --foreground; one at a time (design.lock)."""
+    import os
+    from reframe.design import pipeline
+    from reframe.reconcile.pipeline import claude_code
+    request = (folder.state.get("design") or {}).get("request") or {}
+    try:
+        folder.lock("design")  # one round at a time: two at once write the same parts and pay Claude twice (26 November 2026)
+    except Stop as stop:
+        return commands._fail(stop)
+    try:
+        folder.event("worker_started", pid=os.getpid(), task="design")
+        claude = claude_code(folder, request.get("auth") or "subscription")
+        value = pipeline.run(folder, claude, Path(request["context"]) if request.get("context") else None, request.get("stack"))
+        folder.event("design_done", round=value["round"], version=value["package"]["version"], problems=len(value.get("problems") or []))
+        _summary(folder, value, open_page=bool(request.get("open")))
+        return 0
+    except (Stop, ValueError) as error:
+        stopped = error if isinstance(error, Stop) else Stop(Outcome.REFUSED, str(error))
+        _failed(folder, stopped)
+        return commands._fail(stopped)
+    except Exception as error:  # noqa: BLE001 - recorded so status can show it; the traceback is in worker.log
+        failure = Stop(Outcome.FAILED, f"{type(error).__name__}: {str(error)[:400]}")
+        _failed(folder, failure)
+        import traceback
+        traceback.print_exc()
+        return commands._fail(failure)
+    finally:
+        folder.unlock("design")
+
+
+def _failed(folder, stop: Stop) -> None:
+    state = folder.state.get("design") or {}
+    folder.update(design={**state, "status": "failed" if state.get("status") == "running" else state.get("status"),
+                          "outcome": stop.outcome.value, "message": stop.message, "stopped_at": iso()})
+    folder.event("design_stopped", outcome=stop.outcome.value)
+
+
+def _summary(folder, value, plan: bool = False, open_page: bool = False) -> None:
+    from reframe.core import ui
+    ui.section(f"Run {folder.root.name} · the design" + (" · plan" if plan else f" · round {value['round']}"))
     ui.table(["Stage", "Redone", "Kept"], [[k, ", ".join(x["name"] or "No domain" for x in v["redone"]) or "–", str(len(v["kept"]))]
                                             for k, v in value["stages"].items()])
-    if args.plan:
+    if plan:
         ui.hint(value["note"])
-        return 0
+        return
     ui.ok(f"What changed: {value['changes']}")
     ui.ok(f"Package v{value['package']['version']}" + (" (new)" if value["package"]["new"] else " (unchanged)") + f": {value['package']['path']}")
     page = folder.path("outputs/design/index.html")
     ui.ok(f"The design page: {page}")
     if value.get("problems"):
         ui.hint(f"{len(value['problems'])} problems the checks still found; they are on the design page")
-    if args.open:
+    if open_page:
         subprocess.run(["open" if sys.platform == "darwin" else "xdg-open", str(page)], check=False)
-    return 0
 
 
 def export(args) -> int:

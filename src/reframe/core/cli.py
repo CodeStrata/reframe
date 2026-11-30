@@ -146,6 +146,7 @@ def parser() -> argparse.ArgumentParser:
     design.add_argument("--form", choices=("kiro", "claude-code", "spec-kit", "all"), default="all", help="with --package: which form (default: all)")
     design.add_argument("--check", metavar="COPY", help="list the placeholders left in a copy of the package; runs nothing")
     design.add_argument("--open", action="store_true", help="open the design page when done")
+    design.add_argument("--foreground", action="store_true", help="run in this terminal instead of a background worker")
     design.add_argument("--auth", choices=AUTHS, default="subscription",
                         help="how Claude signs in: subscription (default), api-key (ANTHROPIC_API_KEY) or bedrock")
 
@@ -178,7 +179,7 @@ def parser() -> argparse.ArgumentParser:
 
     worker = commands.add_parser("worker")  # internal: the background worker started by run, resume and teardown
     worker.add_argument("folder")
-    worker.add_argument("--task", choices=("run", "teardown", "claude", "reconcile"), default="run")
+    worker.add_argument("--task", choices=("run", "teardown", "claude", "reconcile", "design"), default="run")
     return top
 
 

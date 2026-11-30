@@ -32,6 +32,7 @@ Model steps write structured results that cite requirements, rules, screens and 
 |---|---|
 | `reframe design` | Guided: checks the reconciliation is done, asks for the target stack if the run has none, shows the estimate, and runs in the background. Stops above the batch limit |
 | `reframe design --stack "<front end>; <back end>; <data>"` | Gives the target stack without asking, for example `"React with TypeScript; Java 21 with Spring Boot; PostgreSQL"` |
+| `reframe design --foreground` | Runs the round in this terminal instead of a background worker |
 | `reframe design --context <folder>` | Adds design context (section 5). The folder is remembered for later rounds |
 | `reframe design --max-batches <n>` | Goes ahead with a larger estimate |
 | `reframe design --open` | Opens the design page, with the prototype |

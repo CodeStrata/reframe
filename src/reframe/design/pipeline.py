@@ -258,6 +258,12 @@ def without_screens(stack: dict[str, Any], found: dict[str, Any]) -> str:
             "backlog are written as for any codebase.")
 
 
+def stage(folder, name: str) -> None:
+    """The round's stage, for reframe status and reframe events while the design runs in the background."""
+    folder.update(design={**(folder.state.get("design") or {}), "stage": name})
+    folder.event("design_stage", stage=name)
+
+
 def run(folder, claude, context: Path | None = None, stack: str | None = None, plan_only: bool = False) -> dict[str, Any]:
     from reframe.claude.workspace import paths
     from reframe.design import designpage, flow, flowpage, inventory, journeypage, journeys, legacy, modernpage, package, prototype, screens, specs
@@ -266,7 +272,8 @@ def run(folder, claude, context: Path | None = None, stack: str | None = None, p
     context = context or (Path(state["context"]) if state.get("context") else None) or default_context(folder, "design")
     if context and not context.is_dir():
         raise ValueError(f"the context folder {context} does not exist")
-    number = state.get("round", 0) if state.get("status") == "running" else state.get("round", 0) + 1
+    # a round that stopped part-way (still "running", or "failed" in a background worker) is finished, not counted again
+    number = state.get("round", 0) if state.get("status") in ("running", "failed") else state.get("round", 0) + 1
     got = gather(folder, context)
     routed: set[str] = set()
     for_journeys, for_screens, for_specs = routers(folder, got, routed)
@@ -287,6 +294,7 @@ def run(folder, claude, context: Path | None = None, stack: str | None = None, p
         report["note"] = "Screens and specifications whose journeys or screens a redone part changes are redone too; this plan cannot see those yet."
         return report
     folder.update(design={**state, "round": number, "status": "running", "context": str(context) if context else "", "started_at": iso()})
+    stage(folder, "legacy screens and flow")
     legacy_folder = paths(folder)["legacy"]
     stack_profile = profile.of_run(folder)
     if stack_profile.get("family", "mainframe") == "mainframe":  # the exact readers: BMS maps and CICS, with no model
@@ -313,10 +321,12 @@ def run(folder, claude, context: Path | None = None, stack: str | None = None, p
         folder.save("design/modern.json", {"screens": [], "domains": {}, "counts": {}, "left_out": left_out})
         report["stages"]["journeys"] = report["stages"]["screens"] = {"redone": [], "kept": [], "left_out": left_out}
     else:
+        stage(folder, "journeys")
         value = journeys.run(folder, claude, context, for_journeys)
         journeypage.draw(folder, value)
         report["stages"]["journeys"] = value["round"]
         for_journeys, for_screens, for_specs = routers(folder, got, routed)
+        stage(folder, "modern screens")
         value = screens.run(folder, claude, context, for_screens)
         modernpage.draw(folder, value)
         report["stages"]["screens"] = value["round"]
@@ -324,16 +334,19 @@ def run(folder, claude, context: Path | None = None, stack: str | None = None, p
                                (folder.load("outputs/reconcile/rules.json") or {}).get("rules") or [], folder.state.get("project") or "")
         prototype.draw(folder, data, got["tokens"])
     for_journeys, for_screens, for_specs = routers(folder, got, routed)
+    stage(folder, "specifications")
     value = specs.run(folder, claude, stack, for_specs, signoffs=got["signoffs"], screenless=bool(left_out))
     designpage.draw(folder, value)
     report["stages"]["specs"] = value["round"]
     report["problems"] = value["problems"]
     report["unrouted"] = [d["title"] for d in got["decisions"] if d["title"] not in routed]
     notes = changes_md(number, report).split("\n", 2)[2]
+    stage(folder, "package")
     report["package"] = package.run(folder, context, notes)
     text = changes_md(number, report)
     folder.path(f"design/changes-{number}.md").write_text(text)
-    folder.update(design={**(folder.state.get("design") or {}), "round": number, "status": "done", "finished_at": iso(), "context_files": got["files"],
+    done = {k: v for k, v in (folder.state.get("design") or {}).items() if k not in ("stage", "outcome", "message")}
+    folder.update(design={**done, "round": number, "status": "done", "finished_at": iso(), "context_files": got["files"],
                           "last": {k: {"redone": len(v["redone"]), "kept": len(v["kept"])} for k, v in report["stages"].items()}})
     report["round"] = number
     report["changes"] = str(folder.path(f"design/changes-{number}.md"))

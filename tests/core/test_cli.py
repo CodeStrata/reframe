@@ -63,10 +63,13 @@ class CliTest(unittest.TestCase):
                                          stack=None, open=False, form="all")
             with mock.patch("reframe.claude.preflight.check", return_value=mock.Mock(ok=True)), \
                     mock.patch("reframe.reconcile.pipeline.claude_code"), mock.patch("reframe.design.pipeline.run") as run, \
-                    contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
-                self.assertNotEqual(commands.design(args), 0)
+                    mock.patch.object(commands, "_start_worker") as started, \
+                    contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()) as out:
+                commands.design(args)
+                self.assertNotEqual(commands.design_work(folder), 0)  # a worker started anyway is refused by the lock
             run.assert_not_called()
-            self.assertIn("is running this run", err.getvalue())
+            started.assert_not_called()
+            self.assertIn("already running", out.getvalue())
 
     def test_no_command_without_a_terminal_prints_help(self):
         from unittest import mock

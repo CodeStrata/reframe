@@ -28,6 +28,18 @@ class RoundsTest(SpecsTest):
         self.context = Path(tempfile.mkdtemp())
         self.addCleanup(lambda: __import__("shutil").rmtree(self.context, ignore_errors=True))
 
+    def test_a_round_stopped_in_a_worker_is_finished_not_counted_again(self):
+        pipeline.run(self.folder, self.claude)
+        self.folder.update(design={**self.folder.state["design"], "round": 2, "status": "failed", "stage": "journeys",
+                                   "outcome": "WAITING_HUMAN", "message": "Claude's usage limit was reached"})
+        again = pipeline.run(self.folder, self.claude)
+        self.assertEqual(again["round"], 2)
+        design = self.folder.state["design"]
+        self.assertEqual(design["status"], "done")
+        self.assertFalse({"stage", "outcome", "message"} & set(design))
+        stages = [json.loads(line)["stage"] for line in self.folder.path("events.jsonl").read_text().splitlines() if '"design_stage"' in line]
+        self.assertEqual(stages[-5:], ["legacy screens and flow", "journeys", "modern screens", "specifications", "package"])
+
     def test_the_round_notes_never_hold_a_local_path(self):
         inside = self.folder.root / "inputs" / "design"
         inside.mkdir(parents=True, exist_ok=True)
