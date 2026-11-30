@@ -198,6 +198,8 @@ def worker(args) -> int:
     folder = RunFolder(Path(args.folder))
     ctx = pipeline.Context.load(folder)
     task = getattr(args, "task", "run")
+    if task == "teardown":  # deletes what the terminal's consent lists; it takes the run's lock itself
+        return commands.teardown_work(folder)
     if task == "reconcile":  # needs no AWS: the run's profile is not loaded
         return _reconcile_work(folder)
     if task == "design":  # needs no AWS either
