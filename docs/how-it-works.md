@@ -81,7 +81,7 @@ Then a background worker takes over:
 
 **When Claude's usage limit is reached** (a subscription allows so much use in five hours), the step stops cleanly and the run says so. When the limit resets, `reframe resume` carries on: finished steps are skipped, and the step that stopped picks up its own session, so nothing is done twice.
 
-**In the Bank-of-Z run:** preflight took 3 minutes, assess 15 and map 15. Rule extraction was sized at 51 shards, 510 to 765 agents. It ran for 63 minutes, until Claude's five-hour usage limit stopped it. After the reset, `reframe resume` finished it in under a minute, since almost every shard was already done. Then requirements took 14 minutes and the graph 21. Claude found 299 rules in 9 domains, and 20 screens, 54 entry points, 9 batch jobs and 24 data stores. Claude's map also read the web front end and its API pages, not only the mainframe code.
+**In the Bank-of-Z run:** preflight took 3 minutes, assess 15 and map 15. Rule extraction was sized at 51 shards, 510 to 765 agents. It ran for 63 minutes, until Claude's five-hour usage limit stopped it. After the reset, `reframe resume` took it up again. Every shard was done, but 79 of the plugin's 529 agents had been refused at the limit, so 37 of the highest-priority rules missed the plugin's two-judge check, and its data-object catalog was empty. The Reframe that ran accepted that; it now finishes both before it goes on (MP-06). Then requirements took 14 minutes and the graph 21. Claude found 299 rules in 9 domains, and 20 screens, 54 entry points, 9 batch jobs and 24 data stores. Claude's map also read the web front end and its API pages, not only the mainframe code.
 
 ### 4. The comparison
 
@@ -153,7 +153,7 @@ Then a background worker takes over:
 - 1,110 acceptance criteria, 28 data contracts, 83 decision tables with 77 gaps, and about 1,200 golden cases;
 - an order of replacement in 3 waves.
 
-The design reads the mainframe's BMS screens. Bank-of-Z's web front end and API pages are not yet read by the design, although Claude's assessment read them in step 3.
+The design reads the mainframe's BMS screens. Bank-of-Z's web front end and API pages are not yet read by the design, although Claude's assessment read them in step 3. Every failure in the run, and what was fixed, is in [bank-of-z.md](bank-of-z.md).
 
 ### 9. Hand over and share
 
