@@ -2,6 +2,10 @@
 
 What changed in each release. Releases are tagged on `main`; the stories behind each are in [docs/plan.md](docs/plan.md).
 
+## Unreleased
+
+- A worker whose process the user may not signal (another user's, or one outside a sandbox) is seen as running, so `reframe status` and the one-round-at-a-time checks no longer miss it (#516).
+
 ## 1.1.0 (29 November 2026)
 
 Any legacy codebase Claude's code-modernization plugin reads, not only mainframes: Java, .NET and PHP join mainframe COBOL, CICS and JCL. Outside the mainframe a run is Claude only, since AWS Transform writes requirements and business rules only for mainframe code.

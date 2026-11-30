@@ -85,6 +85,18 @@ class RunFolderTest(unittest.TestCase):
         with self.assertRaises(Stop):
             self.folder.lock()
 
+    def test_a_process_we_may_not_signal_holds_the_lock(self):
+        from unittest import mock
+        self.folder.path("design.lock").write_text("4242")
+        with mock.patch("os.kill", side_effect=PermissionError):
+            self.assertEqual(self.folder.worker_pid("design"), 4242)  # alive, as lock() takes it
+            with self.assertRaises(Stop):
+                self.folder.lock("design")
+        with mock.patch("os.kill", side_effect=ProcessLookupError):
+            self.assertIsNone(self.folder.worker_pid("design"))  # gone
+        self.folder.path("design.lock").write_text("not a pid")
+        self.assertIsNone(self.folder.worker_pid("design"))
+
     def test_project_name(self):
         self.assertEqual(project_name("https://github.com/aws-samples/aws-mainframe-modernization-carddemo.git"),
                          "aws-mainframe-modernization")
