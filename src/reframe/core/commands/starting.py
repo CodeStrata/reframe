@@ -177,6 +177,15 @@ def resume(args) -> int:
             return commands.worker(type("Args", (), {"folder": str(folder.root), "task": "reconcile"})())
         else:
             started.append(f"the reconciliation (process {commands._start_worker(folder, 'reconcile')})")
+    designing = state.get("design") or {}
+    if designing.get("status") in ("running", "failed"):  # a design round that stopped part-way; the round finishes it
+        pid = folder.worker_pid("design")
+        if pid:
+            commands.say(f"Run {folder.root.name}: the design round is already running (process {pid}).\n")
+        elif args.foreground:
+            return commands.design_work(folder)
+        else:
+            started.append(f"the design round {designing.get('round', '')} (process {commands._start_worker(folder, 'design')})")
     if started:
         commands.say(f"Run {folder.root.name} resumed in the background: {' and '.join(started)}. Follow it with reframe status.\n")
     elif (state.get("status") == Outcome.DONE.value or claude_only(state)) and not commands._claude_wanted(folder):

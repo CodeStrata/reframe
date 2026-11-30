@@ -143,7 +143,7 @@ def _design_status(folder: RunFolder, state: dict[str, Any]) -> None:
         ui.state("Next", f"the design page: {folder.path('outputs/design/index.html')}; reframe design --package <folder> copies the package "
                          "out; reframe export --to jira or azure-devops writes the backlog", "bright_cyan")
     elif not pid and status in ("failed", "stopped"):
-        ui.state("Next", "fix what the message says, then reframe design again: it finishes this round", "bright_cyan")
+        ui.state("Next", "fix what the message says, then reframe resume (or reframe design): it finishes this round", "bright_cyan")
 
 
 def claude_next(state: dict[str, Any]) -> str:

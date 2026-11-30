@@ -279,7 +279,20 @@ class ReconcileAndDesignTest(CommandsTest):
         self.call(commands.status, ns(run=folder.root.name))
         self.assertIn("failed", self.said())
         self.assertIn("usage limit was reached", self.said())
-        self.assertIn("reframe design again", self.said())
+        self.assertIn("reframe resume", self.said())
+
+    def test_resume_finishes_a_design_round_that_stopped(self):
+        folder = self.claude_run(status="DONE", claude={"status": "DONE"}, reconcile={"status": "DONE"},
+                                 design={"round": 2, "status": "failed", "request": {"auth": "subscription"}})
+        with mock.patch.object(commands, "_claude_wanted", return_value=False), \
+                mock.patch.object(commands, "_start_worker", return_value=66) as started:
+            self.assertEqual(self.call(commands.resume, ns(run=folder.root.name, foreground=False)), 0)
+        self.assertEqual(started.call_args.args[1], "design")
+        self.assertIn("the design round 2 (process 66)", self.said())
+        done = self.claude_run(status="DONE", claude={"status": "DONE"}, design={"round": 1, "status": "done"})
+        with mock.patch.object(commands, "_claude_wanted", return_value=False), mock.patch.object(commands, "_start_worker") as started:
+            self.call(commands.resume, ns(run=done.root.name, foreground=False))
+        started.assert_not_called()
 
     def test_a_second_round_is_not_started_while_one_runs(self):
         folder = self.claude_run()

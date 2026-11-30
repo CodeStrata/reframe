@@ -39,7 +39,7 @@ Any legacy codebase Claude's code-modernization plugin reads, not only mainframe
 - A step stopped by the limit shows the tokens it used, not zero: tokens come from the whole session, agents included.
 
 **The design in the background (MP-07)**
-- `reframe design` runs its round in a background worker, as pipeline 4's specification says and as the assessment and the reconciliation do; `--foreground` keeps it in the terminal. `reframe status` shows the round's stage, and a round that stops part-way is finished by the next `reframe design`.
+- `reframe design` runs its round in a background worker, as pipeline 4's specification says and as the assessment and the reconciliation do; `--foreground` keeps it in the terminal. `reframe status` shows the round's stage, and a round that stops part-way is finished by `reframe resume` or the next `reframe design`.
 
 **Code quality**
 - `reframe.core.commands` is one module per command group, and every module is type-checked.
