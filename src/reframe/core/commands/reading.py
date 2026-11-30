@@ -71,6 +71,7 @@ def status(args) -> int:
                          "remove the AWS resources with reframe teardown", "bright_cyan")
     _claude_status(folder, state)
     _reconcile_status(folder, state)
+    _design_status(folder, state)
     if state.get("torn_down"):
         ui.ok(f"Torn down at {state['torn_down']}.")
     return 0
@@ -120,6 +121,29 @@ def _reconcile_status(folder: RunFolder, state: dict[str, Any]) -> None:
                          "SME list (reconcile/questions.csv) and run reframe reconcile --context <folder> again; reframe publish includes it", "bright_cyan")
     if status not in ("DONE", "RUNNING", "REQUESTED") and not pid:
         ui.state("Next", "fix what the message says, then reframe resume (or reframe reconcile with what it asks for)", "bright_cyan")
+
+
+def _design_status(folder: RunFolder, state: dict[str, Any]) -> None:
+    from reframe.core import ui
+    design = state.get("design") or {}
+    if not design:
+        return
+    ui.section("Design")
+    pid = folder.worker_pid("design")
+    status = str(design.get("status") or ("requested" if design.get("request") else "not started"))
+    if status == "running" and not pid:
+        status = "stopped"  # a round whose worker is gone; reframe design finishes it
+    ui.state("Status", f"{status}" + (f" · stage {design['stage']}" if design.get("stage") and status == "running" else "")
+             + f" · round {design.get('round', 0)}", {"done": "bold green", "running": "bold yellow"}.get(status, "bold red"))
+    ui.hint((f"started {str(design.get('started_at'))[:16].replace('T', ' ')} UTC" if design.get("started_at") else "not started")
+            + (f" · context {design['context']}" if design.get("context") else "") + (f" · worker running (process {pid})" if pid else ""))
+    if design.get("message") and status != "done":
+        ui.say(design["message"])
+    if status == "done":
+        ui.state("Next", f"the design page: {folder.path('outputs/design/index.html')}; reframe design --package <folder> copies the package "
+                         "out; reframe export --to jira or azure-devops writes the backlog", "bright_cyan")
+    elif not pid and status in ("failed", "stopped"):
+        ui.state("Next", "fix what the message says, then reframe design again: it finishes this round", "bright_cyan")
 
 
 def claude_next(state: dict[str, Any]) -> str:

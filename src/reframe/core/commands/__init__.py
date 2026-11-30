@@ -51,7 +51,7 @@ def _start_worker(folder: RunFolder, task: str = "run") -> int:
 from reframe.core.commands.starting import (  # noqa: E402
     _claude_wanted as _claude_wanted, claude, resume, run, start, start_claude_if_ready, start_claude_only, worker)
 from reframe.core.commands.reconciling import reconcile, review  # noqa: E402
-from reframe.core.commands.designing import design, export  # noqa: E402
+from reframe.core.commands.designing import design, design_work, export  # noqa: E402
 from reframe.core.commands.sharing import publish, reports  # noqa: E402
 from reframe.core.commands.reading import (  # noqa: E402
     CLAUDE_NEXT, NEXT, STATUS_STYLE, STEP_STYLE, _claude_status as _claude_status, _reconcile_status as _reconcile_status,
@@ -62,4 +62,4 @@ from reframe.core.commands.tearing_down import teardown  # noqa: E402
 __all__ = ["say", "find_run",
            "run", "start", "start_claude_only", "start_claude_if_ready", "resume", "worker", "claude",
            "status", "events", "report", "compare", "claude_next", "NEXT", "STATUS_STYLE", "STEP_STYLE", "CLAUDE_NEXT",
-           "answer", "reconcile", "review", "design", "export", "publish", "reports", "teardown"]
+           "answer", "reconcile", "review", "design", "design_work", "export", "publish", "reports", "teardown"]

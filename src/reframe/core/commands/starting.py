@@ -191,6 +191,8 @@ def worker(args) -> int:
     task = getattr(args, "task", "run")
     if task == "reconcile":  # needs no AWS: the run's profile is not loaded
         return _reconcile_work(folder)
+    if task == "design":  # needs no AWS either
+        return commands.design_work(folder)
     lock = "claude" if task == "claude" else "run"
     try:
         folder.lock(lock)

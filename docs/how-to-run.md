@@ -113,7 +113,7 @@ reframe design --open
 - a final specification for every capability (final where its function is signed off, draft otherwise);
 - the AI-DLC package.
 
-`--open` opens the design page.
+The round runs in the background, like the assessment and the reconciliation, so the terminal is free. `reframe status` shows its stage (legacy screens and flow, journeys, modern screens, specifications, package), and `reframe events --follow` shows each stage as it starts. `--open` opens the design page when the round is done; `--foreground` runs it in the terminal instead. If a round stops part-way (for example at Claude's usage limit), `reframe design` again finishes the same round.
 
 To change the design, put more context in `inputs/design/` and run `reframe design` again. That can be personas, decisions, a design system, a style reference, the prototype's review downloads or sign-offs from the reconciliation page. Only the parts it touches are redone, and `design/changes-<round>.md` says what changed and why. Give the target stack when you know it; Reframe never chooses one:
 

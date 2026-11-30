@@ -215,7 +215,7 @@ class ReconcileAndDesignTest(CommandsTest):
 
     def design(self, **k):
         return self.call(commands.design, ns(**{"run": None, "check": None, "package": None, "form": "all", "context": None, "auth": "subscription",
-                                                "stack": None, "plan": False, "open": False, **k}))
+                                                "stack": None, "plan": False, "open": False, "foreground": False, **k}))
 
     def test_a_package_copy_with_placeholders_left_is_not_ready(self):
         found = {"files": {"START-HERE.md": ["[FILL IN: stack]"]}, "drafts": [], "ready": False, "placeholders": 1}
@@ -243,6 +243,52 @@ class ReconcileAndDesignTest(CommandsTest):
         self.claude_run()
         with mock.patch("reframe.design.package.copy_out", return_value={"left": ["the target folder is not empty"]}):
             self.assertEqual(self.design(package=str(Path(self.tmp.name) / "out")), REFUSED)
+
+
+    def test_a_round_is_requested_and_runs_in_a_background_worker(self):
+        # 29 November 2026, on Bank-of-Z: the round kept the terminal for its whole length, unlike the other pipelines
+        folder = self.claude_run()
+        with mock.patch("reframe.claude.preflight.check", return_value=mock.Mock(ok=True)), mock.patch("reframe.design.pipeline.run") as run, \
+                mock.patch.object(commands, "_start_worker", return_value=55) as started:
+            self.assertEqual(self.design(stack="React; FastAPI; PostgreSQL", open=True), 0)
+        run.assert_not_called()
+        self.assertEqual(started.call_args.args[1], "design")
+        request = find_run(folder.root.name).state["design"]["request"]
+        self.assertEqual((request["auth"], request["stack"], request["open"], request["context"]), ("subscription", "React; FastAPI; PostgreSQL", True, None))
+        self.assertIn("runs in the background (process 55)", self.said())
+
+    def test_the_worker_runs_the_requested_round(self):
+        folder = self.claude_run()
+        value = {"round": 1, "stages": {"specs": {"redone": [], "kept": []}}, "changes": "c.md", "package": {"version": 1, "new": True, "path": "p"}}
+        with mock.patch("reframe.claude.preflight.check", return_value=mock.Mock(ok=True)), \
+                mock.patch("reframe.reconcile.pipeline.claude_code", return_value="claude") as made, \
+                mock.patch("reframe.design.pipeline.run", return_value=value) as run:
+            self.assertEqual(self.design(stack="React; NestJS; PostgreSQL", foreground=True), 0)
+        self.assertEqual(run.call_args.args[1:], ("claude", None, "React; NestJS; PostgreSQL"))
+        self.assertEqual(made.call_args.args[1], "subscription")
+        self.assertIn("Package v1 (new)", self.said())
+        self.assertFalse(folder.path("design.lock").exists())
+
+    def test_a_round_that_stops_in_the_worker_is_recorded_for_status(self):
+        folder = self.claude_run(design={"round": 2, "status": "running", "stage": "journeys", "request": {"auth": "subscription"}})
+        with mock.patch("reframe.reconcile.pipeline.claude_code"), \
+                mock.patch("reframe.design.pipeline.run", side_effect=Stop(Outcome.WAITING_HUMAN, "Claude's usage limit was reached")):
+            self.assertNotEqual(self.call(commands.design_work, folder), 0)
+        design = find_run(folder.root.name).state["design"]
+        self.assertEqual((design["status"], design["outcome"], design["round"]), ("failed", "WAITING_HUMAN", 2))
+        self.call(commands.status, ns(run=folder.root.name))
+        self.assertIn("failed", self.said())
+        self.assertIn("usage limit was reached", self.said())
+        self.assertIn("reframe design again", self.said())
+
+    def test_a_second_round_is_not_started_while_one_runs(self):
+        folder = self.claude_run()
+        folder.path("design.lock").write_text(str(os.getppid()))  # another live process holds it
+        with mock.patch("reframe.claude.preflight.check") as check, mock.patch.object(commands, "_start_worker") as started:
+            self.assertEqual(self.design(), 0)
+        started.assert_not_called()
+        check.assert_not_called()
+        self.assertIn("already running", self.said())
 
 
 class ReadingCommandsTest(CommandsTest):
