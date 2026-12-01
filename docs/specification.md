@@ -101,6 +101,7 @@ Reframe records the source, the commit when there is one, the number of files, a
 
 - interactive mode asks, with the list;
 - autonomous mode creates a new graph unless `--graph <cluster-name>` names one; `--graph existing` asks even in autonomous mode.
+- `--reuse <run>` (P1-31) reuses that run's AWS Transform workspace, Neptune graph and the graph's network, and makes only the run's own source bucket, sandbox and reimagine roles, reimagine connector and job: AWS Transform's reimagine connector is created with one bucket, so each run has its own. The new bucket's policy lets the reused graph's bulk-loader role read it, so nothing of the other run's changes. Reframe checks the other run's records, the account and region, that its graph is available and that its workspace is there, before anything is made. Teardown never lists what was reused, and a run is not torn down while another run reuses its resources.
 
 Reframe uses an existing cluster exactly as it is: it never tags, changes or deletes it, and teardown leaves it alone. So a cluster is offered only when it already has everything the reimagine connector needs, and the list shows, for every other cluster, each thing it lacks:
 

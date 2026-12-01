@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- `reframe run --reuse <run>` reuses another run's AWS Transform workspace, Neptune graph and network, and makes only its own bucket, roles, connector and job; its teardown leaves what it reused alone, and the other run is not torn down while it is in use (P1-31, #561).
 - A run that reaches Claude's usage limit waits for it to reset and continues by itself, instead of stopping for `reframe resume`: the Claude assessment, the reconciliation and the design try again every 30 minutes for up to 6 hours, and `reframe status` shows when (P2-19, #559).
 - CI runs the macOS tests after each merge into `develop` or `main`, not on every pull request: GitHub often had no macOS runner for a pull request, which left it cancelled or queued. Linux still runs every version on every pull request.
 - In autonomous mode, an AWS Transform question Reframe has not seen goes to a checked Claude step that picks one reply from a small allowed set; Reframe checks it, records it and shows it in `reframe status`, and anything that would cancel or drop part of the source still waits for you (P1-29, #553).

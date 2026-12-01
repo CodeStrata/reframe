@@ -61,6 +61,12 @@ variable "existing_graph" {
   }
 }
 
+variable "source_readers" {
+  description = "Roles of another run's graph that read this run's bucket (reframe run --reuse): the bucket's policy allows them."
+  type        = list(string)
+  default     = []
+}
+
 variable "graph_loader" {
   description = "Pipeline 2: create the graph loader function that loads Claude's graph into the cluster (docs/pipeline-2.md, stage C7)."
   type        = bool
@@ -93,6 +99,7 @@ module "repo" {
   bucket_name   = "${local.prefix}-src"
   role_name     = "${local.prefix}-sandbox"
   force_destroy = true
+  readers       = var.source_readers
 }
 
 module "neptune_graph" {

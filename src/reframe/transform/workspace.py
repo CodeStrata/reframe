@@ -42,7 +42,9 @@ def connector_status(client: TransformClient, workspace_id: str, connector_id: s
 
 
 def set_up(client: TransformClient, folder: RunFolder, changes: Changes, *, workspace_name: str, connector_name: str,
-           connector: dict[str, Any], account: str, project: str, sleep: Callable[[float], None] = time.sleep) -> dict[str, str]:
+           connector: dict[str, Any], account: str, project: str, sleep: Callable[[float], None] = time.sleep,
+           workspace_id: str | None = None) -> dict[str, str]:
+    """The workspace (created, or another run's when workspace_id is given: P1-31) and this run's connector in it."""
     configuration = dict(connector["configuration"])
     missing = [key for key in CONFIGURATION_KEYS if not configuration.get(key)]
     if missing:
@@ -52,11 +54,12 @@ def set_up(client: TransformClient, folder: RunFolder, changes: Changes, *, work
         match = [w for w in _items(client.call("list_resources", {"resource": "workspaces"})) if w.get("name") == workspace_name]
         return match[0] if match else None
 
-    receipt = changes.apply("workspace", "create_workspace", {"name": workspace_name},
-                            lambda: client.change("create_workspace", {"name": workspace_name,
-                                                                       "description": f"Reframe assessment of {project}"}),
-                            find_workspace)
-    workspace_id = _id(receipt, "workspaceId", "id")
+    if workspace_id is None:
+        receipt = changes.apply("workspace", "create_workspace", {"name": workspace_name},
+                                lambda: client.change("create_workspace", {"name": workspace_name,
+                                                                           "description": f"Reframe assessment of {project}"}),
+                                find_workspace)
+        workspace_id = _id(receipt, "workspaceId", "id")
     if not workspace_id:
         raise Stop(Outcome.UNCERTAIN, "the workspace receipt names no workspace; check AWS Transform for " + workspace_name)
 
