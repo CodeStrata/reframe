@@ -90,15 +90,17 @@ STUCK_ASK = ("AWS Transform refuses the selection because a reimagine workflow i
 # reimagine workflow is already in progress" (26 November 2026), and as a question, "you've just submitted this same reimagine
 # request moments ago, and the workflow is already in progress. Are you asking to: Check the status / Cancel and restart /
 # Something else?" (the CardDemo run of 1 December 2026, P1-28). Its notice that the workflow goes on ("No further action is
-# needed") is neither.
-REFUSAL = re.compile(r"\bcan(?:not|'t|\u2019t)\b|\bsame reimagine request\b|\b(?:just|already) submitted\b")
+# needed") is neither. A third, minutes later: "You've submitted this same reimagine request three times now. The workflow
+# was already initiated and is currently in progress."
+REFUSAL = re.compile(r"\bcan(?:not|'t|\u2019t)\b|\bsame reimagine request\b|\b(?:just|already) submitted\b|\bsubmitted this same\b")
+RUNNING = re.compile(r"\b(?:already|currently) in progress\b|\balready initiated\b")
 
 
 def refused_as_running(messages: list[dict[str, Any]]) -> bool:
     """AWS's chat refusing a selection because a reimagine run is already in progress."""
     for m in messages:
-        text = str(m.get("text") or "").casefold()
-        if m.get("messageOrigin") == "SYSTEM" and "already in progress" in text and "reimagine" in text and REFUSAL.search(text):
+        text = str(m.get("text") or "").casefold().replace("\u2019", "'")
+        if m.get("messageOrigin") == "SYSTEM" and RUNNING.search(text) and "reimagine" in text and REFUSAL.search(text):
             return True
     return False
 

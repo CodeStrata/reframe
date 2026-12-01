@@ -184,6 +184,12 @@ class DriverTest(unittest.TestCase):
                  "unassigned programs.\n\nAre you asking to:\n- **Check the status** of the current reimagine workflow?\n"
                  "- **Cancel and restart** the reimagine with a different selection?\n- Something else?")
         self.assertFalse(refused_as_running([system("n", NO_ACTION, "2026-12-01T13:30:48")]))  # the notice is not a refusal
+        third = ("You've submitted this same reimagine request three times now. The workflow was already initiated and is currently "
+                 "in progress.\n\nWhat would you like to do?\n\n- **Check status** \u2013 I can get you an update on the current reimagine "
+                 "workflow\n- **Continue waiting** \u2013 The system is working on extracting requirements\n\nWhat would be most helpful?")
+        self.assertTrue(refused_as_running([system("t", third, "2026-12-01T13:43:39")]))  # its third wording, minutes later
+        self.assertTrue(refused_as_running([system("c", "I cannot initiate a new reimagine request. A reimagine workflow is already in "
+                                                        "progress.", "2026-11-26T18:40:05")]))  # and its first
         d, waiting, template = self.stalled_after_catalog()
         for _ in range(4):
             self.step(d, waiting)
