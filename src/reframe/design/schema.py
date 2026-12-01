@@ -120,7 +120,9 @@ def typed(t: dict[str, Any], types: dict[str, Any]) -> dict[str, str]:
 
 # ---- SQL DDL, with no model --------------------------------------------------------------------------------------------
 
-CREATE = re.compile(r"\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([\w.\"`\[\]]+)\s*\(", re.I)
+CREATE = re.compile(r"\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?((?:\{\{[^}]*\}\}\.)?[\w.\"`\[\]]+)\s*\(", re.I)
+# A unique index names a table's key when the table declares no primary key (Db2 keeps keys that way: MP-10)
+UNIQUE = re.compile(r"\bCREATE\s+UNIQUE\s+INDEX\s+([\w.\"`]+)\s+ON\s+([\w.\"`{}\s]+?)\s*\(([^)]*)\)", re.I)
 
 
 def _split(body: str) -> list[tuple[str, int]]:
@@ -183,9 +185,16 @@ def tables(text: str, rel: str, types: dict[str, Any]) -> list[dict[str, Any]]:
             if stack:
                 field["stack"] = stack
             fields.append(field)
+        unique = ""
+        if not primary:
+            for u in UNIQUE.finditer(text):
+                if u.group(2).strip().strip('"`').split(".")[-1].upper() == name.upper():
+                    primary = {c.strip().strip('"`').split()[0].upper() for c in u.group(3).split(",") if c.strip()}
+                    unique = u.group(1).strip('"`').split(".")[-1]
+                    break
         for f in fields:
             if f["name"].upper() in primary:
-                f["key"] = "primary"
+                f["key"] = f"unique: {unique}" if unique else "primary"
             elif f["name"].upper() in foreign:
                 f["key"] = f"foreign: {foreign[f['name'].upper()]}"
         found.append({"copybook": name.upper(), "kind": "table", "file": rel, "how": "SQL DDL, read with no model",

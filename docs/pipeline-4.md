@@ -207,6 +207,8 @@ A capability in a signed-off function is **final**; every other one is **draft**
 
 The step's method is now `specs-2`, so the next design round writes the needs for every batch: on CardDemo about the cost of the first round's specifications (16 steps, $11.21 at API prices on 26 November). One live round on CardDemo, on the owner's yes, records the real time and cost. An answer saved before this has no needs, and its specifications keep the old layout.
 
+**Db2 tables (MP-10, 30 November 2026, #512).** On a mainframe, a Db2 table is a data contract beside the copybooks: each `CREATE TABLE` in an SQL DDL file, or in-stream in a JCL member, a procedure, a control card or a JCL template (`.j2`, known by its content), is read with no model as for any stack, with its columns, their SQL types and whether they may be empty. Its key is the primary key or, as Db2 keeps keys, a unique index (`CREATE UNIQUE INDEX ... ON table(...)`). A program uses the table when it copies a host-variable copybook that declares it (`EXEC SQL DECLARE ... TABLE`) or names it in its SQL, so the table is among the capability's stored records. The specification names the copybooks that declare it and says where a declaration differs from the table (a column's type, or a column only one has): on Bank-of-Z, `ACCDB2` declares the balances as `DECIMAL(10, 2)` where the table has `DECIMAL(12, 2)`. A table defined in two files is cited where the DDL file is, naming the other; a table with a copybook's name is `<name>-TABLE`. On Bank-of-Z, 4 tables from two JCL templates; on CardDemo, 3 from its DDL and control cards.
+
 ### D7 Package (P4-08)
 
 Written by Reframe from D6, in `outputs/design/package/v<round>/`, in three forms:

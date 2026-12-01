@@ -140,9 +140,13 @@ def contract_block(c: dict[str, Any]) -> str:
                 f'<td><code>{e(f["pic"])}</code> <span class="ev">{e(f["usage"])}</span></td><td>{e(f["says"])}'
                 + (f'<br><span class="ev">occurs {e(f["occurs"])}</span>' if f.get("occurs") else "") + (f'<br><span class="ev">redefines {e(f["redefines"])}</span>' if f.get("redefines") else "")
                 + (f'<br><span class="ev">{e(", ".join(x["name"] + " = " + str(x["value"]) for x in f["conditions"]))}</span>' if f.get("conditions") else "")
+                + (f'<br><span class="ev">key: {e(f["key"])}</span>' if f.get("key") else "")
                 + f'</td><td>{e((f.get("stack") or {}).get("code", ""))}</td><td>{e((f.get("stack") or {}).get("column", ""))}</td><td class="ev">{e(c["file"])}:{e(f["line"])}</td></tr>'
                 for f in r["fields"]]
         parts.append(f'<h4>{e(r["name"])}</h4>' + _table(rows, ["Field", "PIC", "Type", "Code type", "Column type", "Source"]))
+    for h in c.get("host_variables") or []:
+        parts.append(f'<p class="small">Host variables: copybook <code>{e(h["copybook"])}</code>'
+                     + (f'. Its declaration differs: {e("; ".join(h["differences"]))}.</p>' if h["differences"] else ', declared as the table is.</p>'))
     return f'<details class="cap" id="contract-{e(c["copybook"])}"><summary><b>{e(c["copybook"])}</b> <span class="muted small">{e(c["file"])} · ' \
            f'{len(c["records"])} record(s), {sum(len(r["fields"]) for r in c["records"])} fields</span></summary>{"".join(parts)}</details>'
 
@@ -180,8 +184,12 @@ def draw(folder, value: dict[str, Any]) -> Path:
     replacement = _table([f'<tr><td>{p["position"]}</td><td><a href="#{anchor(p["key"])}">{e(p["title"])}</a></td><td>{e(p["wave_name"])}</td>'
                           f'<td class="small">{e(p["reason"])}</td></tr>' for p in placed], ["#", "Capability", "Wave", "Why here"]) if placed else \
         '<p class="muted small">None yet.</p>'
+    kinds_found = {x.get("kind") for x in value["contracts"].values()}
     contracts_how = ("The tables and entities the capabilities' code uses, as typed records: the tables read from the SQL DDL with no model, the "
-                     "entities by a Claude step whose every cited line Reframe checked." if any(x.get("kind") for x in value["contracts"].values()) else
+                     "entities by a Claude step whose every cited line Reframe checked." if "entity" in kinds_found else
+                     "The copybooks the capabilities' programs copy and the Db2 tables they use, as typed records, read from the source with no model: "
+                     "each table from its CREATE TABLE, in SQL DDL or in JCL." if "table" in kinds_found and None in kinds_found else
+                     "The tables the capabilities' code uses, as typed records, read from the SQL DDL with no model." if "table" in kinds_found else
                      "The copybooks the capabilities' programs copy, as typed records, read from the source with no model.")
     nav = (f'<p class="muted">{e(folder.state.get("project") or "")}</p>' if left_out else
            '<p class="muted"><a href="legacy/index.html">Legacy screens</a> · <a href="flow.html">Screen flow</a> · <a href="journeys.html">Journeys</a> ·\n'
