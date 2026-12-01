@@ -28,6 +28,9 @@ def args(**values):
 
 class ClaudeDriverTest(unittest.TestCase):
     def setUp(self):
+        signin = mock.patch.object(commands, "claude_signin", return_value=None)  # P2-17: as signed in, whatever this machine is
+        signin.start()
+        self.addCleanup(signin.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         env = mock.patch.dict(os.environ, {"REFRAME_HOME": self.tmp.name})

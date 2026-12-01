@@ -22,6 +22,10 @@ def run(args) -> int:
         from reframe.core import guide
         return guide.run(args)
     auth = getattr(args, "auth", None) or "subscription"
+    if getattr(args, "tools", "both") != "aws":  # P2-17: before anything is created, not hours in, when no one can be asked
+        problem = commands.claude_signin(auth)
+        if problem:
+            return commands._fail(problem)
     if getattr(args, "tools", "both") == "claude":
         return commands.start_claude_only(source=args.source, ref=args.ref, mode=args.mode, project=args.project, foreground=args.foreground,
                                  max_agents=getattr(args, "max_agents", None), auth=auth,
@@ -41,6 +45,37 @@ def run(args) -> int:
                  project=args.project, graph=args.graph, terraform=args.terraform, foreground=args.foreground,
                  claude={"auth": auth, "max_agents": getattr(args, "max_agents", None), **asked} if both else None, legacy=legacy,
                  **({"stack": asked["stack"]} if asked.get("stack") and not both else {}))
+
+
+def claude_signin(auth: str, then: str = "start the run again") -> Stop | None:
+    """Claude's sign-in, checked before a run creates anything (P2-17): a missing login, or one that runs out before the
+    Claude assessment can finish, is offered `claude auth login` in a terminal that can ask, and otherwise stops the run
+    with what to run. An API key that is not set stops it too. Claude Code that is not installed is the worker's preflight's
+    to say."""
+    import shutil
+    from reframe.core import setup, ui
+    if auth == "api-key":
+        return None if os.environ.get("ANTHROPIC_API_KEY", "").strip() else Stop(
+            Outcome.REFUSED, f"ANTHROPIC_API_KEY is not set in this shell: export it, then {then}. Nothing was started.")
+    if auth != "subscription":
+        return None
+    from reframe.claude import preflight
+    from reframe.claude.runner import environment
+    env = environment("subscription")
+    if not (shutil.which("claude") or shutil.which("claude", path=env["PATH"])):
+        return None
+    found, fix = "", ""
+    for second in (False, True):
+        ok, found, fix = preflight.signin(preflight.auth_status(env))
+        if ok:
+            return None
+        if second or not ui.interactive():
+            break
+        ui.warn(f"Claude Code: {found}.")
+        if not ui.yes("Run claude auth login now? You sign in in your browser.", default=True):
+            break
+        setup.run_in_terminal("claude auth login")
+    return Stop(Outcome.REFUSED, f"Claude's sign-in: {found}. {fix[0].upper()}{fix[1:]}, then {then}. Nothing was started.")
 
 
 def start(*, source: str, profile: str, ref: str | None, mode: str, region: str, project: str | None, graph: str | None,
@@ -154,6 +189,11 @@ def resume(args) -> int:
         return commands._fail(stop)
     state = folder.state
     started = []
+    claude_state = state.get("claude") or {}
+    if commands._claude_wanted(folder) and not folder.worker_pid("claude") and claude_state.get("status") != Outcome.DONE.value:
+        problem = commands.claude_signin(claude_state.get("auth") or "subscription", "run reframe resume again")  # P2-17, before anything starts
+        if problem:
+            return commands._fail(problem)
     if state.get("status") != Outcome.DONE.value and not claude_only(state):
         pid = folder.worker_pid("run")
         if pid:
@@ -313,6 +353,9 @@ def claude(args) -> int:
     if pid:
         ui.ok(f"Run {folder.root.name}: the Claude assessment is already running (process {pid}).")
         return 0
+    problem = commands.claude_signin(settings["auth"], "run reframe claude again")  # P2-17: before the worker, not hours into it
+    if problem:
+        return commands._fail(problem)
     if not claude_pipeline.ready(ctx):
         if folder.worker_pid("run"):
             ui.ok(f"Recorded. Run {folder.root.name}'s AWS Transform assessment starts the Claude assessment as soon as its AWS resources exist.")

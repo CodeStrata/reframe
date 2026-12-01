@@ -71,10 +71,11 @@ The same three ways for every step that runs Claude: the Claude assessment, the 
 
 | `--auth` | What Claude Code is given | Billed | Checked before a step |
 |---|---|---|---|
-| `subscription` (default) | Its own sign-in (`claude auth login`) | On the person's Claude subscription, within its usage limits | `claude auth status` says signed in, first party |
+| `subscription` (default) | Its own sign-in (`claude auth login`) | On the person's Claude subscription, within its usage limits | `claude auth status` says signed in, first party, and its login (`loginExpiresAt`) lasts at least 3 hours more |
 | `api-key` (SC-04) | `ANTHROPIC_API_KEY`, and `ANTHROPIC_BASE_URL` when set (a company's gateway), from the shell that runs Reframe | To the API key, at API prices | The variable is set |
 | `bedrock` | `CLAUDE_CODE_USE_BEDROCK=1` and the run's region, with the run's AWS profile (its exported short-lived credentials, as Terraform gets them) or a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK` | To the AWS account | The profile signs in (STS), or the Bedrock API key is set |
 
+- **Before anything starts** (P2-17): `reframe run --source`, `reframe resume` and `reframe claude` check the sign-in before they create a run, AWS resources or a worker, not hours into the run in a background worker where no one can be asked. In a terminal that can ask, a login that is missing or runs out within 3 hours is offered `claude auth login`, then checked again; otherwise the command stops and says what to run. An API key that is not set stops it the same way. The guided run checks the same, and the worker's own check (C0) still runs.
 - **Keys are never written.** Reframe reads a key from the environment and puts it only in the environment of the Claude Code process it starts. The run folder records the way (`auth`), never a key. A copy that `reframe publish` cleans has any `sk-ant-` key replaced, and the check before writing names one if it is left.
 - **One way at a time.** The environment is built from nothing, so an `ANTHROPIC_API_KEY` in the shell does not override the subscription, and the subscription is not used when another way is chosen.
 - **A model** chosen with `ANTHROPIC_MODEL` (on Bedrock, an inference profile ID) is passed on, whatever the way.

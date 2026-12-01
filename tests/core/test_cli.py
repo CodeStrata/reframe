@@ -6,6 +6,13 @@ from reframe.core import cli
 
 
 class CliTest(unittest.TestCase):
+    def setUp(self):
+        from unittest import mock
+        from reframe.core import commands
+        signin = mock.patch.object(commands, "claude_signin", return_value=None)  # P2-17: as signed in, whatever this machine is
+        signin.start()
+        self.addCleanup(signin.stop)
+
     def test_help_lists_every_command(self):
         text = cli.parser().format_help()
         for command in ("run", "status", "events", "answer", "resume", "report", "teardown"):
