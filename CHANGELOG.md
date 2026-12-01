@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- `reframe run --aws-plan` names AWS Transform's plan; `assess-and-reimagine` is the default and recorded in the run, and `assess` is refused with why until a spike records what AWS offers for an assessment alone (P1-30, #554).
 - A run that would make a new graph checks first that the region has room for one more VPC, and stops before anything is made if not; an AWS limit that refuses part of Terraform's apply is said plainly, with what to do (P1-27, #549).
 - `reframe run --source` and `reframe resume` check the AWS profile's sign-in before they start anything and, in a terminal, offer `aws sso login`, as the guided run does (P2-18, #547).
 - Claude's sign-in is checked before `reframe run --source`, `reframe resume` or `reframe claude` creates anything, and a login that runs out within 3 hours does not pass: in a terminal Reframe offers `claude auth login`, otherwise it stops and says what to run (P2-17, #545).

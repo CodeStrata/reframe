@@ -111,6 +111,7 @@ Assess legacy source with Claude, and mainframe source with AWS Transform beside
 | `--legacy mainframe\|java\|dotnet\|web-script\|front-end\|native\|4gl\|mixed` | the codebase's family, overriding the stack profile Reframe works out after the snapshot (docs/any-legacy.md, section 4); AWS Transform is offered only for mainframe |
 | `--max-agents <max_agents>` | the agent limit for Claude's rule extraction (default 600; use 650 or more for CardDemo) |
 | `--auth subscription\|api-key\|bedrock` | how Claude signs in: your Claude subscription (default), an Anthropic API key in ANTHROPIC_API_KEY, or Amazon Bedrock (with --tools claude, --profile and --region are used for Bedrock only) |
+| `--aws-plan assess-and-reimagine` | AWS Transform's plan (the default): it assesses the source, then writes AWS's requirements and business rules for every business function. `--aws-plan assess`, an assessment alone, is not available yet: AWS's menu lists no such plan that Reframe has recorded, so a spike records what AWS offers first (P1-30) |
 | `--brief` | also run the plugin's brief after rule extraction: its phased plan for the target stack, which reads the results and builds nothing (off by default) |
 | `--stack <stack>` | the run's target stack, `"<front end>; <back end>; <data>"`, shared with reframe design; never chosen for you, so without it the brief uses the plugin's recommendation |
 

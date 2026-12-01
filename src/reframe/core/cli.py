@@ -15,6 +15,9 @@ from reframe.source.profile import FAMILIES
 
 # how Claude signs in; the same as reframe.claude.preflight.AUTHS, kept here so the CLI starts without loading it
 AUTHS = ("subscription", "api-key", "bedrock")
+# AWS Transform's plan for a run (P1-30): the first is the default and the only one Reframe can choose until the spike records
+# what AWS offers for an assessment alone (its menu lists "Assess and reimagine", "Reimagine" and a custom plan)
+AWS_PLANS = ("assess-and-reimagine", "assess")
 BRIEF_HELP = ("also run the plugin's brief after rule extraction: its phased plan for the target stack, which reads the results and "
               "builds nothing (off by default)")
 STACK_HELP = ('the run\'s target stack, "<front end>; <back end>; <data>", shared with reframe design; never chosen for you, so '
@@ -78,6 +81,9 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--auth", choices=AUTHS, default=None,
                      help="how Claude signs in: your Claude subscription (default), an Anthropic API key in ANTHROPIC_API_KEY, or Amazon Bedrock "
                           "(with --tools claude, --profile and --region are used for Bedrock only)")
+    run.add_argument("--aws-plan", choices=AWS_PLANS, default=AWS_PLANS[0],
+                     help="AWS Transform's plan: assess-and-reimagine (the default) assesses and writes AWS's requirements and business "
+                          "rules; assess is not available yet (P1-30: a spike first records what AWS offers)")
     run.add_argument("--brief", action="store_true", help=BRIEF_HELP)
     run.add_argument("--stack", help=STACK_HELP)
 

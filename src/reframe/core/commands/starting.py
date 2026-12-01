@@ -11,6 +11,12 @@ from reframe.core.errors import NotSent, Outcome, ReframeError, Stop
 from reframe.core.runfolder import RunFolder, claude_only, iso, new_run, project_name
 
 
+ASSESS_ONLY = ("--aws-plan assess is not available yet. AWS Transform's opening menu lists \"Assess and reimagine\", \"Reimagine\" and "
+               "\"See list of all capabilities to create a custom job plan\"; no plan of the assessment alone has been recorded, and Reframe "
+               "does not guess one. A spike (P1-30, #554) records what AWS offers, on the owner's yes. Until then a run uses "
+               "--aws-plan assess-and-reimagine, the default. Nothing was started.")
+
+
 def run(args) -> int:
     """With --source, start at once and ask nothing; without it, the guided run (reframe.core.guide)."""
     from reframe.core.guide import brief_options
@@ -18,6 +24,8 @@ def run(args) -> int:
     if asked.get("brief") and getattr(args, "tools", "both") == "aws":
         return commands._fail(Stop(Outcome.REFUSED, "--brief is a step of Claude's code-modernization plugin, so it needs Claude: "
                                                     "use --tools both or --tools claude"))
+    if getattr(args, "aws_plan", None) == "assess":  # P1-30: nothing guessed about AWS's menu before the spike records it
+        return commands._fail(Stop(Outcome.REFUSED, ASSESS_ONLY))
     if not args.source:
         from reframe.core import guide
         return guide.run(args)
@@ -121,7 +129,7 @@ def start(*, source: str, profile: str, ref: str | None, mode: str, region: str,
         folder = new_run(project)
     except (Stop, ReframeError) as error:
         return commands._fail(error if isinstance(error, Stop) else Stop(Outcome.REFUSED, str(error)))
-    folder.update(project=project, source=source, ref=ref, mode=mode, graph_arg=graph, profile=profile,
+    folder.update(project=project, source=source, ref=ref, mode=mode, graph_arg=graph, profile=profile, aws_plan="assess-and-reimagine",
                   region=region, terraform=pipeline.terraform_binary(terraform), started_at=iso(), stage="preflight", status="RUNNING",
                   **({"legacy": legacy} if legacy else {}))
     ui.section(f"Run {folder.root.name}")
