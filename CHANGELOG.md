@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- A worked example whose rule is behind several requirements sits only under the ones its case tests: the specification step says which, and Reframe checks it (P4-16, #536).
 - CI runs the offline tests on macOS with Python 3.12 only, and on Linux with 3.10 to 3.13: GitHub often gave the four macOS jobs no runner and cancelled them.
 - A published copy has AWS Transform's own catalog and coverage report (`aws/transform/`), linked from its review and the index, and a bar on every page that says where it is and links to every other part. The CardDemo example has the bar now; AWS's own pages join it when it is next published, since the run it came from is gone.
 - The repository moved from the CodeStrata organization to `sknampally/reframe`, and the example site to <https://sknampally.github.io/reframe/>. Old GitHub links and git remotes redirect; the old site address does not.
