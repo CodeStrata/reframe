@@ -82,7 +82,9 @@ SCHEMA = {"type": "object", "required": ["capabilities"], "properties": {
             "requirement": {"type": "string"}, "rules": {"type": "array", "items": {"type": "string"}},
             "given": {"type": "string"}, "when": {"type": "string"}, "then": {"type": "string"}}}},
         "design_notes": {"type": "array", "items": {"type": "object", "required": ["rule", "note"], "properties": {
-            "rule": {"type": "string"}, "note": {"type": "string"}}}}}}}}}
+            "rule": {"type": "string"}, "note": {"type": "string"}}}},
+        "placement": {"type": "array", "items": {"type": "object", "required": ["example", "requirements"], "properties": {
+            "example": {"type": "string"}, "requirements": {"type": "array", "items": {"type": "string"}}}}}}}}}}
 
 PROMPT = """Read {input}. It holds capabilities of one business function of a legacy mainframe application being modernized: each with its requirements (EARS), the business rules behind them (with their kind) and the modern screens that serve it. The legacy source is under {legacy}/ if you need it; do not change anything.
 
@@ -91,6 +93,7 @@ For each capability listed, write the parts of its final specification that need
 - "summary": two or three sentences for the team building the new application: what the capability does, for whom, and what it must never get wrong. Plain words; name programs or files only where the business does.
 - "acceptance": a Given/When/Then acceptance criterion for each requirement listed under "needs_criteria" (at least one each), each naming the "requirement" (its code) and the "rules" (keys) it checks, taken from that requirement's own rules. Make them testable, with the concrete values the rule text gives (messages word for word, limits, codes); do not invent behaviour the rules do not state. The other requirements already have criteria from the rules' worked examples.
 - "design_notes": one note for each rule listed under "technical_rules", naming the "rule" key: what the new application needs from that technical step (a keyed lookup, a sorted extract, a scheduled job, a message to another system), without the mainframe mechanics (VSAM, CICS, JCL, COMMAREA) unless there is no other way to say it.
+- "placement": only for a capability that lists "shared_examples" (worked examples whose rule is behind more than one requirement): for each one, its "example" id and the "requirements" (codes, from that example's own list) whose case its given and then actually show. A rule with two branches, say kept on success and discarded on failure, has an example that tests one branch only. If that leaves a requirement of "shared_examples" with no criterion (not placed, and not under "example_covered"), write one for it under "acceptance".
 
 If the file lists "decisions", the owner made them: follow each one that applies to these capabilities.
 
@@ -180,15 +183,19 @@ def example_criteria(reqs: list[dict[str, Any]], rules: dict[str, Any]) -> list[
     for q in reqs:
         for k in q["rules"]:
             behind[k].append(q["code"])
-    found = []
+    found: list[dict[str, Any]] = []
+    shared = 0
     for k, codes in behind.items():
         r = rules.get(k) or {}
         if class_for(r) == LEGACY:
             continue  # the old screen's mechanics: the modern screen replaces them, so no criterion
         mentions = list(dict.fromkeys(m.group(0) for m in MENTIONS.finditer(r.get("text", ""))))
         for i, x in enumerate(r.get("examples") or [], 1):
-            item = {"requirements": codes, "rules": [k], "given": given_of(x), "when": event_of(r), "then": str(x.get("then", "")),
-                    "from": f"worked example {i} of the rule"}
+            item: dict[str, Any] = {"requirements": list(codes), "rules": [k], "given": given_of(x), "when": event_of(r), "then": str(x.get("then", "")),
+                                    "from": f"worked example {i} of the rule"}
+            if len(codes) > 1:  # the rule is behind several requirements: the model says which its case tests (P4-16)
+                shared += 1
+                item["example"] = f"E{shared}"
             if mentions:
                 item["note"] = ("Legacy interaction: " + ", ".join(mentions) + ". The modern screen replaces it; build and test the "
                                 "equivalent its screen specification gives, not the key or the typed answer.")
@@ -338,6 +345,10 @@ def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None 
                         entry["role"] = role
             criteria = example_criteria(reqs, rules)
             covered = {c for x in criteria for c in x["requirements"]}
+            shared = [{"example": x["example"], "rule": x["rules"][0], "given": x["given"], "then": x["then"], "requirements": x["requirements"]}
+                      for x in criteria if x.get("example")]
+            placing = {"shared_examples": shared,
+                       "example_covered": sorted({c for x in criteria if not x.get("example") for c in x["requirements"]})} if shared else {}
             found.append({
                 "key": key, "function": fid, "function_name": (names.get(fid) or {}).get("name", fid), "domain": domain.get("name", "No domain"),
                 "domain_key": domain.get("key", ""), "number": cap["number"], "title": cap.get("title", ""), "story": cap.get("story", ""),
@@ -354,6 +365,7 @@ def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None 
                 "needs_criteria": [q["code"] for q in reqs if q["code"] not in covered
                                    and requirement_class([rules[k] for k in q.get("rules") or [] if k in rules]) != LEGACY],
                 "technical_rules": [r["key"] for r in mine if r.get("kind") == "technical"],
+                **placing,
                 "screens": screens, "journeys": journey_ids, "context_screens": context, "screen_titles": titles,
                 "contracts": sorted(books.values(), key=lambda b: (b["role"] not in PERSISTENT, b["copybook"])),
                 "tables": cap.get("tables") or [],
@@ -383,7 +395,8 @@ def batch_input(mine: list[dict[str, Any]]) -> dict[str, Any]:
         "requirements": [{"code": q["code"], "text": q["text"], "rules": q["rules"]} for q in s["requirements"]],
         "rules": [{"key": r["key"], "kind": r["kind"], "name": r["name"], "text": r["text"][:400]} for r in s["rules"]],
         "screens": s.get("screen_titles", [x["title"] for x in s["screens"]]),
-        "needs_criteria": s["needs_criteria"], "technical_rules": s["technical_rules"]} for s in mine]}
+        "needs_criteria": s["needs_criteria"], "technical_rules": s["technical_rules"],
+        **{k: s[k] for k in ("shared_examples", "example_covered") if k in s}} for s in mine]}
 
 
 def batch_parts(data: dict[str, Any]) -> dict[str, str]:
@@ -428,6 +441,25 @@ def problems(answer: dict[str, Any] | None, data: dict[str, Any]) -> list[str]:
         for code in cap["needs_criteria"]:
             if code not in met:
                 found.append(f"{key}: requirement {code} has no acceptance criterion")
+        if cap.get("shared_examples"):  # P4-16: each such example sits only under the requirements its case tests
+            shared = {x["example"]: set(x["requirements"]) for x in cap["shared_examples"]}
+            placed: dict[str, int] = defaultdict(int)
+            shown = set(cap.get("example_covered") or []) | met
+            for x in a.get("placement") or []:
+                ex, codes = x.get("example", ""), set(x.get("requirements") or [])
+                if ex not in shared:
+                    found.append(f'{key}: placement names example "{ex}", which is not one of this capability\'s shared examples')
+                    continue
+                placed[ex] += 1
+                if not codes or codes - shared[ex]:
+                    found.append(f"{key}: example {ex} must be placed under one or more of its own requirements ({', '.join(sorted(shared[ex]))})")
+                    continue
+                shown |= codes
+            for ex in shared:
+                if placed[ex] != 1:
+                    found.append(f"{key}: example {ex} is placed {placed[ex]} times, not once")
+            for code in sorted({c for codes in shared.values() for c in codes} - shown):
+                found.append(f"{key}: requirement {code} has no acceptance criterion once its shared examples are placed")
         technical = set(cap["technical_rules"])
         noted = set()
         for n in a.get("design_notes") or []:
@@ -451,9 +483,17 @@ def problems(answer: dict[str, Any] | None, data: dict[str, Any]) -> list[str]:
 def finish(spec: dict[str, Any], written: dict[str, Any] | None) -> dict[str, Any]:
     """A specification with the model's parts added, and its acceptance criteria numbered."""
     written = written or {}
-    out = {k: v for k, v in spec.items() if k not in ("needs_criteria", "technical_rules", "screen_titles")}
+    out = {k: v for k, v in spec.items() if k not in ("needs_criteria", "technical_rules", "screen_titles", "shared_examples", "example_covered")}
     out["summary"] = written.get("summary", "")
-    criteria = list(spec["acceptance"]) + [{"requirements": [x["requirement"]], "rules": x.get("rules") or [], "given": x["given"], "when": x["when"],
+    placed = {x.get("example"): x.get("requirements") or [] for x in written.get("placement") or []}
+    examples = []
+    for before in spec["acceptance"]:
+        x = {k: v for k, v in before.items() if k != "example"}
+        codes = [c for c in placed.get(before.get("example"), []) if c in before["requirements"]]
+        if codes:  # the requirements its case tests (P4-16); with no placement, every requirement its rule is behind
+            x["requirements"] = codes
+        examples.append(x)
+    criteria = examples + [{"requirements": [x["requirement"]], "rules": x.get("rules") or [], "given": x["given"], "when": x["when"],
                                             "then": x["then"], "from": "written from the rule"} for x in written.get("acceptance") or []
                                            if x.get("requirement") in {q["code"] for q in spec["requirements"]}]
     for i, x in enumerate(criteria, 1):
