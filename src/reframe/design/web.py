@@ -16,9 +16,9 @@ A page's calls are followed to the programs with no model:
   stage 1 macros (`APPLCTN PSB=y` then `TRANSACT CODE=x`).
 
 Each call cites every line on the way. A page reaching a program gets it among its programs, so the page joins the
-domain of that program's rules, as a BMS map does. The calls a page makes itself count for that; the calls of a script
-every page shares (a header's lookup) count only for a page that makes none of its own. A call nothing settles is listed,
-never guessed.
+domain of that program's rules, as a BMS map does. The calls a page makes itself, in the page or in a script only it
+loads, count for that; the calls of a script more than one page loads (a header's lookup) count only for a page that
+makes none of its own. A call nothing settles is listed, never guessed.
 """
 
 from __future__ import annotations
@@ -135,7 +135,8 @@ METHOD_DEF = re.compile(r"^\s*(?:async\s+)?(\w+)\s*\([^)]*\)\s*\{|^\s*(\w+)\s*[:
 CALL = re.compile(r"\bapi(?:\.\w+)*\.(\w+)\s*\(")
 FETCH = re.compile(r"\bfetch\s*\(\s*(`[^`]*`|'[^']*'|\"[^\"]*\")")
 VERB = re.compile(r"\bmethod\s*:\s*['\"](\w+)['\"]", re.I)
-SCRIPT = re.compile(r"<script\b[^>]*\bsrc\s*=\s*[\"']([^\"']+)[\"']|\bimport\s+[\w{}\s,*]*\s*from\s*[\"']([^\"']+)[\"']", re.I)
+SCRIPT = re.compile(r"<script\b[^>]*\bsrc\s*=\s*[\"']([^\"']+)[\"']|\bimport\s+[\w{}\s,*]*\s*from\s*[\"']([^\"']+)[\"']"
+                    r"|\bimport\s*\(?\s*[\"']([^\"']+)[\"']", re.I)  # a side-effect import ('./x.js') or a dynamic one (import('./x.js'))
 KEYWORDS = {"if", "for", "while", "switch", "catch", "function", "return", "constructor"}
 
 
@@ -156,11 +157,11 @@ def _body(text: str, start: int) -> str:
     return text[i:]
 
 
-def urls_in(text: str, rel: str, base: int = 0, offset_text: str | None = None) -> list[dict[str, Any]]:
-    """The URLs a piece of script builds, with the HTTP method it names (GET when it names none)."""
+def urls_in(text: str, rel: str, base: int = 0, offset_text: str | None = None, verb: str | None = None) -> list[dict[str, Any]]:
+    """The URLs a piece of script builds, with the HTTP method it names (GET when it names none), or the one given."""
     whole = offset_text if offset_text is not None else text
     named = VERB.search(text)
-    verb = named.group(1).upper() if named else "GET"
+    verb = verb or (named.group(1).upper() if named else "GET")
     found = []
     for m in URL.finditer(text):
         raw = next(g for g in m.groups() if g is not None)
@@ -168,6 +169,16 @@ def urls_in(text: str, rel: str, base: int = 0, offset_text: str | None = None) 
             continue
         found.append({"method": verb, "url": raw, "shape": shape(raw), "line": f"{rel}:{_line(whole, base + m.start())}"})
     return found
+
+
+def _arguments(text: str, start: int) -> str:
+    """The rest of a call's arguments, from `start` (inside its parentheses) to the parenthesis that closes it."""
+    depth = 1
+    for j in range(start, len(text)):
+        depth += {"(": 1, ")": -1}.get(text[j], 0)
+        if depth == 0:
+            return text[start:j]
+    return text[start:]
 
 
 def client_methods(legacy: Path, scripts: list[str]) -> dict[str, list[dict[str, Any]]]:
@@ -191,10 +202,16 @@ def scripts_of(legacy: Path, rel: str, seen: set[str] | None = None) -> list[str
     seen = seen if seen is not None else set()
     out = []
     for m in SCRIPT.finditer(_text(legacy / rel)):
-        raw = (m.group(1) or m.group(2) or "").split("?")[0]
+        raw = (m.group(1) or m.group(2) or m.group(3) or "").split("?")[0]
         if raw.startswith(("http:", "https:", "//")):
             continue
-        p = (legacy / rel).parent / raw
+        if raw.startswith("/"):  # from the site's root: the nearest folder above the page that holds it
+            here = (legacy / rel).parent
+            roots = [here, *[a for a in here.parents if a == legacy or legacy in a.parents]]
+            tried = [r / raw.lstrip("/") for r in roots]
+            p = next((x for x in tried if x.is_file() or x.with_suffix(".js").is_file()), tried[0])
+        else:
+            p = (legacy / rel).parent / raw
         if not p.suffix:
             p = p.with_suffix(".js")
         try:
@@ -221,11 +238,18 @@ def calls(legacy: Path, page_rels: list[str]) -> dict[str, dict[str, Any]]:
         if exact:
             return exact
         # the client may put a base path in front: the operation's path is the end of the URL
-        return [o for (verb, s), found in by_shape.items() if verb == u["method"] and u["shape"].endswith(s) and s != "/" for o in found]
+        # ... but only a path with a word in it: an operation at /{id} would otherwise catch every URL ending in a parameter
+        return [o for (verb, s), found in by_shape.items() if verb == u["method"] and u["shape"].endswith(s)
+                and any(part != "{}" for part in s.strip("/").split("/") if part) for o in found]
 
+    loaded = {page: [s for s in scripts_of(legacy, page) if not profile.is_library(s)] for page in page_rels}
+    loaders: dict[str, int] = {}
+    for scripts in loaded.values():
+        for s in scripts:
+            loaders[s] = loaders.get(s, 0) + 1
     out: dict[str, dict[str, Any]] = {}
     for page in page_rels:
-        scripts = [s for s in scripts_of(legacy, page) if not profile.is_library(s)]
+        scripts = loaded[page]
         methods = client_methods(legacy, scripts)
         text = _text(legacy / page)
         made: list[tuple[str, list[dict[str, Any]], str]] = []
@@ -233,8 +257,10 @@ def calls(legacy: Path, page_rels: list[str]) -> dict[str, dict[str, Any]]:
             for m in CALL.finditer(body):
                 if m.group(1) in methods:
                     made.append((m.group(1), methods[m.group(1)], f"{rel}:{_line(body, m.start())}"))
-            for m in FETCH.finditer(body):
-                made.append(("fetch", urls_in(m.group(1), rel, m.start(1), body), f"{rel}:{_line(body, m.start())}"))
+            for m in FETCH.finditer(body):  # the method is in the options after the URL: fetch(url, {method: 'POST'})
+                named = VERB.search(_arguments(body, m.end(1)))
+                made.append(("fetch", urls_in(m.group(1), rel, m.start(1), body, named.group(1).upper() if named else "GET"),
+                             f"{rel}:{_line(body, m.start())}"))
         found, left, seen = [], [], set()
         for name, urls, where in made:
             for u in urls:
@@ -247,7 +273,8 @@ def calls(legacy: Path, page_rels: list[str]) -> dict[str, dict[str, Any]]:
                     if mark in seen:
                         continue
                     seen.add(mark)
-                    found.append({"call": name, "from": where.rsplit(":", 1)[0], "method": o["method"], "path": o["path"], "asset": o["asset"], "program": o["program"],
+                    source = where.rsplit(":", 1)[0]
+                    found.append({"call": name, "from": source, "shared": loaders.get(source, 0) > 1, "method": o["method"], "path": o["path"], "asset": o["asset"], "program": o["program"],
                                   "transaction": o["transaction"], "lines": list(dict.fromkeys([where, u.get("method_line", u["line"]), u["line"], *o["lines"]]))})
         if found or left:
             out[page] = {"calls": found, "open": left}
@@ -264,7 +291,8 @@ def join(found: dict[str, Any], linked: dict[str, Any], web_found: dict[str, Any
         mine = reached.get(s["file"]) or {}
         s["calls"] = mine.get("calls") or []
         s["open_calls"] = mine.get("open") or []
-        own = [c for c in s["calls"] if c["from"] == s["file"]] or s["calls"]  # a shared header's lookup counts only for a page with no call of its own
+        # a script more than one page loads (a header's lookup) counts only for a page with no call of its own
+        own = [c for c in s["calls"] if not c.get("shared")] or s["calls"]
         names = sorted({c["program"] for c in own if c["program"]})
         s["programs"] = s["programs"] + [{"name": n, "file": programs.get(n, n)} for n in names if n not in {p["name"] for p in s["programs"]}]
     found["screens"] = list(found.get("screens") or []) + web_found["screens"]

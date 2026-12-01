@@ -214,6 +214,11 @@ def tasks(s: dict[str, Any], dataset: dict[str, Any] | None = None) -> list[dict
     if touched:
         add("compliance", f"Review the handling of {', '.join(touched)}", reqs, ["Check storage, logs, screens and audit against the rules."],
             [t["id"] for t in found if t["role"] != "test-generation"], rules=[])
+    if s.get("fold_target"):  # P4-15, P4-17: built inside the capability it serves; the IDs stay, for the trace to the code
+        for t in found:
+            t["title"] = f"Within {s['fold_target']}: {t['title'][0].lower()}{t['title'][1:]}"
+            t["details"] = [f"Build this inside {s['fold_target']}, not as a step of its own: this capability only moves or prepares "
+                            "data for it."] + t["details"]
     return found
 
 

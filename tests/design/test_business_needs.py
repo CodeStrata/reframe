@@ -87,7 +87,17 @@ class SpecificationTest(unittest.TestCase):
         b = specs.finish(spec("b", PRINT_REQS, 2), {"folds_into": "c"})
         c = specs.finish(spec("c", PRINT_REQS, 3), {"folds_into": "nowhere"})
         specs.fold([a, b, c])
-        self.assertEqual([x["folds_into"] for x in (a, b, c)], ["", "", ""])  # b and c fold into nothing built; a's target folds itself
+        # c folds into nothing known, so it is built; b folds into c; a's target b folds itself, so a is built on its own
+        self.assertEqual([x["folds_into"] for x in (a, b, c)], ["", "c", ""])
+
+    def test_the_folds_kept_do_not_depend_on_the_order(self):  # P4-17 (#543)
+        def made():
+            return [specs.finish(spec("a", [SORT_REQ], 1), {"folds_into": "b"}), specs.finish(spec("b", PRINT_REQS, 2), {"folds_into": "nowhere"}),
+                    specs.finish(spec("c", PRINT_REQS, 3), {"folds_into": "d"}), specs.finish(spec("d", PRINT_REQS, 4), {"folds_into": "c"})]
+        for order in (made(), list(reversed(made()))):
+            specs.fold(order)
+            # b folds into nothing known, so a's fold into b stands; c and d fold into each other, so neither does
+            self.assertEqual({x["key"]: x["folds_into"] for x in order}, {"a": "b", "b": "", "c": "", "d": ""})
 
     def test_an_answer_with_no_needs_keeps_the_old_wording(self):
         done = specs.finish(spec(PRINT, PRINT_REQS, 3), {"summary": "s"})
@@ -131,6 +141,18 @@ class PackageTest(unittest.TestCase):
         text = package.changes({**before, "version": 1}, now, 2)
         self.assertIn(f"now built as part of {named[PRINT]}", text)
         self.assertIn(f"business needs added: {sort['id']}-N-01", text)
+
+    def test_a_folded_capabilitys_tasks_are_built_inside_the_one_it_serves(self):  # P4-17 (#543)
+        sort, printing = self.labelled()
+        named = {s["key"]: f"{s['id']} {s['title']}" for s in (sort, printing)}
+        folded = package.tasks({**sort, "fold_target": named[PRINT], "contracts": [], "screens": [], "touches": []})
+        self.assertTrue(folded)
+        for t in folded:
+            self.assertTrue(t["title"].startswith(f"Within {named[PRINT]}: "), t["title"])
+            self.assertIn("not as a step of its own", t["details"][0])
+            self.assertTrue(t["id"].startswith(sort["id"]))  # the IDs stay
+        own = package.tasks({**printing, "fold_target": "", "contracts": [], "screens": [], "touches": []})
+        self.assertFalse(any(t["title"].startswith("Within") for t in own))
 
     def test_the_design_page_shows_the_need_first(self):
         sort, printing = self.labelled()

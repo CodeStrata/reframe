@@ -145,7 +145,67 @@ class CallsTest(unittest.TestCase):
         self.assertEqual([(c["call"], c["from"], c["program"]) for c in account["calls"]], [("getAccount", "web/js/components/header.js", "ACCTV00C")])
 
 
+class ReviewFixesTest(unittest.TestCase):
+    """P4-17 (#543): the review of 30 November 2026 on following a page's calls."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.legacy = Path(self.tmp.name)
+        front_end(self.legacy)
+
+    def write(self, rel: str, text: str) -> None:
+        (self.legacy / rel).parent.mkdir(parents=True, exist_ok=True)
+        (self.legacy / rel).write_text(text)
+
+    def test_a_fetch_takes_its_method_from_its_options(self):
+        self.write("web/pay.html", "<html><body><form></form><script>\n"
+                                   "fetch(`/bankz/v1/accounts/${id}/deposit`, { method: 'POST', body });\n"
+                                   "fetch('/bankz/v1/accounts/' + id);\n</script></body></html>\n")
+        pay = web.calls(self.legacy, ["web/pay.html"])["web/pay.html"]
+        self.assertEqual([(c["method"], c["path"]) for c in pay["calls"]], [("POST", "/accounts/{accountId}/deposit")])
+
+    def test_a_script_loaded_from_the_sites_root_is_followed(self):
+        self.write("web/root.html", '<html><body><form></form><script type="module" src="/js/rootcall.js"></script></body></html>\n')
+        self.write("web/js/rootcall.js", "import api from './api.js';\napi.accounts.getAccount(id);\n")
+        self.assertEqual(web.scripts_of(self.legacy, "web/root.html")[:2], ["web/js/rootcall.js", "web/js/api.js"])
+        root = web.calls(self.legacy, ["web/root.html"])["web/root.html"]
+        self.assertEqual([(c["call"], c["program"]) for c in root["calls"]], [("getAccount", "ACCTV00C")])
+
+    def test_a_script_only_one_page_loads_is_that_pages_own(self):
+        self.write("web/js/close.js", "import api from './api.js';\napi.accounts.deposit(id, {});\n")
+        self.write("web/close.html", '<html><body><form></form><script type="module">\n'
+                                     "import './js/close.js';\nimport { lookup } from './js/components/header.js';\n</script></body></html>\n")
+        reached = web.calls(self.legacy, ["web/close.html", "web/account.html"])
+        close = reached["web/close.html"]["calls"]
+        self.assertEqual({(c["from"], c["shared"]) for c in close}, {("web/js/close.js", False), ("web/js/components/header.js", True)})
+        screen = {"file": "web/close.html", "map": "close", "title": "Close", "programs": [{"name": "web/close.html", "file": "web/close.html"}]}
+        found, linked = {"screens": []}, {"links": [], "keys": [], "reach": [], "screens_of_programs": {}}
+        web.join(found, linked, {"screens": [screen]}, {"links": [], "keys": [], "reach": [], "screens_of_programs": {}}, reached, {})
+        # its own script's programs, not the shared header's lookup (ACCTV00C is also deposit's, so compare by call)
+        self.assertEqual(sorted(c["call"] for c in screen["calls"] if not c["shared"]), ["deposit", "deposit"])
+        self.assertEqual([p["name"] for p in screen["programs"]], ["web/close.html", "ACCTV00C", "SIGN00C"])
+
+    def test_an_operation_at_a_bare_parameter_does_not_catch_every_url(self):
+        self.write("api/src/main/operations/%2F%7Bid%7D/get/operation.yaml", '---\nzasset: "ANYID"\n')
+        self.write("api/src/main/zosAssets/ANYID/zosAsset.yaml", '---\nproviderProperties:\n  program: "WRONG00C"\n')
+        self.write("web/js/other.js", "export async function users(id) {\n    return fetch(`/bankz/v1/users/${id}`);\n}\n")
+        self.write("web/users.html", '<html><body><form></form><script type="module" src="js/other.js"></script></body></html>\n')
+        users = web.calls(self.legacy, ["web/users.html"])["web/users.html"]
+        self.assertEqual(users["calls"], [])
+        self.assertEqual([c["url"] for c in users["open"]], ["/bankz/v1/users/${id}"])
+
+
 class WebDesignTest(SpecsTest):
+    def test_the_plan_names_the_web_pages_it_will_read(self):  # P4-17 (#543)
+        legacy = self.folder.root / "claude" / "legacy" / "demo"
+        front_end(legacy)
+        claude = FakeClaude(reader=read_views, journeys=good_journeys, screens=design, specs=written)
+        claude.root = self.folder.root / "claude"
+        plan = pipeline.run(self.folder, claude, plan_only=True)
+        self.assertEqual(len(plan["stages"]["web pages"]["redone"]), 1)  # one batch of the two pages, not read yet
+        self.assertEqual(claude.other_calls, [])  # a plan runs no step
+
     def test_the_pages_join_the_maps_in_the_inventory_the_flow_and_the_journeys(self):
         legacy = self.folder.root / "claude" / "legacy" / "demo"
         front_end(legacy)
@@ -180,5 +240,6 @@ class WebDesignTest(SpecsTest):
 
 def load_tests(loader, tests, pattern):
     suite = unittest.TestSuite(CallsTest(n) for n in vars(CallsTest) if n.startswith("test_"))
+    suite.addTests(ReviewFixesTest(n) for n in vars(ReviewFixesTest) if n.startswith("test_"))
     suite.addTests(WebDesignTest(n) for n in vars(WebDesignTest) if n.startswith("test_"))
     return suite

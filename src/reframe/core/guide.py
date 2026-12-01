@@ -420,7 +420,8 @@ def run(args) -> int:
     claude = {**picked["claude"], **brief_options(args)} if picked.get("claude") else None
     return commands.start(source=chosen, profile=sign.profile, ref=ref, mode=picked["mode"], region=sign.region, project=picked["project"],
                           graph=picked["graph"], terraform=None, foreground=bool(getattr(args, "foreground", False)), claude=claude,
-                          **({"legacy": legacy} if legacy else {}))
+                          **({"legacy": legacy} if legacy else {}),
+                          **({"stack": args.stack} if getattr(args, "stack", None) and not claude else {}))  # P4-17
 
 
 def setup_only(args) -> int:

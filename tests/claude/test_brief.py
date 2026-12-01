@@ -239,6 +239,15 @@ class BriefCommandTest(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
             self.assertNotEqual(self.start(tools="aws", brief=True), 0)
 
+    def test_a_run_without_claude_still_records_the_stack(self):  # P4-17 (#543): it was dropped without a word
+        from reframe.core import pipeline as core_pipeline
+        stopped = Stop(Outcome.REFUSED, "stopped here for the test")
+        with mock.patch.object(core_pipeline, "prepare", side_effect=stopped), contextlib.redirect_stderr(io.StringIO()):
+            self.assertNotEqual(self.start(tools="aws", stack=STACK, profile="test"), 0)
+        folder = commands.find_run(None)
+        self.assertEqual(folder.load("design/stack.json")["stack"], STACK)
+        self.assertNotIn("claude", folder.state)
+
     def test_on_a_finished_assessment_it_runs_just_the_brief(self):
         self.assertEqual(self.start(), 0)
         folder = commands.find_run(None)
