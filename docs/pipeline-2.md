@@ -20,21 +20,22 @@ Both results are model output: two runs of either tool can differ. The compariso
 In scope:
 
 - the plugin's analysis steps, in this order: `modernize-preflight`, `modernize-assess`, `modernize-map`, `modernize-extract-rules`. They are the plugin's counterpart of AWS Transform's assessment: inventory and domains, structure and business flows, business rules.
+- the plugin's planning step, `modernize-brief`, after `modernize-extract-rules`, only when the person asks for it with `--brief` (stage C4b). Added by the owner on 30 November 2026 (P2-16).
 - Claude Code run headless (`claude -p`) by Reframe's background worker, signed in with the person's Claude subscription (the default) or through Amazon Bedrock;
 - a pipeline 1 run that has not been torn down, so its snapshot and Neptune graph are still there.
 
-Out of scope: the plugin's planning and build steps (`modernize-brief`, `modernize-review`, `uplift`, `transform`, `reimagine`, `verify`, `harden`). The business review in the report takes the place of `modernize-review`.
+Out of scope: the plugin's build steps (`transform`, `reimagine`, `uplift`), `verify`, `harden` and `modernize-review`. The business review in the report takes the place of `modernize-review`, and the design (pipeline 4) is what engineers build from.
 
 ## 3. Commands
 
 | Command | What it does |
 |---|---|
-| `reframe claude [--run <id>] [--auth subscription\|bedrock] [--max-agents <n>] [--mode autonomous\|interactive] [--graph-load yes\|no]` | Runs stages C0 to C8 (below) on a run, in its own background worker, alongside pipeline 1 once the run's AWS resources exist. `--max-agents` defaults to 600; `--mode` to the run's mode; `--graph-load` to yes on a graph the run created and no on an existing cluster. |
+| `reframe claude [--run <id>] [--auth subscription\|bedrock] [--max-agents <n>] [--mode autonomous\|interactive] [--graph-load yes\|no] [--brief] [--stack "<stack>"]` | Runs stages C0 to C8 (below) on a run, in its own background worker, alongside pipeline 1 once the run's AWS resources exist. `--max-agents` defaults to 600; `--mode` to the run's mode; `--graph-load` to yes on a graph the run created and no on an existing cluster. `--brief` adds the plugin's brief (stage C4b); on a finished assessment it runs just the brief and builds Claude's review again. `--stack` gives the run's target stack. |
 | `reframe compare [--run <id>] [--open]` | Builds the comparison page again from both results, and opens it. |
 
 `reframe status`, `events`, `answer`, `resume`, `report` and `teardown` cover pipeline 2 as well. The home screen shows both pipelines for each run and has menu entries for both commands.
 
-**The guided run.** In `reframe run`'s choices step, one more question: *Assess the same snapshot with Claude as well?* The default answer is yes. With yes, Reframe also asks how Claude signs in (section 4, stage C0) and the agent limit for rule extraction (stage C4). With no, the home screen suggests `reframe claude` later.
+**The guided run.** In `reframe run`'s choices step, one more question: *Assess the same snapshot with Claude as well?* The default answer is yes. With yes, Reframe also asks how Claude signs in (section 4, stage C0) and the agent limit for rule extraction (stage C4). With no, the home screen suggests `reframe claude` later. The guided run does not offer the brief; `reframe run --brief [--stack "<stack>"]` asks for it, with or without `--source`.
 
 ### Alongside pipeline 1
 
@@ -144,6 +145,23 @@ If extraction stops on Claude's usage limit, `reframe resume` continues the same
 
 A step's tokens and cost cover its whole Claude session, its agents included, as Claude Code's `modelUsage` and `total_cost_usd` give them. On a resumed session they include the earlier attempts, so the receipt of the last attempt is the step's total.
 
+### Stage C4b: the plugin's brief (when asked for)
+
+Only with `--brief` on `reframe run` or `reframe claude`; it is off by default, since it costs Claude usage and needs a target stack. After rule extraction, Reframe runs `modernize-brief <project> [target-stack]`. The plugin writes one document, `MODERNIZATION_BRIEF.md`: the objective, the target architecture with its versions, 3 to 6 phases (each naming its modules, build command, risks and entry criteria), and open questions. It reads the assessment, the map and the rules, and changes no code. Reframe never runs the build commands the phases name.
+
+**The target stack.** There is no default. One target stack per run is shared by the brief and the design (pipeline 4):
+
+- `--stack "<front end>; <back end>; <data>"` on `reframe run`, `reframe claude` or `reframe design` records it in `design/stack.json`, with who gave it and when, and the brief is written for it;
+- with none given, the brief passes no stack and the plugin recommends one. The recommendation is never written to `design/stack.json`: the design still asks the engineer.
+
+Either way the stack used, or "the plugin's recommendation", is recorded as a decision (`claude-brief-stack` in `decisions.json`), and Claude's review lists it with Reframe's other answers.
+
+**Headless.** The step's prompt says the question pop-up is not available, that the person approves the brief later, outside the run, and to build nothing. Reframe's policy denies the web tools and the sandbox has no network, so the plugin cannot look versions up: it marks them `unverified` for a person to pin, as its own rules say.
+
+**What it is for.** The brief is the plugin's view of the phases, kept as written. The design's package (pipeline 4) is what engineers build from, and the brief never overrides it. If the run's target stack changes after the brief was written, Claude's review says the brief was written for another stack.
+
+On a run whose Claude assessment is done, `reframe claude --brief` runs just the brief: steps with receipts are not run again, and Claude's review is built again with the brief in it. The snapshot is checked after the brief as after the other steps.
+
 ### Stage C5: retrieval
 
 Reframe reads the plugin's outputs into its report model, keeping the files as written:
@@ -156,6 +174,7 @@ Reframe reads the plugin's outputs into its report model, keeping the files as w
 | `BUSINESS_RULES.md`, `rules_result.json` | Rule cards: name, category, priority (P0, P1, P2), source `file:line`, plain English, Given/When/Then, parameters, edge cases, suspected defects, confidence, SME questions |
 | `DATA_OBJECTS.md` | Core records and the rules that use them |
 | `REPORT.html`, `TOPOLOGY.html` | The plugin's own pages, linked from Reframe's report |
+| `MODERNIZATION_BRIEF.md` | The plugin's brief, when asked for (stage C4b): shown in Claude's review as written and linked from it |
 
 At the end, the snapshot's hash is checked again, to prove nothing in `legacy/` changed.
 
@@ -198,7 +217,7 @@ Claude's review is built as soon as stage C7 is done. The comparison and the AI 
 - **Overview → domain → function → capability → requirement.** Requirements and functions are labelled "generated by Reframe from Claude's results". Under each requirement are the plugin's rule cards behind it (Given/When/Then, priority, confidence, source line).
 - **Rule cards by domain and module**, exactly as the plugin wrote them.
 - **SME questions as open questions**, with the plugin's confidence.
-- **Technical detail:** inventory, debt, security, data objects, flows, and links to the plugin's own pages.
+- **Technical detail:** inventory, debt, security, data objects, flows, the plugin's brief when asked for, and links to the plugin's own pages and its brief.
 
 Review marks and their export work as in pipeline 1, and name the tool.
 

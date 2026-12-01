@@ -15,6 +15,10 @@ from reframe.source.profile import FAMILIES
 
 # how Claude signs in; the same as reframe.claude.preflight.AUTHS, kept here so the CLI starts without loading it
 AUTHS = ("subscription", "api-key", "bedrock")
+BRIEF_HELP = ("also run the plugin's brief after rule extraction: its phased plan for the target stack, which reads the results and "
+              "builds nothing (off by default)")
+STACK_HELP = ('the run\'s target stack, "<front end>; <back end>; <data>", shared with reframe design; never chosen for you, so '
+              "without it the brief uses the plugin's recommendation")
 
 HANDLERS = {
     "run": "reframe.core.commands:run",
@@ -74,6 +78,8 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--auth", choices=AUTHS, default=None,
                      help="how Claude signs in: your Claude subscription (default), an Anthropic API key in ANTHROPIC_API_KEY, or Amazon Bedrock "
                           "(with --tools claude, --profile and --region are used for Bedrock only)")
+    run.add_argument("--brief", action="store_true", help=BRIEF_HELP)
+    run.add_argument("--stack", help=STACK_HELP)
 
     setup = command("setup", "Check and set up the prerequisites and the AWS sign-in, without starting a run")
     setup.add_argument("--tools", choices=("both", "claude"), default="both",
@@ -109,6 +115,8 @@ def parser() -> argparse.ArgumentParser:
     claude.add_argument("--mode", choices=("autonomous", "interactive"), default=None, help="default: the run's mode")
     claude.add_argument("--graph-load", choices=("yes", "no"), default=None,
                         help="load Claude's graph into the cluster (default: yes on a graph the run created, no on an existing cluster)")
+    claude.add_argument("--brief", action="store_true", help=BRIEF_HELP + "; on a finished assessment, runs just the brief")
+    claude.add_argument("--stack", help=STACK_HELP)
     claude.add_argument("--foreground", action="store_true", help="run in this terminal instead of a background worker")
 
     reconcile = command("reconcile", "The reconciliation: decide every rule the two assessments do not agree on (with Claude only, every rule) "

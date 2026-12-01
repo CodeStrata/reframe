@@ -13,6 +13,11 @@ from reframe.core.runfolder import RunFolder, claude_only, iso, new_run, project
 
 def run(args) -> int:
     """With --source, start at once and ask nothing; without it, the guided run (reframe.core.guide)."""
+    from reframe.core.guide import brief_options
+    asked = brief_options(args)  # the plugin's brief and the target stack, only when given
+    if asked.get("brief") and getattr(args, "tools", "both") == "aws":
+        return commands._fail(Stop(Outcome.REFUSED, "--brief is a step of Claude's code-modernization plugin, so it needs Claude: "
+                                                    "use --tools both or --tools claude"))
     if not args.source:
         from reframe.core import guide
         return guide.run(args)
@@ -21,7 +26,7 @@ def run(args) -> int:
         return commands.start_claude_only(source=args.source, ref=args.ref, mode=args.mode, project=args.project, foreground=args.foreground,
                                  max_agents=getattr(args, "max_agents", None), auth=auth,
                                  profile=args.profile if auth == "bedrock" else None, region=args.region if auth == "bedrock" else None,
-                                 legacy=getattr(args, "legacy", None))
+                                 legacy=getattr(args, "legacy", None), **asked)
     legacy = getattr(args, "legacy", None)
     if legacy and legacy != "mainframe":  # AWS Transform is offered only for the mainframe (docs/any-legacy.md, section 5.1)
         return commands._fail(Stop(Outcome.REFUSED, f"--legacy {legacy}: AWS Transform writes requirements only for mainframe code, so "
@@ -34,7 +39,7 @@ def run(args) -> int:
     both = getattr(args, "tools", "both") == "both"  # the Claude assessment alongside, as the guided run offers by default
     return commands.start(source=args.source, profile=profile, ref=args.ref, mode=args.mode, region=args.region or saved.get("region") or "us-east-1",
                  project=args.project, graph=args.graph, terraform=args.terraform, foreground=args.foreground,
-                 claude={"auth": auth, "max_agents": getattr(args, "max_agents", None)} if both else None, legacy=legacy)
+                 claude={"auth": auth, "max_agents": getattr(args, "max_agents", None), **asked} if both else None, legacy=legacy)
 
 
 def start(*, source: str, profile: str, ref: str | None, mode: str, region: str, project: str | None, graph: str | None,
@@ -57,7 +62,8 @@ def start(*, source: str, profile: str, ref: str | None, mode: str, region: str,
     ctx = pipeline.Context.load(folder)
     if claude:
         from reframe.claude import pipeline as claude_pipeline
-        claude_pipeline.request(ctx, auth=claude.get("auth", "subscription"), max_agents=claude.get("max_agents"), mode=mode)
+        claude_pipeline.request(ctx, auth=claude.get("auth", "subscription"), max_agents=claude.get("max_agents"), mode=mode,
+                                brief=bool(claude.get("brief")), stack=claude.get("stack"))
         folder.update(claude_after=True)
     try:
         ui.hint("Checking everything the run needs (preflight)…")
@@ -82,7 +88,7 @@ def start(*, source: str, profile: str, ref: str | None, mode: str, region: str,
 
 def start_claude_only(*, source: str, ref: str | None, mode: str, project: str | None, foreground: bool,
                       max_agents: int | None = None, auth: str = "subscription", profile: str | None = None, region: str | None = None,
-                      legacy: str | None = None) -> int:
+                      legacy: str | None = None, brief: bool = False, stack: str | None = None) -> int:
     """A Claude-only run (docs/release-1.md, section 2): the snapshot and the Claude assessment, in one commands.worker, with no AWS resources.
     With Amazon Bedrock, the AWS profile (or a Bedrock API key) is used to sign Claude in, and for nothing else."""
     from reframe.claude import pipeline as claude_pipeline
@@ -97,7 +103,7 @@ def start_claude_only(*, source: str, ref: str | None, mode: str, project: str |
         return commands._fail(error if isinstance(error, Stop) else Stop(Outcome.REFUSED, str(error)))
     folder.update(tools="claude", project=project, source=source, ref=ref, mode=mode, started_at=iso(), stage="snapshot", status="RUNNING",
                   **({"profile": profile, "region": region or "us-east-1"} if profile else {}), **({"legacy": legacy} if legacy else {}))
-    claude_pipeline.request(pipeline.Context.load(folder), auth=auth, max_agents=max_agents, mode=mode)
+    claude_pipeline.request(pipeline.Context.load(folder), auth=auth, max_agents=max_agents, mode=mode, brief=brief, stack=stack)
     ui.section(f"Run {folder.root.name} · Claude only")
     signin = {"subscription": "your Claude subscription", "api-key": "your Anthropic API key",
               "bedrock": f"Amazon Bedrock{' with profile ' + profile if profile else ''}"}[auth]
@@ -291,8 +297,10 @@ def claude(args) -> int:
     if state.get("torn_down"):
         return commands._fail(Stop(Outcome.REFUSED, f"run {folder.root.name} is torn down; the Claude assessment needs a run whose resources are still there"))
     ctx = pipeline.Context.load(folder)
-    settings = claude_pipeline.request(ctx, auth=args.auth, max_agents=args.max_agents, mode=args.mode, graph_load=args.graph_load)
-    if (folder.state.get("claude") or {}).get("status") == Outcome.DONE.value:
+    settings = claude_pipeline.request(ctx, auth=args.auth, max_agents=args.max_agents, mode=args.mode, graph_load=args.graph_load,
+                                       brief=bool(getattr(args, "brief", False)), stack=getattr(args, "stack", None))
+    done = (folder.state.get("claude") or {}).get("status") == Outcome.DONE.value
+    if done and not claude_pipeline.brief_due(ctx):
         ui.ok(f"The Claude assessment is already done for run {folder.root.name}. reframe compare --open shows the comparison.")
         return 0
     pid = folder.worker_pid("claude")
@@ -310,6 +318,12 @@ def claude(args) -> int:
     if args.foreground:
         return commands.worker(type("Args", (), {"folder": str(folder.root), "task": "claude"})())
     pid = commands._start_worker(folder, "claude")
+    if done:  # only the brief is left: the steps with receipts are not run again
+        ui.panel(f"The plugin's brief runs in the background (process {pid}), after the finished assessment; the plugin puts it at about "
+                 "five minutes. Claude's review is built again with the brief in it.\n"
+                 "Follow it:        reframe status   ·   reframe events --follow\n"
+                 "When it is done:  reframe report --open", "Started", "green")
+        return 0
     ui.panel(f"The Claude assessment runs in the background (process {pid}), alongside the AWS Transform assessment if it is still running; on CardDemo it "
              "takes about two hours.\n"
              "Follow it:        reframe status   ·   reframe events --follow\n"

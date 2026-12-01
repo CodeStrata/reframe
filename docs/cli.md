@@ -111,6 +111,8 @@ Assess legacy source with Claude, and mainframe source with AWS Transform beside
 | `--legacy mainframe\|java\|dotnet\|web-script\|front-end\|native\|4gl\|mixed` | the codebase's family, overriding the stack profile Reframe works out after the snapshot (docs/any-legacy.md, section 4); AWS Transform is offered only for mainframe |
 | `--max-agents <max_agents>` | the agent limit for Claude's rule extraction (default 600; use 650 or more for CardDemo) |
 | `--auth subscription\|api-key\|bedrock` | how Claude signs in: your Claude subscription (default), an Anthropic API key in ANTHROPIC_API_KEY, or Amazon Bedrock (with --tools claude, --profile and --region are used for Bedrock only) |
+| `--brief` | also run the plugin's brief after rule extraction: its phased plan for the target stack, which reads the results and builds nothing (off by default) |
+| `--stack <stack>` | the run's target stack, `"<front end>; <back end>; <data>"`, shared with reframe design; never chosen for you, so without it the brief uses the plugin's recommendation |
 
 ```bash
 reframe run                                             # guided: asks for everything it needs
@@ -120,6 +122,7 @@ reframe run --tools claude --auth api-key --source app.zip   # Claude only, bill
 reframe run --tools claude --auth bedrock --profile bedrock-dev --region us-west-2 --source app.zip   # Claude on Bedrock; no AWS resources
 reframe run --source ~/code/app --ref release-1         # a local Git checkout, at a branch, tag or commit
 reframe run --source app.zip --mode interactive         # a ZIP file; you answer AWS's questions with reframe answer
+reframe run --tools claude --source app.zip --brief --stack "React; Java 21 with Spring Boot; PostgreSQL"   # with the plugin's brief for that stack
 ```
 
 ### `reframe setup`
@@ -214,11 +217,14 @@ The Claude assessment: assess the same snapshot with Claude's code-modernization
 | `--max-agents <max_agents>` | the agent limit for rule extraction (default: 600) |
 | `--mode autonomous\|interactive` | default: the run's mode |
 | `--graph-load yes\|no` | load Claude's graph into the cluster (default: yes on a graph the run created, no on an existing cluster) |
+| `--brief` | also run the plugin's brief after rule extraction: its phased plan for the target stack, which reads the results and builds nothing (off by default); on a finished assessment, runs just the brief |
+| `--stack <stack>` | the run's target stack, `"<front end>; <back end>; <data>"`, shared with reframe design; never chosen for you, so without it the brief uses the plugin's recommendation |
 | `--foreground` | run in this terminal instead of a background worker |
 
 ```bash
 reframe claude                   # start the Claude assessment on the latest run, now or as soon as its AWS resources exist
 reframe claude --max-agents 650  # a higher agent limit, so a larger estimate does not stop to ask
+reframe claude --brief           # add the plugin's brief; with no --stack, the plugin recommends one
 ```
 
 ### `reframe reconcile`

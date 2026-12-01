@@ -1,4 +1,5 @@
-"""Stages C2 to C4: the plugin's preflight, assess, map and rule extraction, each run headless (docs/pipeline-2.md).
+"""Stages C2 to C4: the plugin's preflight, assess, map and rule extraction, and its brief when asked for, each run
+headless (docs/pipeline-2.md). Its build steps (transform, reimagine, uplift) and harden are never run.
 
 Each step leaves a receipt in claude-steps/<step>.json with its outcome, time, turns, tokens and cost, so a resumed
 run skips what is done. A step that ends on Claude's usage limit or a sign-in problem stops the run; `reframe resume`
@@ -19,7 +20,8 @@ from reframe.core.errors import Outcome, Stop
 from reframe.core.runfolder import RunFolder, iso
 
 PREFIX = "/code-modernization:modernize-"
-EXPECTED = {"preflight": "PREFLIGHT.md", "assess": "ASSESSMENT.md", "map": "topology.json", "extract-rules": "BUSINESS_RULES.md"}
+EXPECTED = {"preflight": "PREFLIGHT.md", "assess": "ASSESSMENT.md", "map": "topology.json", "extract-rules": "BUSINESS_RULES.md",
+            "brief": "MODERNIZATION_BRIEF.md"}
 
 # The plugin's five preflight questions (commands/modernize-preflight.md, Check 0), with Reframe's answers for autonomous mode.
 QUESTIONS = [
@@ -35,7 +37,7 @@ QUESTIONS = [
      "Everything: this pass is analysis only, and nothing in the source may change."),
 ]
 
-STEP_HOURS = {"preflight": 0.5, "assess": 1, "map": 1.5, "extract-rules": 4}
+STEP_HOURS = {"preflight": 0.5, "assess": 1, "map": 1.5, "extract-rules": 4, "brief": 1}
 
 
 def receipts(folder: RunFolder) -> dict[str, Any]:
@@ -220,6 +222,16 @@ def extract_prompt(system: str, size: dict[str, Any], limit: int) -> str:
             f"Reframe ran the plugin's shard builder and showed this estimate to the person: {size['shards']} shards, about "
             f"{size['agents_low']} to {size['agents_high']} agents. It is within the agent limit they set ({limit} agents), so the "
             "run is authorized: launch all shards now without asking again (the question pop-up is not available here).")
+
+
+def brief_prompt(system: str, stack: str | None) -> str:
+    """The plugin's planning step (commands/modernize-brief.md: `<system> [target-stack]`), after the rules (P2-16). With no
+    stack, the plugin takes the one in INTENT.md, which Reframe leaves unchosen, so it recommends one from the assessment."""
+    command = f"{PREFIX}brief {system}" + (' "' + stack.replace('"', "'") + '"' if stack else "")
+    given = ("The target stack is the person's choice, given to Reframe: keep it as written." if stack else
+             "No target stack was given: recommend one from the assessment, as the command describes.")
+    return (f"{command}\n\n{given} The question pop-up is not available here, so do not ask. The person approves the brief later, "
+            "outside this session: write the brief, refresh the report, summarise it and stop. Build nothing.")
 
 
 def extract_resume_prompt(system: str) -> str:
