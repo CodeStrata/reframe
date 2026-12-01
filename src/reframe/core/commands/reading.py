@@ -198,7 +198,7 @@ def _claude_status(folder: RunFolder, state: dict[str, Any]) -> None:
         ui.warn("The Claude assessment is waiting for an answer. See it with: reframe answer")
     from reframe.claude.steps import receipts
     rows = []
-    order = {"preflight": 0, "assess": 1, "map": 2, "extract-rules": 3}
+    order = {"preflight": 0, "assess": 1, "map": 2, "extract-rules": 3, "brief": 4}
     for name, value in sorted(receipts(folder).items(), key=lambda item: order.get(item[0], 9)):
         rows.append((name, "[green]✓ done[/]" if value.get("ok") else f"[yellow]{value.get('problem') or 'running'}[/]",
                      (f"{value.get('seconds', 0) // 60} min" if value.get("seconds") else "") + (" (from the spike)" if value.get("seeded_from") else ""),

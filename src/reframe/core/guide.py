@@ -357,6 +357,13 @@ def summary(chosen_source: str, ref: str | None, sign: setup.SignIn, picked: dic
     return ui.yes("Start the run?")
 
 
+def brief_options(args, legacy: str | None = None) -> dict[str, Any]:
+    """--brief and --stack (and the family, for a Claude-only run), only when given: the plugin's brief is asked for,
+    never offered by the guided run."""
+    given = (("brief", bool(getattr(args, "brief", False))), ("stack", getattr(args, "stack", None)), ("legacy", legacy))
+    return {key: value for key, value in given if value}
+
+
 def run(args) -> int:
     from reframe.core import commands
     if not ui.interactive():
@@ -382,7 +389,7 @@ def run(args) -> int:
                 return 0
             return commands.start_claude_only(source=chosen, ref=ref, mode=picked["mode"], project=picked["project"],
                                               foreground=bool(getattr(args, "foreground", False)), max_agents=picked["claude"]["max_agents"],
-                                              auth=picked["claude"]["auth"], **({"legacy": legacy} if legacy else {}))
+                                              auth=picked["claude"]["auth"], **brief_options(args, legacy))
         if not prerequisites(m):
             return 1
         sign = sign_in()
@@ -401,7 +408,7 @@ def run(args) -> int:
                 return 0
             return commands.start_claude_only(source=chosen, ref=ref, mode=picked["mode"], project=picked["project"],
                                               foreground=bool(getattr(args, "foreground", False)), max_agents=picked["claude"]["max_agents"],
-                                              auth=picked["claude"]["auth"], **({"legacy": legacy} if legacy else {}))
+                                              auth=picked["claude"]["auth"], **brief_options(args, legacy))
         picked = choices(chosen)
         if not summary(chosen, ref, sign, picked):
             ui.hint("Nothing was started or created.")
@@ -410,8 +417,9 @@ def run(args) -> int:
         ui.console.print()
         ui.hint("Stopped. Nothing was started or created.")
         return 130
+    claude = {**picked["claude"], **brief_options(args)} if picked.get("claude") else None
     return commands.start(source=chosen, profile=sign.profile, ref=ref, mode=picked["mode"], region=sign.region, project=picked["project"],
-                          graph=picked["graph"], terraform=None, foreground=bool(getattr(args, "foreground", False)), claude=picked.get("claude"),
+                          graph=picked["graph"], terraform=None, foreground=bool(getattr(args, "foreground", False)), claude=claude,
                           **({"legacy": legacy} if legacy else {}))
 
 

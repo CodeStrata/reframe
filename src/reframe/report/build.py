@@ -17,6 +17,7 @@ from typing import Any
 
 import yaml
 
+from reframe.claude.retrieve import BRIEF
 from reframe.core.runfolder import RunFolder, iso
 from reframe.transform import documents
 from reframe.transform.traceability import load as load_traceability
@@ -222,11 +223,22 @@ def render_markdown(text: str) -> str:
                            + "".join("<tr>" + "".join(f"<td>{_inline(c)}</td>" for c in row) + "</tr>" for row in body) + "</tbody></table></div>")
             table = []
 
+    fence: list[str] | None = None  # a fenced block (a Mermaid diagram, say), shown as it is written
     for raw in text.splitlines():
         line = raw.rstrip()
         stripped = line.strip()
+        if fence is not None:
+            if stripped.startswith("```"):
+                out.append("<pre><code>" + html.escape("\n".join(fence), quote=False) + "</code></pre>")
+                fence = None
+            else:
+                fence.append(line)
+            continue
         heading = re.match(r"^(#{1,6})\s+(.*)$", stripped)
-        if heading:
+        if stripped.startswith("```"):
+            flush()
+            fence = []
+        elif heading:
             flush()
             level = min(len(heading.group(1)) + 1, 6)
             out.append(f"<h{level}>{_inline(heading.group(2))}</h{level}>")
@@ -252,6 +264,8 @@ def render_markdown(text: str) -> str:
                 flush()
             paragraph.append(stripped)
     flush()
+    if fence:  # a block left open at the end
+        out.append("<pre><code>" + html.escape("\n".join(fence), quote=False) + "</code></pre>")
     return "\n".join(out)
 
 
@@ -283,6 +297,19 @@ CLAUDE: dict[str, Any] = {"key": "claude", "name": "Claude (code-modernization p
                             "results, outside the plugin. The rule cards and the open questions are as the plugin wrote them."}
 EARS = {"ubiquitous": "Ubiquitous", "event-driven": "Event-driven", "state-driven": "State-driven", "unwanted behaviour": "Unwanted",
         "optional feature": "Optional", "complex": "Complex"}
+
+
+def brief_section(folder: RunFolder, brief: str) -> dict[str, Any]:
+    """The plugin's brief (P2-16), shown as the plugin wrote it, with the stack it was written for and what it is for."""
+    used = (folder.state.get("claude") or {}).get("brief_stack")
+    now = (folder.load("design/stack.json") or {}).get("stack")  # the run's one target stack, shared with the design
+    note = ("The plugin's modernize-brief step wrote this for the target stack the person gave: " + used + "." if used else
+            "The plugin's modernize-brief step wrote this with no target stack given, so the stack in it is the plugin's recommendation.")
+    note += (" It is kept as the plugin wrote it: the plugin's view of the phases. The design's package (reframe design) is what "
+             "engineers build from, and the brief never overrides it.")
+    if now and now != used:
+        note += f" The run's target stack is now {now}, so this brief was written for another stack."
+    return {"title": "The plugin's brief", "html": f"<p>{html.escape(note)}</p>" + render_markdown(brief)}
 
 
 def collect_claude(folder: RunFolder) -> dict[str, Any]:
@@ -387,11 +414,15 @@ def collect_claude(folder: RunFolder) -> dict[str, Any]:
         f"<p>{html.escape(CLAUDE['generated_note'])}</p><p>Reframe asked Claude once per domain, with only the plugin's results for that domain. "
         f"Every requirement cites a rule card or a file and line that exist; {generated.get('dropped', 0)} proposed requirements cited neither and were dropped. "
         f"{generated.get('rules_cited', 0)} of {generated.get('rules_total', 0)} rule cards are cited by a requirement.</p>")})
+    if model.get("brief"):
+        sections.append(brief_section(folder, model["brief"]))
     data_objects = "".join(f"<h3>{html.escape(s['title'])}</h3>" + render_markdown(s["markdown"]) for s in model.get("data_objects") or [] if s.get("title"))
     up = "../../../"
     pages = [["The plugin's own report", up + model["links"]["REPORT.html"], "REPORT.html"]] if (model.get("links") or {}).get("REPORT.html") else []
     if (model.get("links") or {}).get("TOPOLOGY.html"):
         pages.append(["The plugin's interactive map", up + model["links"]["TOPOLOGY.html"], "TOPOLOGY.html"])
+    if (model.get("links") or {}).get(BRIEF):
+        pages.append(["The plugin's brief", up + model["links"][BRIEF], BRIEF])
     decisions = [d for d in folder.load("decisions.json", []) if str(d.get("question", "")).startswith("claude")]
     return {
         "generated_at": iso(), "run": folder.root.name, "project": project, "tool": CLAUDE,

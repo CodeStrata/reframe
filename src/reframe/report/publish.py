@@ -1,10 +1,10 @@
 """`reframe publish`: a cleaned copy of a run's reports, for people who don't run Reframe (docs/sharing.md, S-01).
 
 The copy holds AWS Transform's review (aws/) and its own catalog and coverage report (aws/transform/), Claude's review
-(claude/) and the plugin's own report and map (claude/plugin/), the comparison (comparison/), the reconciled review
-(reconciled/), the design and the prototype (design/), and an index page. The Reframe pages are rendered again from
-their data with links that work inside the copy, and every page gets a bar that says where it is and links to the
-other parts. Every file is then cleaned of the run's identifiers, and the whole copy is checked
+(claude/) and the plugin's own report and map, with its brief when asked for (claude/plugin/), the comparison
+(comparison/), the reconciled review (reconciled/), the design and the prototype (design/), and an index page. The
+Reframe pages are rendered again from their data with links that work inside the copy, and every page gets a bar that
+says where it is and links to the other parts. Every file is then cleaned of the run's identifiers, and the whole copy is checked
 for each kind; if any is left, nothing is written and the file is named.
 """
 
@@ -21,6 +21,8 @@ import tempfile
 from pathlib import Path
 from typing import Any, Iterable
 
+from reframe.claude.retrieve import BRIEF
+from reframe.claude.retrieve import PAGES as PLUGIN_PAGES
 from reframe.core.errors import Outcome, Stop
 from reframe.core.runfolder import RunFolder, iso
 
@@ -279,10 +281,12 @@ def publish(folder: RunFolder, target: Path) -> dict[str, Any]:
     if claude:
         data = build.collect_claude(folder)
         data["nav"] = ([] if alone else [["AWS Transform's review", "../aws/index.html"]]) + ([["AWS Transform and Claude compared", "../comparison/index.html"]] if both else []) + to_reconciled
-        data["links"] = {"pages": [["The plugin's own report", "plugin/REPORT.html", "REPORT.html"], ["The plugin's interactive map", "plugin/TOPOLOGY.html", "TOPOLOGY.html"]]}
-        pages["claude/index.html"] = _render(build.TEMPLATE, data, f"Business review (Claude): {data['project']}")
         analysis = paths(folder)["analysis"]
-        for name in ("REPORT.html", "TOPOLOGY.html"):
+        data["links"] = {"pages": [["The plugin's own report", "plugin/REPORT.html", "REPORT.html"], ["The plugin's interactive map", "plugin/TOPOLOGY.html", "TOPOLOGY.html"]]
+                         # the plugin's brief, when it was asked for (P2-16): Markdown as the plugin wrote it, beside its pages
+                         + ([["The plugin's brief", f"plugin/{BRIEF}", BRIEF]] if (analysis / BRIEF).exists() else [])}
+        pages["claude/index.html"] = _render(build.TEMPLATE, data, f"Business review (Claude): {data['project']}")
+        for name in PLUGIN_PAGES:
             if (analysis / name).exists():
                 pages[f"claude/plugin/{name}"] = (analysis / name).read_text(errors="replace")
     if both:

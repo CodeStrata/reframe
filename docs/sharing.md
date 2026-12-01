@@ -14,7 +14,7 @@ People who review the results (business users, subject-matter experts, a client)
 - AWS Transform's own pages as it wrote them: its business-function catalog and its specifications with the coverage report (`aws/transform/`), linked from its review;
 - Claude's business review (`claude/index.html`), when pipeline 2 ran;
 - the comparison (`comparison/index.html`), when both did;
-- the plugin's own report and interactive map (`claude/plugin/`), never its `SECRETS.local.md`;
+- the plugin's own report and interactive map (`claude/plugin/`), and its brief as it wrote it (`MODERNIZATION_BRIEF.md`) when it was asked for, never its `SECRETS.local.md`;
 - the reconciled review (`reconciled/index.html`) and the design with its prototype (`design/`), when pipelines 3 and 4 ran;
 - an index page naming the source, its commit and SHA-256, when each assessment ran, and the tool versions.
 
