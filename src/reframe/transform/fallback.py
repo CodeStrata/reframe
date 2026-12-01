@@ -1,0 +1,141 @@
+"""P1-29: a checked Claude step for AWS Transform's chat questions that no recorded shape covers (docs/specification.md,
+section 5).
+
+AWS Transform's chat is an AI agent that words its questions differently on every run, so an autonomous run answered only
+from recorded shapes (reframe.transform.answers) stops for a person each time it meets a new wording. The owner's decision
+(1 December 2026): in autonomous mode such a question goes to a Claude step, on by default, and the reply it chose is shown
+in reframe status and kept in the run's decisions.
+
+The step reads AWS's message, the recent chat, the job's plan and the run's fixed intent (assess the whole source, English
+only, proceed, never cancel or delete). It has no tools, and it answers in a fixed form: one intent from a small allowed
+set, each a reply Reframe already sends in a recorded case, or one of the options AWS itself listed, or "wait". Reframe
+checks the answer before anything is sent:
+- "proceed" is never sent to a question that speaks of cancelling, stopping or dropping something;
+- an option must be one AWS listed, word for word, and must not cancel, restart with a different selection or drop part
+  of the source;
+- "wait", an answer the step is not sure of, or one that fails a check, goes to the person, with the step's suggestion.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any, Callable
+
+from reframe.transform.answers import Answer, Question, closing_line, plain
+
+INTENT = ("This run assesses a legacy codebase with AWS Transform's plan \"Assess and reimagine\" in autonomous mode. Its intent is "
+          "fixed: assess the whole source (every business domain, the business functions in no domain, and the programs in no "
+          "business function), English only, no collaborators, and keep the job going. It never cancels, stops, deletes or "
+          "narrows the selection.")
+# The replies the step may choose, by intent; "selection" and "recover" are filled in by the driver from the run itself.
+FIXED = {"proceed": "Yes, proceed.",
+         "status": "Please continue the workflow that is already in progress; this is not a new request. What is its status?",
+         "english": "English only, no translations."}
+INTENTS = ("proceed", "status", "english", "selection", "recover", "option", "wait")
+RISKY = re.compile(r"\b(cancel\w*|stop\w*|delet\w*|remov\w*|drop\w*|exclud\w*|skip\w*|abort\w*|start over|different selection|"
+                   r"fewer|narrow\w*|only (?:the|one|some))\b", re.I)
+SCHEMA = {"type": "object", "required": ["intent", "reason", "sure"], "properties": {
+    "intent": {"type": "string", "enum": list(INTENTS)},
+    "option": {"type": "string"},
+    "reason": {"type": "string"},
+    "sure": {"type": "boolean"}}}
+PROMPT = """You answer one question from AWS Transform's chat for a run that cannot stop to ask a person. Answer only with the JSON.
+
+{intent}
+
+AWS's question:
+<<<
+{question}
+>>>
+
+The recent chat, oldest first (AWS is SYSTEM, the run is USER):
+<<<
+{chat}
+>>>
+
+The job's plan: {plan}
+
+Choose the one intent that keeps the job going toward that intent:
+- "proceed": AWS asks to confirm or proceed with what the run already chose. Reply "Yes, proceed."
+- "status": AWS asks what to do about a workflow it says is already running. Reply that it should continue, and ask its status.
+- "english": AWS asks about output languages. Reply "English only."
+- "selection": AWS asks again which business functions to reimagine. Reframe resends the run's own selection.
+- "recover": AWS says the workflow is in progress, but its plan shows no reimagine steps and nothing is running.
+- "option": AWS lists options, and one of them keeps the whole source and the job going. Put that option in "option", copied word for word from AWS's message.
+- "wait": anything else, anything that would cancel, stop, delete, restart with a different selection or leave part of the source out, or when you are not sure.
+Set "sure" to false unless the question clearly fits the intent you chose. Give the reason in one sentence."""
+
+
+def _words(text: str) -> str:
+    return re.sub(r"\s+", " ", plain(text)).strip().casefold()
+
+
+def check(reply: dict[str, Any], question: Question, texts: dict[str, str]) -> tuple[Answer | None, str]:
+    """The reply to send, or None with why it waits for the person. `texts` holds the reply for each intent."""
+    intent, reason = str(reply.get("intent") or ""), str(reply.get("reason") or "").strip()
+    if intent not in INTENTS or intent == "wait":
+        return None, f"the step chose to wait: {reason or 'no reason given'}"
+    if reply.get("sure") is not True:
+        return None, f"the step was not sure ({intent}): {reason}"
+    if intent == "option":
+        option = str(reply.get("option") or "").strip().strip("*").strip()
+        if not option or _words(option) not in _words(question.text):
+            return None, f"the option it chose is not one AWS listed: {option[:120]!r}"
+        if RISKY.search(option):
+            return None, f"the option it chose would cancel, stop or leave something out: {option[:120]!r}"
+        return Answer(option, f"AWS's chat question had no recorded shape; Reframe's fallback chose AWS's option: {reason}"), ""
+    if intent == "proceed" and RISKY.search(closing_line(question.text) or question.text):
+        return None, "the question speaks of cancelling, stopping or dropping something, so a plain yes is not sent"
+    text = texts.get(intent) or ""
+    if not text:
+        return None, f"the run has no reply for {intent!r} yet"
+    return Answer(text, f"AWS's chat question had no recorded shape; Reframe's fallback chose {intent!r}: {reason}"), ""
+
+
+def ask(claude, workdir: Path, question: Question, messages: list[dict[str, Any]], plan: Any) -> dict[str, Any] | None:
+    """The step's reply, or None when the step did not finish (not signed in, the usage limit, a failure)."""
+    chat = "\n".join(f"{m.get('messageOrigin', '?')}: {str(m.get('text') or '')[:600]}"
+                     for m in sorted(messages, key=lambda m: str(m.get("createdAt")))[-8:])
+    prompt = PROMPT.format(intent=INTENT, question=question.text[:3000], chat=chat or "(none)", plan=json.dumps(plan)[:1500])
+    step = claude.run(f"aws-fallback-{re.sub(r'[^A-Za-z0-9-]', '', question.id)[:40]}", prompt, timeout=600, schema=SCHEMA)
+    if not step.ok:
+        return None
+    reply = claude.structured(step)
+    return reply if isinstance(reply, dict) else None
+
+
+def for_run(folder, auth: str | None = None) -> Callable[..., tuple[Answer | None, str]]:
+    """The fallback for one run: a Claude Code session with no tools, in its own folder, made when first needed."""
+    made: dict[str, Any] = {}
+
+    def fallback(question: Question, messages: list[dict[str, Any]], plan: Any, texts: dict[str, str]) -> tuple[Answer | None, str]:
+        if "claude" not in made:
+            made["claude"] = _claude(folder, auth or (folder.state.get("claude") or {}).get("auth") or "subscription")
+        try:
+            reply = ask(made["claude"], folder.root / "aws-fallback", question, messages, plan)
+        except OSError as error:  # Claude Code not installed: the question waits, as before
+            return None, f"Claude Code could not start ({error})"
+        if reply is None:
+            return None, "the fallback step did not finish (Claude's sign-in or usage limit, or a failure)"
+        answer, why = check(reply, question, texts)
+        folder.save(f"aws-fallback/{re.sub(r'[^A-Za-z0-9-]', '', question.id)[:40]}.json",
+                    {"question": question.text, "reply": reply, "sent": answer.text if answer else None, "why": why})
+        return answer, why
+    return fallback
+
+
+def _claude(folder, auth: str):
+    from reframe.claude.runner import ClaudeCode, environment
+    work = folder.root / "aws-fallback"
+    work.mkdir(parents=True, exist_ok=True, mode=0o700)
+    policy = work / "policy.json"  # no tools: the step answers from its prompt
+    policy.write_text(json.dumps({"permissions": {"deny": ["Bash", "Read", "Edit", "Write", "Glob", "Grep", "WebFetch", "WebSearch",
+                                                            "Task", "Agent", "NotebookEdit"]}}))
+    aws_credentials = None
+    if auth == "bedrock" and folder.state.get("profile"):  # as the reconciliation signs in to Bedrock
+        from reframe.core.pipeline import Context
+        aws_credentials = Context.load(folder).aws.credentials_environment
+    return ClaudeCode(work, policy, None, folder.root / "claude-logs",
+                      environment(auth, aws_credentials=aws_credentials, region=folder.state.get("region")))

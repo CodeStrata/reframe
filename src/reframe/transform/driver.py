@@ -96,6 +96,11 @@ REFUSAL = re.compile(r"\bcan(?:not|'t|\u2019t)\b|\bsame reimagine request\b|\b(?
 RUNNING = re.compile(r"\b(?:already|currently) in progress\b|\balready initiated\b")
 
 
+def fallback_texts() -> dict[str, str]:
+    from reframe.transform.fallback import FIXED
+    return dict(FIXED)
+
+
 def refused_as_running(messages: list[dict[str, Any]]) -> bool:
     """AWS's chat refusing a selection because a reimagine run is already in progress."""
     for m in messages:
@@ -107,10 +112,12 @@ def refused_as_running(messages: list[dict[str, Any]]) -> bool:
 
 class Driver:
     def __init__(self, client, api, folder: RunFolder, changes: Changes, *, workspace_id: str, job_name: str, source_uri: str,
-                 mode: str, clock: Callable[[], float] = time.time, sleep: Callable[[float], None] = time.sleep) -> None:
+                 mode: str, clock: Callable[[], float] = time.time, sleep: Callable[[float], None] = time.sleep,
+                 fallback: Callable[..., tuple[Answer | None, str]] | None = None) -> None:
         self.client, self.api, self.folder, self.changes = client, api, folder, changes
         self.workspace_id, self.job_name, self.source_uri, self.mode = workspace_id, job_name, source_uri, mode
         self.clock, self.sleep = clock, sleep
+        self.fallback = fallback  # P1-29: a checked Claude step for a chat question no recorded shape covers
         self.state: dict[str, Any] = folder.load("job.json") or {}
 
     # ---- the run -------------------------------------------------------------------------------
@@ -364,6 +371,11 @@ class Driver:
                                     (same.text,), same.interaction_origin_id)
         else:
             answer = answers.autonomous(question) if self.mode == "autonomous" else None
+        if answer is None and self.mode == "autonomous" and question.kind == "chat" and self.fallback is not None:
+            answer, why = self._fall_back(question, messages)
+            if answer is None and why:  # the person sees why the fallback sent nothing
+                question = Question(question.id, question.kind, f"{question.text}\n\n(Reframe's fallback sent nothing: {why})",
+                                    question.options, question.replies, question.interaction_origin_id)
         if answer is None:
             answer = self._waiting(question, summary)
             if answer is None:
@@ -385,6 +397,25 @@ class Driver:
         if question.kind == "catalog":
             self.state["catalog_answered"] = True
         summary["answered"].append({"message": message_id, "kind": question.kind, "how": answer.reason})
+
+    def _fall_back(self, question: Question, messages: list[dict[str, Any]]) -> tuple[Answer | None, str]:
+        """P1-29: the checked Claude step's reply, or None and why (the question then waits for the person)."""
+        if question.id in self.state.setdefault("fallback_tried", []):
+            return None, ""  # asked once per message; a second look does not spend another step
+        self.state["fallback_tried"].append(question.id)
+        same = self._same_selection()
+        texts = {**fallback_texts(), "selection": same.text if same is not None else "", "recover": RECOVERY}
+        plan = (self.folder.load("snapshots/latest.json") or {}).get("plan")
+        if self.fallback is None:
+            return None, ""
+        answer, why = self.fallback(question, messages, plan, texts)
+        reason = answer.reason if answer else why
+        record = {"at": iso(self.clock()), "asked": answers.closing_line(question.text) or question.text[:200], "message": question.id,
+                  "replied": answer.text if answer else None, "why": reason}
+        self.folder.update(aws_fallback=record)
+        self.folder.event("fallback_answered" if answer else "fallback_waited", message=question.id, why=reason[:300])
+        self._save()
+        return answer, "" if answer else why
 
     # ---- waiting for the person ----------------------------------------------------------------
 

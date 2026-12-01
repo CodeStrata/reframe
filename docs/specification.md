@@ -148,6 +148,7 @@ Reframe polls the job every minute, with its open tasks and chat. It answers eac
 | A name that is both a business domain and a business function: AWS lists "domain <name>" and "function <name>" and asks which was meant | The domain, in the words AWS asks for ("domain", or "domain <name>"), since the selection names business domains only | `reframe answer` |
 | What "unassigned programs" means: AWS lists "programs not in any business function" and "business functions in the No domain / Unclassified group" and asks which was intended (P1-28) | Both, so the whole source is assessed: the owner's decision of 1 December 2026 | Each reading, or both, through `reframe answer` |
 | Any other blocking question with options | AWS's default option when AWS marks one, recorded as Reframe's decision | `reframe answer` |
+| A chat question no recorded shape covers (P1-29) | A checked Claude step chooses one reply from an allowed set (confirm and proceed, ask for the status, the run's own selection, the recovery message, or one of AWS's own listed options that keeps the whole source); Reframe checks it, records it as a decision and shows it in `reframe status`. Cancelling, reselecting, dropping part of the source, or a reply the step is unsure of, waits for `reframe answer`, with the step's reason | `reframe answer` |
 | A blocking question with no default | Waits for `reframe answer` | `reframe answer` |
 | Non-blocking forms (for example "Add collaborators") | Left open | Left open |
 
