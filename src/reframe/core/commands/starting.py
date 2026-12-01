@@ -334,7 +334,9 @@ def _reconcile_work(folder: RunFolder) -> int:
         return commands._fail(stop)
     try:
         folder.event("worker_started", pid=os.getpid(), task="reconcile")
-        outcome = reconcile_pipeline.work(folder)
+        from reframe.claude.limits import until_reset
+        outcome = until_reset(lambda: reconcile_pipeline.work(folder), lambda stop: reconcile_pipeline.record_stop(folder, stop), folder,
+                              "the reconciliation")  # P2-19
         commands.say(f"reconciliation {outcome.value}: {(folder.state.get('reconcile') or {}).get('message', '')}\n")
         return 0
     except Stop as stop:
@@ -353,7 +355,9 @@ def _reconcile_work(folder: RunFolder) -> int:
 def _claude_work(ctx) -> int:
     from reframe.claude import pipeline as claude_pipeline
     try:
-        outcome = claude_pipeline.work(ctx)
+        from reframe.claude.limits import until_reset
+        outcome = until_reset(lambda: claude_pipeline.work(ctx), lambda stop: claude_pipeline.record_stop(ctx, stop), ctx.folder,
+                              "the Claude assessment")  # P2-19: waits for Claude's usage limit to reset, then continues
         commands.say(f"Claude assessment {outcome.value}: {(ctx.state.get('claude') or {}).get('message', '')}\n")
         return 0
     except Stop as stop:

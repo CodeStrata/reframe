@@ -2,8 +2,9 @@
 headless (docs/pipeline-2.md). Its build steps (transform, reimagine, uplift) and harden are never run.
 
 Each step leaves a receipt in claude-steps/<step>.json with its outcome, time, turns, tokens and cost, so a resumed
-run skips what is done. A step that ends on Claude's usage limit or a sign-in problem stops the run; `reframe resume`
-continues it (rule extraction resumes its own session, so finished agents are not paid for twice).
+run skips what is done. A step that ends on a sign-in problem stops the run; `reframe resume` continues it (rule extraction
+resumes its own session, so finished agents are not paid for twice). One that ends on Claude's usage limit raises
+LimitReached: a background worker waits for the limit to reset and runs the stage again (P2-19, reframe.claude.limits).
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
+from reframe.claude.limits import LimitReached
 from reframe.claude.runner import ClaudeCode, StepResult
 from reframe.core.errors import Outcome, Stop
 from reframe.core.runfolder import RunFolder, iso
@@ -53,8 +55,8 @@ def _save(folder: RunFolder, step: str, value: dict[str, Any]) -> None:
 
 def stop_for(result: StepResult, step: str) -> Stop:
     if result.problem == "limit":
-        return Stop(Outcome.WAITING_HUMAN, f"Claude's usage limit was reached during {step}. When it resets, run reframe resume; "
-                                           "the step continues where it stopped")
+        return LimitReached(f"Claude's usage limit was reached during {step}",
+                            "When it resets, run reframe resume; the step continues where it stopped")
     if result.problem == "signin":
         return Stop(Outcome.WAITING_SIGNIN, f"Claude could not sign in during {step}: {result.text[:200]}. "
                                             "Sign in (claude auth login, or the AWS sign-in for Bedrock), then run reframe resume")
@@ -108,14 +110,17 @@ def follow_up_prompt(system: str, gaps: dict[str, Any] | None = None) -> str:
             "DATA_OBJECTS.md again with the plugin's render_rules.py. The question pop-up is not available here; do not ask.")
 
 
-def gaps_message(gaps: dict[str, Any]) -> str:
+def gaps_stop(gaps: dict[str, Any]) -> LimitReached:
+    """Missing modules or refused phases, most likely Claude's usage limit: running the step again after it resets fills them
+    (MAX_FOLLOW_UPS bounds it), so a worker waits for the reset as for the limit itself (P2-19)."""
     modules = gaps["rerun"] or gaps["failed"]
     if modules:
-        return (f"rule extraction finished with {len(modules)} modules missing (for example {modules[0]}), most likely cut off by "
-                "Claude's usage limit" + (f", and skipped {', '.join(gaps['skipped_phases'])}" if gaps["skipped_phases"] else "")
-                + ". When the limit has reset, reframe resume runs the plugin's follow-up for just those modules")
-    return (f"rule extraction read every module, but cut short {'; '.join(gaps['refused_phases'])}, most likely at Claude's usage "
-            "limit. When the limit has reset, reframe resume resumes the plugin's workflow so only those agents run again")
+        return LimitReached(f"rule extraction finished with {len(modules)} modules missing (for example {modules[0]}), most likely cut "
+                            "off by Claude's usage limit" + (f", and skipped {', '.join(gaps['skipped_phases'])}" if gaps["skipped_phases"] else ""),
+                            "When the limit has reset, reframe resume runs the plugin's follow-up for just those modules")
+    return LimitReached(f"rule extraction read every module, but cut short {'; '.join(gaps['refused_phases'])}, most likely at Claude's "
+                        "usage limit", "When the limit has reset, reframe resume resumes the plugin's workflow so only those agents run again")
+
 
 
 def run_step(folder: RunFolder, claude: ClaudeCode, analysis: Path, step: str, prompt: str, resume_prompt: str | None = None,
@@ -155,7 +160,7 @@ def run_step(folder: RunFolder, claude: ClaudeCode, analysis: Path, step: str, p
     folder.event("claude_step_done", step=step, ok=result.ok, minutes=round(result.seconds / 60, 1), cost_usd=round(result.cost_usd, 2),
                  denials=len(result.denials))
     if gaps:
-        raise Stop(Outcome.WAITING_HUMAN, gaps_message(gaps))
+        raise gaps_stop(gaps)
     if not result.ok:
         raise stop_for(result, step)
     return record
