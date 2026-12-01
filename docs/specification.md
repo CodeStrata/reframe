@@ -120,6 +120,8 @@ If another reimagine connector already uses the cluster, both write into the sam
 
 Reframe saves each plan, checks that it only creates resources, then applies it.
 
+A new graph needs a VPC of its own, and a region holds a limited number (P1-27). Before a new graph is chosen, and again just before the apply while its VPC is not yet made, Reframe counts the region's VPCs against the account's "VPCs per Region" quota (AWS's default of 5 when the quota cannot be read; the check is skipped when the VPCs cannot be listed). A region at its limit stops the run before anything more is made, saying what to do: wait for another run's teardown, delete an unused VPC, ask for a higher limit, or use an existing cluster. If an AWS limit still refuses part of an apply, the stop says so first, in plain words; what was made is kept and recorded, and `reframe resume` makes the rest.
+
 ### Stage 3: upload
 
 Reframe uploads the snapshot to the source bucket once, with S3's SHA-256 checksum, and checks the stored object against the snapshot.

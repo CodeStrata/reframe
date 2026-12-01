@@ -15,6 +15,7 @@ from __future__ import annotations
 import contextlib
 import fcntl
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -83,7 +84,7 @@ class Terraform:
         if result.returncode != 0:
             message = f"terraform {arguments[0]} in {root} failed: {_last_error(result.stderr or result.stdout)}"
             if changes:
-                raise Uncertain(message)
+                raise Uncertain(limit_reached(result.stderr or result.stdout) + message)
             raise Stop(Outcome.FAILED, message + f" (log: {log})")
         return result.stdout
 
@@ -279,6 +280,21 @@ def only_deletes(plan: dict[str, Any], created: set[str]) -> list[str]:
     if refused:
         raise Stop(Outcome.REFUSED, "the destroy plan reaches resources this run did not create, so nothing was destroyed: " + ", ".join(refused))
     return deleted
+
+
+LIMITS = {"VpcLimitExceeded": "the region is at its VPC limit", "AddressLimitExceeded": "the region is at its Elastic IP limit",
+          "InternetGatewayLimitExceeded": "the region is at its internet gateway limit"}
+
+
+def limit_reached(text: str) -> str:
+    """Put first, in plain words, an AWS limit that refused part of an apply (P1-27): the resources made before it are kept
+    and recorded, and reframe resume makes the rest once there is room. Empty when no limit is named."""
+    found = re.search(r"\b(\w*LimitExceeded)\b", text)
+    if not found:
+        return ""
+    name = found.group(1)
+    return (f"AWS refused part of it: {LIMITS.get(name, 'an AWS limit was reached')} ({name}). Make room (another run's teardown, "
+            "or a higher limit), then reframe resume makes the rest; ")
 
 
 def _last_error(text: str) -> str:
