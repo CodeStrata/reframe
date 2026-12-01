@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- A run that would make a new graph checks first that the region has room for one more VPC, and stops before anything is made if not; an AWS limit that refuses part of Terraform's apply is said plainly, with what to do (P1-27, #549).
 - Autonomous mode answers AWS's question of what "unassigned programs" means: both readings, so the whole source is assessed. A read of the job's chat that AWS Transform's server refuses at its start as "not configured" is tried again for a minute, and the stop, if it comes, names the connection rather than the sign-in (P1-28, #551).
 - `reframe run --source` and `reframe resume` check the AWS profile's sign-in before they start anything and, in a terminal, offer `aws sso login`, as the guided run does (P2-18, #547).
 - Claude's sign-in is checked before `reframe run --source`, `reframe resume` or `reframe claude` creates anything, and a login that runs out within 3 hours does not pass: in a terminal Reframe offers `claude auth login`, otherwise it stops and says what to run (P2-17, #545).
