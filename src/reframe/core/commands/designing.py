@@ -73,7 +73,9 @@ def design_work(folder) -> int:
     try:
         folder.event("worker_started", pid=os.getpid(), task="design")
         claude = claude_code(folder, request.get("auth") or "subscription")
-        value = pipeline.run(folder, claude, Path(request["context"]) if request.get("context") else None, request.get("stack"))
+        from reframe.claude.limits import until_reset
+        value = until_reset(lambda: pipeline.run(folder, claude, Path(request["context"]) if request.get("context") else None, request.get("stack")),
+                            lambda stop: _failed(folder, stop), folder, "the design round")  # P2-19: a stopped round finishes when run again
         folder.event("design_done", round=value["round"], version=value["package"]["version"], problems=len(value.get("problems") or []))
         _summary(folder, value, open_page=bool(request.get("open")))
         return 0

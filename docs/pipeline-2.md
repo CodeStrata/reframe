@@ -96,7 +96,7 @@ Each plugin step is one headless `claude -p` run in the workspace (spike P2-01):
   - turns the shell sandbox on (no writes outside the workspace, no network).
 - **Plugin:** loaded with `--plugin-dir` from the pinned folder.
 - **Logs and receipts:** the step's stream-json log is kept in `claude-logs/`. Its last line gives the outcome, turns, tokens and cost, which are recorded in the step's receipt (`claude-steps/<step>.json`).
-- **Stops:** a step that ends on Claude's usage limit or a sign-in problem stops the run with the fix. `reframe resume` continues it.
+- **Stops:** a step that ends on a sign-in problem stops the run with the fix, and `reframe resume` continues it. A step that ends on Claude's usage limit does not stop the run: the worker says it is waiting, with the time of its next try, and runs the stage again every 30 minutes for up to 6 hours, continuing where it stopped (P2-19). After 6 hours it stops, and `reframe resume` continues it.
 
 ### Stage C1: workspace
 
