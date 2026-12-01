@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- CI runs the macOS tests after each merge into `develop` or `main`, not on every pull request: GitHub often had no macOS runner for a pull request, which left it cancelled or queued. Linux still runs every version on every pull request.
 - In autonomous mode, an AWS Transform question Reframe has not seen goes to a checked Claude step that picks one reply from a small allowed set; Reframe checks it, records it and shows it in `reframe status`, and anything that would cancel or drop part of the source still waits for you (P1-29, #553).
 - `reframe run --aws-plan` names AWS Transform's plan; `assess-and-reimagine` is the default and recorded in the run, and `assess` is refused with why until a spike records what AWS offers for an assessment alone (P1-30, #554).
 - A run that would make a new graph checks first that the region has room for one more VPC, and stops before anything is made if not; an AWS limit that refuses part of Terraform's apply is said plainly, with what to do (P1-27, #549).
