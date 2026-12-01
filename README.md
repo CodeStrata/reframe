@@ -25,6 +25,8 @@
 <p align="center">
   <a href="https://sknampally.github.io/reframe/"><b>Example output</b></a>
   &nbsp;·&nbsp;
+  <a href="docs/why-reframe.md">Why Reframe</a>
+  &nbsp;·&nbsp;
   <a href="#quick-start">Quick start</a>
   &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a>
