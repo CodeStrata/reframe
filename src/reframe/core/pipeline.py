@@ -91,6 +91,9 @@ def prepare(ctx: Context, prompt: Callable[[str], str] | None, say: Callable[[st
         if found or state.get("graph_arg") not in (None, "new"):
             ctx.folder.save("graph-candidates.json", [{"name": c.name, "usable": c.usable, "problems": list(c.problems)} for c in found])
         chosen = neptune.choose(found, state.get("graph_arg"), state["mode"], prompt, say)
+        if not chosen:  # a new graph needs a VPC of its own: refused now if the region has no room (P1-27)
+            from reframe.infrastructure import network
+            network.need_a_vpc(ctx.aws, state["region"])
         ctx.folder.update(graph={"kind": "existing" if chosen else "new", "name": chosen.name if chosen else None,
                                  "variables": neptune.terraform_variables(chosen)})
         ctx.folder.event("graph_chosen", kind="existing" if chosen else "new")
@@ -131,6 +134,9 @@ def work(ctx: Context, on_resources: Callable[[], Any] | None = None) -> Outcome
     tf.variables("bootstrap", {"region": state["region"], "project": state["project"], "run": run, "state_bucket": names["state_bucket"]})
     tf.apply("bootstrap", ctx.changes)
     tf.variables("project", {"region": state["region"], "project": state["project"], "run": run, **(state["graph"]["variables"])})
+    if state["graph"].get("kind") == "new" and not any(".aws_vpc." in f".{a}" for a in ctx.folder.load("terraform/project/created.json") or []):
+        from reframe.infrastructure import network  # the VPC is not made yet: room for it, before the apply (P1-27)
+        network.need_a_vpc(ctx.aws, state["region"])
     outputs = tf.apply("project", ctx.changes, ctx.backend())["outputs"]
     bucket = s3.Bucket(outputs["bucket"], state["account"])
     if on_resources is not None:

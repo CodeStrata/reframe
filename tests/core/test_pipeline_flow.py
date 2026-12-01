@@ -69,6 +69,19 @@ class AwsDriverTest(unittest.TestCase):
             stack.enter_context(p)
         return stack
 
+    def test_room_for_the_vpc_is_checked_before_the_apply_until_it_is_made(self):  # P1-27 (#549)
+        driver_class = mock.Mock()
+        driver_class.return_value.run.side_effect = lambda: self.folder.save("job.json", {"job_id": "job-1"})
+        full = Stop(Outcome.REFUSED, "the region us-east-1 already holds 5 VPCs, and its limit is 5")
+        with self.fakes(driver_class), mock.patch("reframe.infrastructure.network.need_a_vpc", side_effect=full), self.assertRaises(Stop):
+            pipeline.work(self.ctx)
+        self.assertIn("variables project", self.calls)
+        self.assertNotIn("apply project", self.calls)  # refused before the apply, not part-way through it
+        self.folder.save("terraform/project/created.json", ["module.neptune_graph[0].aws_vpc_endpoint.s3", "module.neptune_graph[0].aws_vpc.graph"])
+        with self.fakes(driver_class), mock.patch("reframe.infrastructure.network.need_a_vpc", side_effect=full) as checked:
+            self.assertEqual(pipeline.work(self.ctx), Outcome.DONE)  # the VPC is made already: nothing to check
+        checked.assert_not_called()
+
     def test_the_stages_run_in_order_and_hand_on_what_they_made(self):
         driver_class = mock.Mock()
         driver_class.return_value.run.side_effect = lambda: (self.calls.append("job"), self.folder.save("job.json", {"job_id": "job-1"}))
@@ -126,6 +139,16 @@ class PrepareTest(unittest.TestCase):
                 mock.patch("reframe.infrastructure.neptune.terraform_variables", side_effect=lambda c: {"existing": c.name} if c else {}):
             pipeline.prepare(self.ctx, prompt=None, say=lambda text: None)
         return require, listed
+
+    def test_a_new_graph_in_a_region_with_no_room_is_refused_before_it_is_recorded(self):  # P1-27 (#549)
+        full = Stop(Outcome.REFUSED, "the region us-east-1 already holds 5 VPCs, and its limit is 5")
+        with mock.patch("reframe.infrastructure.network.need_a_vpc", side_effect=full) as checked, self.assertRaises(Stop):
+            self.prepare([], None)
+        checked.assert_called_once_with(self.ctx.aws, "us-east-1")
+        self.assertIsNone(self.folder.state.get("graph"))  # nothing chosen, so reframe resume asks again
+        with mock.patch("reframe.infrastructure.network.need_a_vpc") as checked:
+            self.prepare([], mock.Mock(name="existing"))
+        checked.assert_not_called()  # an existing cluster brings its own VPC
 
     def test_with_no_usable_cluster_the_run_makes_a_new_graph(self):
         require, listed = self.prepare([], None)
