@@ -97,6 +97,12 @@ class RunAndStartTest(CommandsTest):
 
 
 class ResumeTest(CommandsTest):
+    def setUp(self):
+        super().setUp()
+        aws = mock.patch.object(commands, "aws_signin", return_value=None)  # P2-18: as signed in, whatever this machine is
+        aws.start()
+        self.addCleanup(aws.stop)
+
     def resume(self, foreground=False):
         return self.call(commands.resume, ns(run=None, foreground=foreground))
 

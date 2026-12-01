@@ -39,6 +39,9 @@ class Pipeline1Test(unittest.TestCase):
         signin = mock.patch.object(commands, "claude_signin", return_value=None)  # P2-17: as signed in, whatever this machine is
         signin.start()
         self.addCleanup(signin.stop)
+        aws = mock.patch.object(commands, "aws_signin", return_value=None)  # P2-18: the same for the AWS profile
+        aws.start()
+        self.addCleanup(aws.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.folder = RunFolder(Path(self.tmp.name) / "run")

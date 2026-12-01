@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- `reframe run --source` and `reframe resume` check the AWS profile's sign-in before they start anything and, in a terminal, offer `aws sso login`, as the guided run does (P2-18, #547).
 - Claude's sign-in is checked before `reframe run --source`, `reframe resume` or `reframe claude` creates anything, and a login that runs out within 3 hours does not pass: in a terminal Reframe offers `claude auth login`, otherwise it stops and says what to run (P2-17, #545).
 - Fixes from the review of 30 November: a web page's calls keep their method, follow scripts from the site's root and side-effect imports, and tell a page's own script from a shared one; a commented-out `CREATE TABLE` is not a table, and a column is not a table; the design plan names the web pages; a folded capability's tasks are built inside the one it serves; `--stack` is kept on a run without Claude (P4-17, #543).
 - The specifications state each requirement as the business need it serves, with the legacy wording after it as built today, and a capability that only moves data for another is built as part of it. Reframe checks every citation (P4-15, #535).
