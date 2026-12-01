@@ -40,8 +40,12 @@ def run(args) -> int:
     profile = args.profile or saved.get("profile")
     if not profile:
         return commands._fail(Stop(Outcome.REFUSED, "no AWS profile: pass --profile, or run reframe setup once to choose and save one"))
+    region = args.region or saved.get("region") or "us-east-1"
+    problem = commands.aws_signin(profile, region)  # P2-18: before anything is created, as the guided run does
+    if problem:
+        return commands._fail(problem)
     both = getattr(args, "tools", "both") == "both"  # the Claude assessment alongside, as the guided run offers by default
-    return commands.start(source=args.source, profile=profile, ref=args.ref, mode=args.mode, region=args.region or saved.get("region") or "us-east-1",
+    return commands.start(source=args.source, profile=profile, ref=args.ref, mode=args.mode, region=region,
                  project=args.project, graph=args.graph, terraform=args.terraform, foreground=args.foreground,
                  claude={"auth": auth, "max_agents": getattr(args, "max_agents", None), **asked} if both else None, legacy=legacy,
                  **({"stack": asked["stack"]} if asked.get("stack") and not both else {}))
@@ -76,6 +80,31 @@ def claude_signin(auth: str, then: str = "start the run again") -> Stop | None:
             break
         setup.run_in_terminal("claude auth login")
     return Stop(Outcome.REFUSED, f"Claude's sign-in: {found}. {fix[0].upper()}{fix[1:]}, then {then}. Nothing was started.")
+
+
+def aws_signin(profile: str, region: str, then: str = "start the run again") -> Stop | None:
+    """The AWS profile's sign-in, checked before a run creates anything or a worker starts (P2-18), as the guided run checks
+    it. A profile that is not signed in is offered `aws sso login` in a terminal that can ask, then checked again; the
+    person signs in in their browser, and Reframe never sees the credentials. Otherwise the command stops with what to run."""
+    import shlex
+    from reframe.core import setup, ui
+    login = f"aws sso login --profile {shlex.quote(profile)}"
+    for second in (False, True):
+        state = setup.signed_in(profile, region)
+        if state.account:
+            return None
+        if state.problem and not (state.expired or state.sso):
+            return Stop(Outcome.REFUSED, f"the AWS profile {profile} could not be used: {state.problem}. Check it with "
+                                         f"aws configure list --profile {shlex.quote(profile)}, then {then}. Nothing was started.")
+        if second or not ui.interactive():
+            break
+        ui.warn(f"{profile} is not signed in.")
+        ui.say("Reframe can run the sign-in for you. Your browser opens, and you sign in there; Reframe never sees your credentials:")
+        ui.command(login)
+        if not ui.yes("Sign in now?", default=True):
+            break
+        setup.run_in_terminal(login)
+    return Stop(Outcome.WAITING_SIGNIN, f"the AWS profile {profile} is not signed in. Sign in with {login}, then {then}. Nothing was started.")
 
 
 def start(*, source: str, profile: str, ref: str | None, mode: str, region: str, project: str | None, graph: str | None,
@@ -199,6 +228,9 @@ def resume(args) -> int:
         if pid:
             commands.say(f"Run {folder.root.name}: the AWS Transform assessment is already running (process {pid}).\n")
         else:
+            problem = commands.aws_signin(state.get("profile") or "", state.get("region") or "us-east-1", "run reframe resume again")  # P2-18
+            if problem:
+                return commands._fail(problem)
             if state.get("graph") is None:
                 from reframe.core import pipeline
                 ctx = pipeline.Context.load(folder)

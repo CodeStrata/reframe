@@ -1,4 +1,4 @@
-"""P2-17 (#545): Claude's sign-in is checked before a run creates anything, and a login that runs out before the Claude
+"""P2-17 (#545) and P2-18 (#547): Claude's sign-in is checked before a run creates anything, and a login that runs out before the Claude
 assessment can finish does not pass. Found on 30 November 2026: a CardDemo run started with --source got as far as the
 plugin's preflight, hours of AWS Transform under way, before "this login reached its time limit and cannot be renewed"."""
 import contextlib
@@ -115,6 +115,57 @@ class UpFrontTest(unittest.TestCase):
         with mock.patch("shutil.which", return_value=None), mock.patch.object(preflight, "auth_status") as asked:
             self.assertIsNone(commands.claude_signin("subscription"))
         asked.assert_not_called()
+
+
+class AwsSignInTest(unittest.TestCase):
+    """P2-18 (#547): reframe run --source and reframe resume offer the AWS sign-in, as the guided run does."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        env = mock.patch.dict(os.environ, {"REFRAME_HOME": self.tmp.name})
+        env.start()
+        self.addCleanup(env.stop)
+
+    @staticmethod
+    def state(account=None, expired=False, sso=True, problem=None):
+        return setup.SignIn("test", "us-east-1", account=account, expired=expired, problem=problem, sso=sso)
+
+    def test_a_profile_not_signed_in_stops_the_run_before_anything_is_created(self):
+        args = types.SimpleNamespace(source=self.tmp.name, tools="aws", auth=None, brief=False, stack=None, profile="test", ref=None, mode="autonomous",
+                                     region=None, project=None, graph=None, terraform=None, foreground=False, max_agents=None, legacy=None)
+        with mock.patch.object(setup, "signed_in", return_value=self.state(expired=True)), mock.patch.object(ui, "interactive", return_value=False), \
+                mock.patch.object(commands, "start") as start, contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
+            code = commands.run(args)
+        self.assertNotEqual(code, 0)
+        start.assert_not_called()
+        said = " ".join(err.getvalue().split())  # as the terminal wraps it
+        self.assertIn("aws sso login --profile test", said)
+        self.assertIn("Nothing was started", said)
+
+    def test_in_a_terminal_it_offers_to_sign_in_and_checks_again(self):
+        answers = iter([self.state(expired=True), self.state(account="123456789012")])
+        with mock.patch.object(setup, "signed_in", side_effect=lambda profile, region: next(answers)), mock.patch.object(ui, "interactive", return_value=True), \
+                mock.patch.object(ui, "yes", return_value=True), mock.patch.object(setup, "run_in_terminal", return_value=True) as login, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertIsNone(commands.aws_signin("test", "us-east-1"))
+        login.assert_called_once_with("aws sso login --profile test")
+
+    def test_a_profile_that_cannot_be_used_is_named(self):
+        with mock.patch.object(setup, "signed_in", return_value=self.state(sso=False, problem="The config profile (test) could not be found")):
+            stop = commands.aws_signin("test", "us-east-1")
+        self.assertEqual(stop.outcome, Outcome.REFUSED)
+        self.assertIn("aws configure list --profile test", str(stop))
+
+    def test_resume_offers_it_before_it_restarts_aws_transforms_side(self):
+        folder = types.SimpleNamespace(state={"status": "WAITING_SIGNIN", "profile": "test", "region": "us-east-1"}, worker_pid=lambda task="run": None,
+                                       root=types.SimpleNamespace(name="e22168"))
+        with mock.patch.object(commands, "find_run", return_value=folder), mock.patch.object(commands, "_claude_wanted", return_value=False), \
+                mock.patch.object(setup, "signed_in", return_value=self.state(expired=True)), mock.patch.object(ui, "interactive", return_value=False), \
+                mock.patch.object(commands, "_start_worker") as worker, contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertNotEqual(commands.resume(types.SimpleNamespace(run=None, foreground=False)), 0)
+        worker.assert_not_called()
+        self.assertIn("then run reframe resume again", err.getvalue())
 
 
 if __name__ == "__main__":
