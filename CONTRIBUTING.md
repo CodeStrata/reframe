@@ -22,7 +22,7 @@ The editable install puts `reframe` on your PATH, running the code in your clone
 
 ## Run the tests
 
-The tests are offline. They need no AWS account, no Claude sign-in and no network, and they run on every pull request on Linux with Python 3.10 to 3.13, and on macOS with Python 3.12.
+The tests are offline. They need no AWS account, no Claude sign-in and no network, and they run on every pull request on Linux with Python 3.10 to 3.13, and on macOS with Python 3.12 after each merge into `develop` or `main`.
 
 ```bash
 uv run python -m unittest discover -s tests -t .

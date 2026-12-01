@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- CI runs the macOS tests after each merge into `develop` or `main`, not on every pull request: GitHub often had no macOS runner for a pull request, which left it cancelled or queued. Linux still runs every version on every pull request.
 - In autonomous mode, an AWS Transform question Reframe has not seen goes to a checked Claude step that picks one reply from a small allowed set; Reframe checks it, records it and shows it in `reframe status`, and anything that would cancel or drop part of the source still waits for you (P1-29, #553).
 - A run that would make a new graph checks first that the region has room for one more VPC, and stops before anything is made if not; an AWS limit that refuses part of Terraform's apply is said plainly, with what to do (P1-27, #549).
 - Autonomous mode answers AWS's question of what "unassigned programs" means: both readings, so the whole source is assessed. A read of the job's chat that AWS Transform's server refuses at its start as "not configured" is tried again for a minute, and the stop, if it comes, names the connection rather than the sign-in. AWS's refusal of the same selection as already in progress is recognised when worded as a question too (P1-28, #551).
