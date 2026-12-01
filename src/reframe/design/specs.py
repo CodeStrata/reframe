@@ -533,13 +533,13 @@ def finish(spec: dict[str, Any], written: dict[str, Any] | None) -> dict[str, An
         q["criteria"] = by_code.get(q["code"], [])
     out["gaps"] = sum(len(t.get("gaps") or []) for t in spec["tables"])
     # P4-15: the business needs, each citing the requirements it restates and their rules; the legacy wording stays as built today
-    codes = {q["code"]: q for q in out["requirements"]}
-    needs = []
+    own = {q["code"]: q for q in out["requirements"]}
+    needs: list[dict[str, Any]] = []
     for x in written.get("needs") or []:
-        cited = [c for c in dict.fromkeys(x.get("requirements") or []) if c in codes]
+        cited = [c for c in dict.fromkeys(x.get("requirements") or []) if c in own]
         if str(x.get("text", "")).strip() and cited:
             needs.append({"id": f"N-{len(needs) + 1:02d}", "text": str(x["text"]).strip(), "requirements": cited,
-                          "rules": list(dict.fromkeys(k for c in cited for k in codes[c]["rules"]))})
+                          "rules": list(dict.fromkeys(k for c in cited for k in own[c]["rules"]))})
     out["needs"] = needs
     for q in out["requirements"]:
         q["needs"] = [n["id"] for n in needs if q["code"] in n["requirements"]]
