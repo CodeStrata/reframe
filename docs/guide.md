@@ -114,6 +114,8 @@ Add `--ref <branch, tag or commit>` for a Git source, `--region` for another reg
 
 Autonomous is the default: Reframe answers AWS on your behalf and writes each answer and its reason to the run's `decisions.json`. It chooses "Assess and reimagine", gives the uploaded source's location, and selects every business domain plus the unassigned programs, so the whole source is assessed.
 
+AWS Transform's chat is an AI agent and words its questions differently from run to run. Reframe answers the shapes it has recorded with no model. A question it has not seen goes to a checked Claude step (P1-29), which may only confirm and proceed, ask for the status, resend the run's own selection, ask what is running when AWS's plan is stuck, or pick one of AWS's own listed options that keeps the whole source. Reframe checks that reply before sending it, records it in `decisions.json`, and `reframe status` shows the last one. Anything that would cancel, reselect or leave part of the source out, or that the step is not sure of, still waits for you, with the step's reason.
+
 To make the choices yourself, add `--mode interactive`:
 
 ```bash

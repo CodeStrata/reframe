@@ -13,6 +13,7 @@ A chat question is recognised by its closing line, because AWS puts it at the en
 | "Do you want to proceed?" after it     | spike 1, 21 November 2026        | "Yes, proceed."                                      |
 | the readiness menu after it            | 23 November 2026                 | its one numbered choice that starts with "Proceed"   |
 | a name that is a domain and a function | 25 November 2026                 | the domain, as AWS asks for it                       |
+| what "unassigned programs" means       | 1 December 2026                  | both readings: the owner's decision (P1-28)          |
 | the source-location form               | 17, 20 and 21 November 2026      | the uploaded snapshot's S3 location                  |
 
 Interactive mode turns each of these into a Question for reframe answer; the source-location form is
@@ -58,6 +59,13 @@ REPLY_CHOICE = re.compile(r"^(please )?reply with (your|the|one) (choice|option|
 # function", and asks which was meant ("Which did you intend?", "Which would you prefer?", or "Please reply with either
 # "domain" or "function""). Recognised by those two options, not by the closing line.
 CLASH_OPTION = re.compile(r"^\s*(?:[-*\u2022]|\d+\.)\s+(domain|function)\s+(.+?)\s*(?:\u2014|\u2013|\s-\s|:|$)", re.I | re.M)
+# What "unassigned programs" means (the CardDemo run of 1 December 2026): after the selection AWS asked whether it meant
+# "Programs not in any business function" or "Business functions in the "No domain" / "Unclassified" group", closing
+# "Which did you intend?". The owner's decision: both, so the whole source is assessed. Recognised by the two readings.
+UNASSIGNED_READINGS = (re.compile(r"programs? not in any business function", re.I),
+                       re.compile(r'business functions? in the\W+(?:no domain|unclassified)', re.I))
+UNASSIGNED_BOTH = ("Both: the programs not in any business function, and the business functions in the No domain group, "
+                   "so the whole source is assessed.")
 BARE_WORD = re.compile(r'\breply with either\s+"?domain"?\s+or\s+"?function"?', re.I)
 
 
@@ -142,7 +150,7 @@ class Question:
 
     id: str
     kind: str
-    """plan, catalog, reselect, confirm, choice, clash, select, chat or form"""
+    """plan, catalog, reselect, confirm, choice, clash, unassigned, select, chat or form"""
     text: str
     options: tuple[str, ...] = ()
     replies: tuple[str, ...] = ()
@@ -209,6 +217,10 @@ def chat_question(message: dict[str, Any], awaiting: bool = False) -> Question |
         if everything:
             labels, replies = [EVERYTHING, *labels], [everything, *replies]
         return Question(message_id, kind, text, tuple(labels), tuple(replies), interaction_origin_id=message_id)
+    if "unassigned programs" in normalize(text) and all(r.search(plain(text)) for r in UNASSIGNED_READINGS):
+        return Question(message_id, "unassigned", text, ("Both, so the whole source is assessed", "The programs not in any business function",
+                                                         'The business functions in the "No domain" group'),
+                        (UNASSIGNED_BOTH, "The programs not in any business function.", 'The business functions in the "No domain" group.'))
     clashes = name_clashes(text)
     if clashes:
         bare = BARE_WORD.search(plain(text)) and len(clashes) == 1
@@ -268,6 +280,9 @@ def autonomous(question: Question) -> Answer | None:
     if question.kind == "clash":
         return Answer(question.replies[0], "a name that is both a business domain and a business function: Reframe's selection names "
                                            "business domains only, so it meant the domain")
+    if question.kind == "unassigned":
+        return Answer(question.replies[0], 'what "unassigned programs" means: both readings, the owner\'s decision of 1 December 2026, '
+                                           "so the whole source is assessed")
     if question.kind == "select":
         return None  # AWS marks no default on the SELECT interactions recorded so far
     return None

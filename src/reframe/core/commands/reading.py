@@ -55,6 +55,12 @@ def status(args) -> int:
         steps = job.get("steps") or []
         if steps:
             ui.table(("Plan step", ""), [(step["name"], STEP_STYLE.get(step["status"], step["status"])) for step in steps])
+    chose = state.get("aws_fallback")  # P1-29: the last reply Reframe's fallback chose for AWS, as it happens
+    if chose:
+        ui.state("Last AWS question Reframe answered by its fallback" if chose.get("replied") else "Fallback did not answer",
+                 f"{chose.get('at', '')[:19]}: AWS asked \"{str(chose.get('asked', ''))[:160]}\""
+                 + (f"; replied \"{str(chose['replied'])[:160]}\"" if chose.get("replied") else "")
+                 + f" ({str(chose.get('why', ''))[:200]})", "")
     question = folder.load("question.json")
     if question:
         ui.warn(f"AWS is waiting for an answer ({question['kind']}). See it with: reframe answer")
