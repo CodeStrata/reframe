@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- The specifications state each requirement as the business need it serves, with the legacy wording after it as built today, and a capability that only moves data for another is built as part of it. Reframe checks every citation (P4-15, #535).
 - A worked example whose rule is behind several requirements sits only under the ones its case tests: the specification step says which, and Reframe checks it (P4-16, #536).
 - CI runs the offline tests on macOS with Python 3.12 only, and on Linux with 3.10 to 3.13: GitHub often gave the four macOS jobs no runner and cancelled them.
 - A published copy has AWS Transform's own catalog and coverage report (`aws/transform/`), linked from its review and the index, and a bar on every page that says where it is and links to every other part. The CardDemo example has the bar now; AWS's own pages join it when it is next published, since the run it came from is gone.

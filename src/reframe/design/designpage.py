@@ -74,8 +74,14 @@ def _table(rows: list[str], head: list[str]) -> str:
 
 
 def capability(s: dict[str, Any], rule_names: dict[str, str]) -> str:
-    reqs = [f'<tr><td class="code"><code>{e(q["code"])}</code></td><td>{e(q["class"])}</td><td>{e(q["text"])}</td>'
-            f'<td class="small">{e(", ".join(q["criteria"]) or "–")}</td></tr>' for q in s["requirements"]]
+    needs = {n["id"]: n for n in s.get("needs") or []}  # P4-15: the business need first, the legacy wording as built today
+    reqs = [f'<tr><td class="code"><code>{e(q["code"])}</code></td><td>{e(q["class"])}</td><td>'
+            + (f'<b>{e(" ".join(needs[n]["text"] for n in q["needs"] if n in needs))}</b> <span class="ev">{e(", ".join(q["needs"]))}</span>'
+               f'<br><span class="small muted">As built today: {e(q["text"])}</span>' if q.get("needs") else e(q["text"]))
+            + f'</td><td class="small">{e(", ".join(q["criteria"]) or "–")}</td></tr>' for q in s["requirements"]]
+    folded = (f'<p class="small"><b>Built as part of {e(s["folds_into"])}</b>: this capability only moves or prepares data for that one.</p>'
+              if s.get("folds_into") else "") + (f'<p class="small"><b>Also builds</b> {e(", ".join(s["folded_in"]))}, which only move or prepare data for it.</p>'
+                                                 if s.get("folded_in") else "")
     rules = []
     for r in s["rules"]:
         examples = "".join(f'<li>{e("; ".join(str(g.get("field", "")) + ": " + str(g.get("value", "")) for g in x.get("given") or []) or "–")} → {e(x.get("then", ""))}</li>'
@@ -113,7 +119,7 @@ def capability(s: dict[str, Any], rule_names: dict[str, str]) -> str:
             f'<p>{e(s["summary"]) or "<span class=muted>No summary written.</span>"}</p><p class="muted small">{e(s["story"])}</p>'
             f'<p class="small">{"Final: signed off by " + signed if s["status"] == "final" else "Draft: the function is not signed off yet."}'
             f' Risk {e(s["risk"] or "–")}{"; touches " + e(", ".join(s["touches"])) if s["touches"] else ""}. <code>{e(s["key"])}</code></p>'
-            f'<h3>Requirements</h3>{_table(reqs, ["Code", "Class", "Requirement", "Criteria"])}'
+            f'{folded}<h3>Requirements</h3>{_table(reqs, ["Code", "Class", "Business need, and the requirement as built today" if needs else "Requirement", "Criteria"])}'
             f'<h3>Business rules</h3>{_table(rules, ["Rule", "Class", "Text, worked examples and evidence"])}'
             f'<h3>Acceptance criteria</h3>{_table(criteria, ["ID", "Criterion", "Checks"])}'
             f'<h3>Screens</h3>{"<ul>" + "".join(screens) + "</ul>" if screens else "<p class=muted small>None: " + e(s["runs_as"]) + ".</p>"}'
