@@ -21,7 +21,8 @@ def capability(criteria):
 
 
 def answer(placement, acceptance=()):
-    return {"capabilities": [{"key": "cap", "summary": "Sorts.", "acceptance": list(acceptance), "design_notes": [], "placement": placement}]}
+    return {"capabilities": [{"key": "cap", "summary": "Sorts.", "acceptance": list(acceptance), "design_notes": [], "placement": placement,
+                              "needs": [{"text": "Each card's statement lists only that card's transactions.", "requirements": ["REQ-F-002", "REQ-F-003"]}]}]}
 
 
 class WorkedExamplePlacementTest(unittest.TestCase):
