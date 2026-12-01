@@ -65,6 +65,20 @@ It is for modernization teams, architects and the business people who have to sa
 - **Built to hand over.** Final specifications with acceptance criteria, data contracts and golden datasets, an AI-DLC package for Kiro, Claude Code or Spec Kit, and a backlog for Jira or Azure DevOps, every ID traced back to the legacy source.
 - **People decide.** Reviewers mark *Agree*, *Needs change* or *Question*, answer the SME list and sign off by function; the next round redoes only what they touched.
 
+### Why not run AWS Transform or Claude's plugin directly?
+
+Reframe drives both tools — and closes the gap between *raw model output* and *something engineering, security, and business owners can sign off and rebuild from*:
+
+| Question | Running either tool alone | With Reframe |
+|---|---|---|
+| **Can you trust one tool?** | CardDemo had **220 AWS-only** and **50 Claude-only** rules; Bank-of-Z had **only 33 of 862** match directly | Reconciles both against one immutable **SHA-256 snapshot** (**26/26** reconciled audit rules accurate) |
+| **Do cited rules actually run?** | Models emit dead code (`TYPRUN=SCAN`, unreachable branches) and rate weak rules "high" | Checks every `file:line`, quoted example, and **execution reachability**; sets `high`/`medium`/`low` from facts |
+| **What about non-mainframes & limits?** | AWS Transform writes rules for **mainframe only**; plugin runs can skip phases on 5-hr limits | Detects stack via `stack-profile.json`; `reframe resume` finishes skipped phases without redoing work |
+| **How do teams review & prove parity?** | Separate exports with no SME loop, prototype, or test datasets | HTML review workbooks, deduplicated SME CSV, clickable prototype, **AI-DLC package**, and `golden/` equivalence tests |
+| **Does code stay inside AWS & Claude?** | Yes — though teams still build ad-hoc glue scripts | **Zero SaaS or external telemetry** (`102` Python files, `3` deps: `mcp`, `PyYAML`, `rich`); calls only your local `aws`, `claude` (or `--auth bedrock`), and `terraform` |
+
+Read the full comparison and security FAQ: **[Why Reframe instead of AWS Transform or Claude alone](docs/why-reframe.md)**.
+
 ## From green screen to a design
 
 <table>
@@ -227,6 +241,7 @@ The figures are from live runs and are recorded in [docs/acceptance.md](docs/acc
 
 | Read | For |
 |---|---|
+| [Why Reframe](docs/why-reframe.md) | Why use Reframe instead of AWS Transform or Claude's modernization plugin alone (plus Security Audit FAQ) |
 | [How to run Reframe](docs/how-to-run.md) | One page from install to handover |
 | [The guide](docs/guide.md) | Every step in detail: the guided run, Claude only, results, reviews, the reconciliation, the design, sharing and teardown |
 | [Commands](docs/cli.md) | Every command, option and example |
