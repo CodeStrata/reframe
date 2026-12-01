@@ -434,6 +434,11 @@ class Driver:
         try:
             return call()
         except (NotSent, Rejected) as error:
+            from reframe.transform.api import NOT_CONFIGURED
+            if NOT_CONFIGURED.search(str(error)):  # the server's start, after its retries; reframe resume checks the sign-in (P1-28)
+                raise Stop(Outcome.WAITING_SIGNIN, f"the read {what} failed: AWS Transform's connection could not be set up "
+                                                   f"({str(error)[:200]}), after trying again for a minute. Run reframe resume; it "
+                                                   "checks the AWS sign-in first") from None
             raise Stop(Outcome.WAITING_SIGNIN, f"the read {what} failed ({str(error)[:300]}). If the AWS sign-in expired, "
                                                "sign in and run reframe resume") from None
 

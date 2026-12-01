@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- Autonomous mode answers AWS's question of what "unassigned programs" means: both readings, so the whole source is assessed. A read of the job's chat that AWS Transform's server refuses at its start as "not configured" is tried again for a minute, and the stop, if it comes, names the connection rather than the sign-in (P1-28, #551).
 - `reframe run --source` and `reframe resume` check the AWS profile's sign-in before they start anything and, in a terminal, offer `aws sso login`, as the guided run does (P2-18, #547).
 - Claude's sign-in is checked before `reframe run --source`, `reframe resume` or `reframe claude` creates anything, and a login that runs out within 3 hours does not pass: in a terminal Reframe offers `claude auth login`, otherwise it stops and says what to run (P2-17, #545).
 - Fixes from the review of 30 November: a web page's calls keep their method, follow scripts from the site's root and side-effect imports, and tell a page's own script from a shared one; a commented-out `CREATE TABLE` is not a table, and a column is not a table; the design plan names the web pages; a folded capability's tasks are built inside the one it serves; `--stack` is kept on a run without Claude (P4-17, #543).
