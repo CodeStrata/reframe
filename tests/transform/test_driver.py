@@ -175,6 +175,29 @@ class DriverTest(unittest.TestCase):
         self.assertEqual(question["id"], "m8")
         self.assertIn("AWS Transform console", question["text"])
 
+    def test_the_refusal_worded_as_a_question_is_recovered_too(self):
+        # P1-28 (#551), the CardDemo run of 1 December 2026: AWS asked instead of refusing outright, so the question waited for a
+        # person and the reopened form was submitted again; it is the same refusal, and is recovered the same way.
+        from reframe.transform.driver import RECOVERY, refused_as_running
+        asked = ("I need to clarify: you've just submitted this same reimagine request moments ago, and the workflow is already in "
+                 "progress. The system is currently extracting business logic specifications for those 14 business functions and 25 "
+                 "unassigned programs.\n\nAre you asking to:\n- **Check the status** of the current reimagine workflow?\n"
+                 "- **Cancel and restart** the reimagine with a different selection?\n- Something else?")
+        self.assertFalse(refused_as_running([system("n", NO_ACTION, "2026-12-01T13:30:48")]))  # the notice is not a refusal
+        d, waiting, template = self.stalled_after_catalog()
+        for _ in range(4):
+            self.step(d, waiting)
+        self.step(d, waiting, system("m5", "Please select the business function(s) to Re-Imagine before continuing.", "2026-12-01T13:35:57"))
+        self.step(d, waiting, system("m6", asked, "2026-12-01T13:36:58"))
+        self.assertEqual(self.api.sent[-1]["text"], RECOVERY)
+        self.assertIsNone(self.folder.load("question.json"))  # nothing waits for the person
+        self.client.tasks["t3"] = dict(self.client.tasks["t2"])  # AWS reopens the review form
+        again = snapshot("AWAITING_HUMAN_INPUT", [("Discover business functions", "PENDING_HUMAN_INPUT")],
+                         [{"taskId": "t3", "status": "AWAITING_HUMAN_INPUT", "blockingType": "BLOCKING"}])
+        for _ in range(6):
+            self.step(d, again)
+        self.assertEqual(len(self.client.changed("complete_task")), 1)  # the reopened form is not submitted again
+
     def readiness_after_catalog(self, mode="autonomous", menu=READINESS):
         d = self.driver(mode)
         d._ensure_job()

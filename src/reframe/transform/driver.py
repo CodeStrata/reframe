@@ -16,6 +16,7 @@ goes through Changes.apply, so it is sent once, and every autonomous one is reco
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from typing import Any, Callable
@@ -85,11 +86,19 @@ STUCK_ASK = ("AWS Transform refuses the selection because a reimagine workflow i
              "started the plan.")
 
 
+# AWS refusing the same selection as a second request, worded two ways so far: "I cannot initiate a new reimagine request. A
+# reimagine workflow is already in progress" (26 November 2026), and as a question, "you've just submitted this same reimagine
+# request moments ago, and the workflow is already in progress. Are you asking to: Check the status / Cancel and restart /
+# Something else?" (the CardDemo run of 1 December 2026, P1-28). Its notice that the workflow goes on ("No further action is
+# needed") is neither.
+REFUSAL = re.compile(r"\bcan(?:not|'t|\u2019t)\b|\bsame reimagine request\b|\b(?:just|already) submitted\b")
+
+
 def refused_as_running(messages: list[dict[str, Any]]) -> bool:
     """AWS's chat refusing a selection because a reimagine run is already in progress."""
     for m in messages:
         text = str(m.get("text") or "").casefold()
-        if m.get("messageOrigin") == "SYSTEM" and "already in progress" in text and "reimagine" in text and ("cannot" in text or "can't" in text):
+        if m.get("messageOrigin") == "SYSTEM" and "already in progress" in text and "reimagine" in text and REFUSAL.search(text):
             return True
     return False
 
