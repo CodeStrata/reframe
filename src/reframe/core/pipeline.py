@@ -154,8 +154,10 @@ def work(ctx: Context, on_resources: Callable[[], Any] | None = None) -> Outcome
     ctx.stage("job")
     from reframe.transform.driver import Driver
     if not ctx.state.get("job_done"):
+        from reframe.transform import fallback  # P1-29: on by default in autonomous mode, the owner's decision of 1 December 2026
         Driver(client, ctx.api(), ctx.folder, ctx.changes, workspace_id=ids["workspace_id"], job_name=names["prefix"],
-               source_uri=upload["uri"], mode=state["mode"]).run()
+               source_uri=upload["uri"], mode=state["mode"],
+               fallback=fallback.for_run(ctx.folder) if state["mode"] == "autonomous" else None).run()
         ctx.folder.update(job_done=iso())
 
     ctx.stage("retrieve")
