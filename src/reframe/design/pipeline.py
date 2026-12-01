@@ -299,9 +299,21 @@ def run(folder, claude, context: Path | None = None, stack: str | None = None, p
     stack_profile = profile.of_run(folder)
     if stack_profile.get("family", "mainframe") == "mainframe":  # the exact readers: BMS maps and CICS, with no model
         found = inventory.inventory(legacy_folder)
-        folder.save("design/screens.json", found)
         linked = flow.flow(legacy_folder, found)
         linked["problems"] = flow.check(linked, legacy_folder)
+        from reframe.design import web
+        pages = web.pages(legacy_folder)
+        if pages:  # a web front end beside the maps (MP-09): the general reader reads it, and its calls are followed to the programs
+            from reframe.design import contracts as data_contracts, general
+            web_found = general.read_screens(folder, claude, legacy_folder, pages, "HTML and JavaScript")
+            web_found.pop("round", None)
+            web_linked = general.read_flow(folder, claude, legacy_folder, web_found, stack_profile)
+            problems = general.check(web_linked, legacy_folder)
+            programs = {name: p.relative_to(legacy_folder).as_posix() for name, p in data_contracts.programs(legacy_folder).items()}
+            web.join(found, linked, web_found, web_linked, web.calls(legacy_folder, pages), programs)
+            linked["problems"] += problems
+            report["reader"] = {"pages": len(pages), "screens": web_found.get("steps", 0), "links": web_linked["counts"], "calls": len(linked["calls"])}
+        folder.save("design/screens.json", found)
     else:  # the general reader (L1-05): fields and actions by a checked Claude step; links by pattern, then a checked step
         from reframe.design import general
         views = profile.files_with(legacy_folder, "ui")

@@ -200,7 +200,9 @@ def draw(folder, value: dict[str, Any]) -> Path:
               f'\n<p class="small muted">Screens and flow read by Reframe\'s general reader: each view\'s fields and actions by a Claude step whose '
               f'every cited line Reframe checked; {links.get("by_pattern", 0)} links by the code\'s patterns with no model, {links.get("by_model", 0)} by a '
               f'checked Claude step, {links.get("unresolved", 0)} left open.</p>' if inventory.get("reader") == "general" else
-              '\n<p class="small muted">Screens and flow read by Reframe\'s BMS and CICS readers, with no model.</p>')
+              '\n<p class="small muted">Screens and flow read by Reframe\'s BMS and CICS readers, with no model.'
+              + (f' The web front end\'s {inventory["web"]["pages"]} pages were read by the general reader (a checked Claude step), and their '
+                 f'{inventory["web"]["calls"]} calls followed to the programs with no model.' if inventory.get("web") else "") + '</p>')
     body = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The design</title><style>{STYLE}{EXTRA}</style></head><body><main>
 {nav}

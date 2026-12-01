@@ -253,7 +253,7 @@ The figures are from live runs and are recorded in [docs/acceptance.md](docs/acc
 ## Roadmap
 
 - **Beyond the mainframe (1.1):** done: the stack profile, Claude-only runs by family, the reconciliation in the stack's words, and screens, flows, data contracts and "runs as" read for each stack, live on JPetStore 6 and eShopModernizing ([the results](docs/any-legacy.md)).
-- **A second public mainframe codebase (1.1):** done: IBM's Bank-of-Z end to end, with both tools ([the results](docs/bank-of-z.md)). Next from it: the web front end in the design, and DB2 tables defined inside JCL.
+- **A second public mainframe codebase (1.1):** done: IBM's Bank-of-Z end to end, with both tools ([the results](docs/bank-of-z.md)). From it, the design now reads the web front end beside the BMS maps and the DB2 tables defined inside JCL.
 - **Proof at scale:** a codebase several times CardDemo's size, and a mainframe expert's own check of the audit.
 - **Later:** real legacy outputs in the golden datasets (the GnuCOBOL spike is done), and Claude on Amazon Bedrock, live ([docs/plan.md](docs/plan.md)).
 
