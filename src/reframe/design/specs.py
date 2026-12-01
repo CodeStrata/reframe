@@ -188,17 +188,19 @@ def example_criteria(reqs: list[dict[str, Any]], rules: dict[str, Any]) -> list[
     for q in reqs:
         for k in q["rules"]:
             behind[k].append(q["code"])
-    found = []
+    found: list[dict[str, Any]] = []
+    shared = 0
     for k, codes in behind.items():
         r = rules.get(k) or {}
         if class_for(r) == LEGACY:
             continue  # the old screen's mechanics: the modern screen replaces them, so no criterion
         mentions = list(dict.fromkeys(m.group(0) for m in MENTIONS.finditer(r.get("text", ""))))
         for i, x in enumerate(r.get("examples") or [], 1):
-            item = {"requirements": list(codes), "rules": [k], "given": given_of(x), "when": event_of(r), "then": str(x.get("then", "")),
-                    "from": f"worked example {i} of the rule"}
+            item: dict[str, Any] = {"requirements": list(codes), "rules": [k], "given": given_of(x), "when": event_of(r), "then": str(x.get("then", "")),
+                                    "from": f"worked example {i} of the rule"}
             if len(codes) > 1:  # the rule is behind several requirements: the model says which its case tests (P4-16)
-                item["example"] = f"E{sum(1 for c in found if c.get('example')) + 1}"
+                shared += 1
+                item["example"] = f"E{shared}"
             if mentions:
                 item["note"] = ("Legacy interaction: " + ", ".join(mentions) + ". The modern screen replaces it; build and test the "
                                 "equivalent its screen specification gives, not the key or the typed answer.")
