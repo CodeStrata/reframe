@@ -11,12 +11,16 @@ People who review the results (business users, subject-matter experts, a client)
 `reframe publish [--run <id>] --to <folder>` copies into one folder:
 
 - AWS Transform's business review (`aws/index.html`);
+- AWS Transform's own pages as it wrote them: its business-function catalog and its specifications with the coverage report (`aws/transform/`), linked from its review;
 - Claude's business review (`claude/index.html`), when pipeline 2 ran;
 - the comparison (`comparison/index.html`), when both did;
 - the plugin's own report and interactive map (`claude/plugin/`), never its `SECRETS.local.md`;
+- the reconciled review (`reconciled/index.html`) and the design with its prototype (`design/`), when pipelines 3 and 4 ran;
 - an index page naming the source, its commit and SHA-256, when each assessment ran, and the tool versions.
 
-The links between the pages still work in the copy.
+The links between the pages still work in the copy. Every page except the package's has a bar at its top: where it is
+(for example Overview › The design › Prototype) and a link to every other part, so a reader can go back and forth
+between the reviews, AWS's and the plugin's own pages, the design and the prototype.
 
 **What is removed.** The pages carry the run's records, so Reframe removes before writing anything:
 
