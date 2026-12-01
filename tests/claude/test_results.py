@@ -188,8 +188,12 @@ class CommandTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.env = mock.patch.dict(os.environ, {"REFRAME_HOME": self.tmp.name})
         self.env.start()
+        from reframe.core import commands
+        self.signin = mock.patch.object(commands, "claude_signin", return_value=None)  # P2-17: as signed in, whatever this machine is
+        self.signin.start()
 
     def tearDown(self):
+        self.signin.stop()
         self.env.stop()
         self.tmp.cleanup()
 

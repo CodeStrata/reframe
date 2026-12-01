@@ -315,11 +315,11 @@ def _claude_settings(auth: str, limit_too: bool = True) -> dict[str, Any]:
     from reframe.claude.pipeline import DEFAULT_MAX_AGENTS
     from reframe.claude.runner import environment
     if auth == "subscription":
-        status = preflight.auth_status(environment("subscription"))
-        if status.get("loggedIn"):
-            ui.ok(f"Claude Code is signed in ({status.get('subscriptionType') or status.get('authMethod') or 'signed in'}).")
+        ok, found, _ = preflight.signin(preflight.auth_status(environment("subscription")))  # its expiry too (P2-17)
+        if ok:
+            ui.ok(f"Claude Code is signed in ({found}).")
         else:
-            ui.warn("Claude Code is not signed in.")
+            ui.warn(f"Claude Code: {found}.")
             if ui.yes("Run claude auth login now? You sign in in your browser.", default=True):
                 setup.run_in_terminal("claude auth login")
     elif auth == "api-key":
