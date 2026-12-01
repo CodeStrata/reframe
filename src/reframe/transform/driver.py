@@ -16,6 +16,7 @@ goes through Changes.apply, so it is sent once, and every autonomous one is reco
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from typing import Any, Callable
@@ -85,21 +86,38 @@ STUCK_ASK = ("AWS Transform refuses the selection because a reimagine workflow i
              "started the plan.")
 
 
+# AWS refusing the same selection as a second request, worded two ways so far: "I cannot initiate a new reimagine request. A
+# reimagine workflow is already in progress" (26 November 2026), and as a question, "you've just submitted this same reimagine
+# request moments ago, and the workflow is already in progress. Are you asking to: Check the status / Cancel and restart /
+# Something else?" (the CardDemo run of 1 December 2026, P1-28). Its notice that the workflow goes on ("No further action is
+# needed") is neither. A third, minutes later: "You've submitted this same reimagine request three times now. The workflow
+# was already initiated and is currently in progress."
+REFUSAL = re.compile(r"\bcan(?:not|'t|\u2019t)\b|\bsame reimagine request\b|\b(?:just|already) submitted\b|\bsubmitted this same\b")
+RUNNING = re.compile(r"\b(?:already|currently) in progress\b|\balready initiated\b")
+
+
+def fallback_texts() -> dict[str, str]:
+    from reframe.transform.fallback import FIXED
+    return dict(FIXED)
+
+
 def refused_as_running(messages: list[dict[str, Any]]) -> bool:
     """AWS's chat refusing a selection because a reimagine run is already in progress."""
     for m in messages:
-        text = str(m.get("text") or "").casefold()
-        if m.get("messageOrigin") == "SYSTEM" and "already in progress" in text and "reimagine" in text and ("cannot" in text or "can't" in text):
+        text = str(m.get("text") or "").casefold().replace("\u2019", "'")
+        if m.get("messageOrigin") == "SYSTEM" and RUNNING.search(text) and "reimagine" in text and REFUSAL.search(text):
             return True
     return False
 
 
 class Driver:
     def __init__(self, client, api, folder: RunFolder, changes: Changes, *, workspace_id: str, job_name: str, source_uri: str,
-                 mode: str, clock: Callable[[], float] = time.time, sleep: Callable[[float], None] = time.sleep) -> None:
+                 mode: str, clock: Callable[[], float] = time.time, sleep: Callable[[float], None] = time.sleep,
+                 fallback: Callable[..., tuple[Answer | None, str]] | None = None) -> None:
         self.client, self.api, self.folder, self.changes = client, api, folder, changes
         self.workspace_id, self.job_name, self.source_uri, self.mode = workspace_id, job_name, source_uri, mode
         self.clock, self.sleep = clock, sleep
+        self.fallback = fallback  # P1-29: a checked Claude step for a chat question no recorded shape covers
         self.state: dict[str, Any] = folder.load("job.json") or {}
 
     # ---- the run -------------------------------------------------------------------------------
@@ -353,6 +371,11 @@ class Driver:
                                     (same.text,), same.interaction_origin_id)
         else:
             answer = answers.autonomous(question) if self.mode == "autonomous" else None
+        if answer is None and self.mode == "autonomous" and question.kind == "chat" and self.fallback is not None:
+            answer, why = self._fall_back(question, messages)
+            if answer is None and why:  # the person sees why the fallback sent nothing
+                question = Question(question.id, question.kind, f"{question.text}\n\n(Reframe's fallback sent nothing: {why})",
+                                    question.options, question.replies, question.interaction_origin_id)
         if answer is None:
             answer = self._waiting(question, summary)
             if answer is None:
@@ -374,6 +397,25 @@ class Driver:
         if question.kind == "catalog":
             self.state["catalog_answered"] = True
         summary["answered"].append({"message": message_id, "kind": question.kind, "how": answer.reason})
+
+    def _fall_back(self, question: Question, messages: list[dict[str, Any]]) -> tuple[Answer | None, str]:
+        """P1-29: the checked Claude step's reply, or None and why (the question then waits for the person)."""
+        if question.id in self.state.setdefault("fallback_tried", []):
+            return None, ""  # asked once per message; a second look does not spend another step
+        self.state["fallback_tried"].append(question.id)
+        same = self._same_selection()
+        texts = {**fallback_texts(), "selection": same.text if same is not None else "", "recover": RECOVERY}
+        plan = (self.folder.load("snapshots/latest.json") or {}).get("plan")
+        if self.fallback is None:
+            return None, ""
+        answer, why = self.fallback(question, messages, plan, texts)
+        reason = answer.reason if answer else why
+        record = {"at": iso(self.clock()), "asked": answers.closing_line(question.text) or question.text[:200], "message": question.id,
+                  "replied": answer.text if answer else None, "why": reason}
+        self.folder.update(aws_fallback=record)
+        self.folder.event("fallback_answered" if answer else "fallback_waited", message=question.id, why=reason[:300])
+        self._save()
+        return answer, "" if answer else why
 
     # ---- waiting for the person ----------------------------------------------------------------
 
@@ -434,6 +476,11 @@ class Driver:
         try:
             return call()
         except (NotSent, Rejected) as error:
+            from reframe.transform.api import NOT_CONFIGURED
+            if NOT_CONFIGURED.search(str(error)):  # the server's start, after its retries; reframe resume checks the sign-in (P1-28)
+                raise Stop(Outcome.WAITING_SIGNIN, f"the read {what} failed: AWS Transform's connection could not be set up "
+                                                   f"({str(error)[:200]}), after trying again for a minute. Run reframe resume; it "
+                                                   "checks the AWS sign-in first") from None
             raise Stop(Outcome.WAITING_SIGNIN, f"the read {what} failed ({str(error)[:300]}). If the AWS sign-in expired, "
                                                "sign in and run reframe resume") from None
 
