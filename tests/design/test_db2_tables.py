@@ -109,6 +109,28 @@ class Db2TablesTest(unittest.TestCase):
         # XFRFUN names PROCTRAN in its SQL; its host variable :HV-ACCOUNT is not the ACCOUNT table
         self.assertEqual(uses["XFRFUN"], {"PROCTRAN": "table"})
 
+    def test_a_commented_out_table_is_not_a_table(self):  # P4-17 (#543)
+        (self.legacy / "src/ddl").mkdir()
+        (self.legacy / "src/ddl/ACCOUNT.sql").write_text(
+            "/* the old definition:\nCREATE TABLE OLDACCT (\n  OLD_ID CHAR(4)\n);\n*/\n"
+            "CREATE TABLE PROCTRAN ( /* the number */\n  PROCTRAN_NUMBER CHAR(8) NOT NULL,\n  PRIMARY KEY (PROCTRAN_NUMBER)\n);\n")
+        tables = contracts.db2_tables(self.legacy, {})
+        self.assertNotIn("OLDACCT", tables)
+        field = tables["PROCTRAN"]["records"][0]["fields"][0]
+        self.assertEqual((field["name"], field["line"]), ("PROCTRAN_NUMBER", 7))  # lines kept through the comment
+        # in JCL a line starting /* ends the in-stream data, and is not the start of a comment
+        self.assertEqual(sorted(contracts.db2_tables(self.legacy, {})), ["ACCOUNT", "PROCTRAN"])
+
+    def test_a_table_is_used_where_sql_names_a_table_not_a_column(self):  # P4-17 (#543)
+        named = contracts.tables_named("SELECT ACCOUNT, PROCTRAN_NUMBER INTO :HV-X FROM BANKZ.PROCTRAN P, \"LOG\" L "
+                                       "WHERE P.ACCOUNT = :ACCOUNT FOR UPDATE; UPDATE STAFF SET A = 1; "
+                                       "DECLARE C1 CURSOR FOR SELECT X FROM T1 JOIN T2 ON T1.A = T2.A; INSERT INTO AUDIT (A) VALUES (1)")
+        self.assertEqual(named, {"PROCTRAN", "LOG", "STAFF", "T1", "T2", "AUDIT"})
+        (self.legacy / "src/cobol/COLUMN.cbl").write_text(cobol(
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. COLUMN.", "DATA DIVISION.", "PROCEDURE DIVISION.",
+            "    EXEC SQL SELECT ACCOUNT INTO :HV-ACCOUNT FROM PROCTRAN END-EXEC."))
+        self.assertEqual(contracts.uses(self.legacy)["COLUMN"], {"PROCTRAN": "table"})  # the column ACCOUNT is not the table
+
     def test_a_table_defined_twice_is_cited_where_the_ddl_file_is(self):
         (self.legacy / "src/ddl").mkdir()
         (self.legacy / "src/ddl/PROCTRAN.sql").write_text("CREATE TABLE PROCTRAN (\n  PROCTRAN_NUMBER CHAR(8) NOT NULL,\n  PRIMARY KEY (PROCTRAN_NUMBER)\n);\n")

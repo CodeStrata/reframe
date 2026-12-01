@@ -551,9 +551,13 @@ def fold(specs: list[dict[str, Any]]) -> None:
     """P4-15: a capability that only moves data for another is built as part of it. Each says so: the folded one names the
     one it is built in, and that one lists what it folds in. A fold into an unknown or folded capability is dropped."""
     by_key = {s["key"]: s for s in specs}
-    for s in specs:
+    for s in specs:  # first the folds into nothing known, or into itself...
         target = by_key.get(s.get("folds_into") or "")
-        if not target or target is s or target.get("folds_into"):
+        if not target or target is s:
+            s["folds_into"] = ""
+    chained = {s["key"] for s in specs if s.get("folds_into") and by_key[s["folds_into"]].get("folds_into")}
+    for s in specs:  # ...then, all at once, the folds into a capability that folds itself: the result is the same in any order
+        if s["key"] in chained:
             s["folds_into"] = ""
     for s in specs:
         s["folded_in"] = [x["key"] for x in specs if x.get("folds_into") == s["key"]]

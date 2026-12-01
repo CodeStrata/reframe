@@ -283,8 +283,17 @@ def run(folder, claude, context: Path | None = None, stack: str | None = None, p
                                                 "changed": sorted(f for f in got["files"] if f in before and before[f] != got["files"][f])},
                               "signoffs": got["signoffs"], "journey_signoffs": got["journey_signoffs"], "ignored": got["ignored"]}
     from reframe.source import profile
-    left_out = without_screens(profile.of_run(folder), inventory.inventory(paths(folder)["legacy"]))
+    from reframe.design import web
+    run_profile, legacy_root = profile.of_run(folder), paths(folder)["legacy"]
+    seen = inventory.inventory(legacy_root)
+    pages = web.pages(legacy_root) if run_profile.get("family", "mainframe") == "mainframe" else []
+    if pages:  # a mainframe's web front end (MP-09) is screens too, read by the general reader in the round (P4-17)
+        seen = {**seen, "screens": list(seen.get("screens") or []) + [{"file": p} for p in pages]}
+    left_out = without_screens(run_profile, seen)
     if plan_only:
+        if pages:
+            from reframe.design import general
+            report["stages"]["web pages"] = general.read_screens(folder, claude, legacy_root, pages, "HTML and JavaScript", plan_only=True)["round"]
         if left_out:
             report["stages"]["journeys"] = report["stages"]["screens"] = {"redone": [], "kept": [], "left_out": left_out}
         else:

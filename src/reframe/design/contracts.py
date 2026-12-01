@@ -95,9 +95,9 @@ def uses(legacy: Path) -> dict[str, dict[str, str]]:
         text = path.read_text(errors="replace")
         mine = copied(text)
         found[program] = {b: role(text, b, names[b]) for b in mine if b in books}
-        sql = " ".join(SQL_BLOCK.findall(code_only(text)))
+        named = tables_named(" ".join(SQL_BLOCK.findall(code_only(text))))
         for table, key in keys.items():
-            if any(declares.get(b) == table for b in mine) or re.search(rf"(?<![\w:\-]){re.escape(table)}(?![\w\-])", sql, re.I):
+            if any(declares.get(b) == table for b in mine) or table in named:
                 found[program][key] = "table"
     return found
 
@@ -107,6 +107,22 @@ def uses(legacy: Path) -> dict[str, dict[str, str]]:
 SQL_BLOCK = re.compile(r"\bEXEC\s+SQL\b(.*?)\bEND-EXEC\b", re.I | re.S)
 DECLARE = re.compile(r"\bEXEC\s+SQL\s+DECLARE\s+((?:\w+\.)?\w+)\s+TABLE\b", re.I)
 DDL_KINDS = ("ddl", "jcl", "proc", "include", "control-card")
+# Where SQL names a table (P4-17): after FROM (each of a list), JOIN, INTO, UPDATE, DELETE FROM or TABLE. Never a column, a
+# cursor or a host variable that happens to be spelled like one.
+NAMED = re.compile(r"\b(?:JOIN|INTO|UPDATE|TABLE|DELETE\s+FROM)\s+([A-Za-z_\"{][\w\"{}.]*)", re.I)
+FROM_LIST = re.compile(r"\bFROM\s+(.+?)(?=\b(?:WHERE|GROUP|ORDER|FETCH|FOR|UNION|EXCEPT|INTERSECT|HAVING|WITH|JOIN|INNER|LEFT|RIGHT|FULL|CROSS)\b|[;)]|$)",
+                       re.I | re.S)
+
+
+def tables_named(sql: str) -> set[str]:
+    """The tables an SQL text names, by their own name (no schema), upper case."""
+    names = [m.group(1) for m in NAMED.finditer(sql)]
+    for m in FROM_LIST.finditer(sql):
+        for item in m.group(1).split(","):
+            word = re.match(r"\s*([A-Za-z_\"{][\w\"{}.]*)", item)
+            if word:
+                names.append(word.group(1))
+    return {n.replace('"', "").split(".")[-1].upper() for n in names if n}
 
 
 def ddl_files(legacy: Path) -> list[Path]:
@@ -131,9 +147,13 @@ def ddl_files(legacy: Path) -> list[Path]:
     return [p for _, p in sorted(found)]  # SQL DDL files first: a table they define is cited there
 
 
-def _sql(text: str) -> str:
-    """A file's SQL with its JCL statements and SQL comments blanked, lines kept, so every column cites its own line."""
-    return "\n".join("" if line.startswith(("//", "/*")) else re.sub(r"--.*$", "", line) for line in text.splitlines())
+def _sql(text: str, jcl: bool = True) -> str:
+    """A file's SQL with its JCL statements and SQL comments blanked, lines kept, so every column cites its own line. In
+    JCL a line starting // or /* is JCL (a /* there ends the in-stream data); a /* ... */ block anywhere else is a comment,
+    over as many lines as it takes (P4-17: a commented-out CREATE TABLE is not a table)."""
+    lines = ["" if jcl and line.startswith(("//", "/*")) else line for line in text.splitlines()]
+    body = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), "\n".join(lines), flags=re.S)
+    return "\n".join(re.sub(r"--.*$", "", line) for line in body.split("\n"))
 
 
 def db2_tables(legacy: Path, types: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -146,7 +166,7 @@ def db2_tables(legacy: Path, types: dict[str, Any]) -> dict[str, dict[str, Any]]
         if not re.search(r"\bCREATE\s+TABLE\b", text, re.I):
             continue
         rel = p.relative_to(legacy).as_posix()
-        for c in schema.tables(_sql(text), rel, types):
+        for c in schema.tables(_sql(text, jcl=p.suffix.lower() not in (".sql", ".ddl")), rel, types):
             name = c["records"][0]["name"].upper()
             if name in found:
                 found[name].setdefault("also_in", []).append(rel)

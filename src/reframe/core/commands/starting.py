@@ -39,12 +39,15 @@ def run(args) -> int:
     both = getattr(args, "tools", "both") == "both"  # the Claude assessment alongside, as the guided run offers by default
     return commands.start(source=args.source, profile=profile, ref=args.ref, mode=args.mode, region=args.region or saved.get("region") or "us-east-1",
                  project=args.project, graph=args.graph, terraform=args.terraform, foreground=args.foreground,
-                 claude={"auth": auth, "max_agents": getattr(args, "max_agents", None), **asked} if both else None, legacy=legacy)
+                 claude={"auth": auth, "max_agents": getattr(args, "max_agents", None), **asked} if both else None, legacy=legacy,
+                 **({"stack": asked["stack"]} if asked.get("stack") and not both else {}))
 
 
 def start(*, source: str, profile: str, ref: str | None, mode: str, region: str, project: str | None, graph: str | None,
-          terraform: str | None, foreground: bool, claude: dict[str, Any] | None = None, legacy: str | None = None) -> int:
-    """Stage 0 and the Neptune choice here, then stages 1 to 8 in a background worker (or this terminal)."""
+          terraform: str | None, foreground: bool, claude: dict[str, Any] | None = None, legacy: str | None = None,
+          stack: str | None = None) -> int:
+    """Stage 0 and the Neptune choice here, then stages 1 to 8 in a background worker (or this terminal). `stack`, on a run
+    without Claude, is recorded as the run's target stack, where the design reads it; with Claude, request() records it."""
     from reframe.core import pipeline, ui
     from reframe.source.snapshot import kind
     try:
@@ -65,6 +68,9 @@ def start(*, source: str, profile: str, ref: str | None, mode: str, region: str,
         claude_pipeline.request(ctx, auth=claude.get("auth", "subscription"), max_agents=claude.get("max_agents"), mode=mode,
                                 brief=bool(claude.get("brief")), stack=claude.get("stack"))
         folder.update(claude_after=True)
+    elif stack:  # an AWS-only run: the run's target stack is still the design's (P4-17)
+        from reframe.design import specs
+        specs.stack_of(folder, stack)
     try:
         ui.hint("Checking everything the run needs (preflight)…")
         pipeline.prepare(ctx, commands._prompt, commands.say)

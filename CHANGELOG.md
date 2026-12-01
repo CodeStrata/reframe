@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- Fixes from the review of 30 November: a web page's calls keep their method, follow scripts from the site's root and side-effect imports, and tell a page's own script from a shared one; a commented-out `CREATE TABLE` is not a table, and a column is not a table; the design plan names the web pages; a folded capability's tasks are built inside the one it serves; `--stack` is kept on a run without Claude (P4-17, #543).
 - The specifications state each requirement as the business need it serves, with the legacy wording after it as built today, and a capability that only moves data for another is built as part of it. Reframe checks every citation (P4-15, #535).
 - A worked example whose rule is behind several requirements sits only under the ones its case tests: the specification step says which, and Reframe checks it (P4-16, #536).
 - A mainframe's web front end is in the design: its pages are read beside the BMS maps, each page's calls are followed through the API client and z/OS Connect (and IMS's own definitions) to the programs they reach, citing every line, and the journeys and modern screens cover the pages (MP-09, #511).
