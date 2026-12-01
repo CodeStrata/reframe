@@ -317,6 +317,13 @@ def contract_md(c: dict[str, Any], note: str = "") -> str:
                 out.append(f"| {f['name']} | {md(f.get('key', ''))} | {md(declared)} | {md(f['says'])} | "
                            f"{md((f.get('stack') or {}).get('code', ''))} | {md((f.get('stack') or {}).get('column', ''))} | {md(values)} |")
             out.append("")
+        for h in c.get("host_variables") or []:  # a Db2 table on a mainframe: the copybooks its programs use for it (MP-10)
+            out.append(f"Host variables: copybook {h['copybook']}" + (": its declaration differs from the table's: " + "; ".join(md(d) for d in h["differences"]) + "."
+                                                                     if h["differences"] else ", declared as the table is."))
+        if c.get("also_in"):
+            out.append(f"Also defined in: {', '.join(f'`{x}`' for x in c['also_in'])}.")
+        if c.get("host_variables") or c.get("also_in"):
+            out.append("")
         return "\n".join(out)
     for r in c["records"]:
         out.append(f"Record `{r['name']}`:\n\n| Field | In | PIC | Type | Code type | Column type | Values |\n|---|---|---|---|---|---|---|")
