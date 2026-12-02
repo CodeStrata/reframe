@@ -74,6 +74,32 @@ class HomeTest(unittest.TestCase):
         for expected in ("REFRAME", "Menu", "Suggested next step", "Which run?", f"Run {first.root.name} · alpha"):
             self.assertIn(expected, text)
 
+    def test_a_number_typed_after_a_command_runs_that_entry(self):
+        """A number typed at "Press Enter for the menu" runs that entry; it used to only show the menu again."""
+        self.make("alpha", "2026-11-01T10:00:00Z", status="DONE", stage="report")
+        self.make("beta", "2026-11-02T10:00:00Z", status="RUNNING", stage="job")
+        answers = iter(["2", "1", "13", "2", "", "0"])  # Run status on beta; then 13 (Event log) straight away, on alpha; Enter; Exit
+        prompts = []
+
+        def read(prompt):
+            prompts.append(prompt.plain)
+            return next(answers)
+        with mock.patch("reframe.core.ui._read", side_effect=read), contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(home.main(), 0)
+        self.assertEqual([p for p in prompts if p.startswith("Choose: ")], ["Choose: ", "Choose: "])  # the menu shown twice: at the start and after Enter
+        self.assertEqual(out.getvalue().count("\nEvent log\n"), 1)
+
+    def test_which_run_offers_a_way_back_to_the_menu(self):
+        self.make("alpha", "2026-11-01T10:00:00Z", status="DONE", stage="report")
+        self.make("beta", "2026-11-02T10:00:00Z", status="DONE", stage="report")
+        answers = iter(["14", "0", "0"])  # Tear down a run, Back, Exit
+        with mock.patch("reframe.core.ui._read", side_effect=lambda prompt: next(answers)), \
+                mock.patch("reframe.core.cli.main") as command, contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(home.main(), 0)
+        command.assert_not_called()
+        self.assertIn("Back to the menu", out.getvalue())
+        self.assertNotIn("Press Enter", out.getvalue())
+
     def test_welcome_with_no_runs_and_end_of_input_leaves(self):
         with mock.patch("reframe.core.ui._read", side_effect=EOFError), contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(home.main(), 0)
