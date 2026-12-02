@@ -26,6 +26,16 @@ def run(args) -> int:
                                                     "use --tools both or --tools claude"))
     if getattr(args, "aws_plan", None) == "assess":  # P1-30: nothing guessed about AWS's menu before the spike records it
         return commands._fail(Stop(Outcome.REFUSED, ASSESS_ONLY))
+    reuse = getattr(args, "reuse", None)
+    if reuse:  # P1-31: refused here, before anything is made, when the other run cannot lend its resources
+        if not args.source or getattr(args, "tools", "both") == "claude" or args.graph:
+            return commands._fail(Stop(Outcome.REFUSED, "--reuse needs --source and the AWS Transform assessment, and replaces --graph: the "
+                                                        "graph is the other run's"))
+        from reframe.core import reuse as reusing
+        try:
+            reusing.lender(reuse)
+        except Stop as stop:
+            return commands._fail(stop)
     if not args.source:
         from reframe.core import guide
         return guide.run(args)
@@ -55,7 +65,7 @@ def run(args) -> int:
     both = getattr(args, "tools", "both") == "both"  # the Claude assessment alongside, as the guided run offers by default
     return commands.start(source=args.source, profile=profile, ref=args.ref, mode=args.mode, region=region,
                  project=args.project, graph=args.graph, terraform=args.terraform, foreground=args.foreground,
-                 claude={"auth": auth, "max_agents": getattr(args, "max_agents", None), **asked} if both else None, legacy=legacy,
+                 claude={"auth": auth, "max_agents": getattr(args, "max_agents", None), **asked} if both else None, legacy=legacy, reuse=reuse,
                  **({"stack": asked["stack"]} if asked.get("stack") and not both else {}))
 
 
@@ -117,7 +127,7 @@ def aws_signin(profile: str, region: str, then: str = "start the run again") -> 
 
 def start(*, source: str, profile: str, ref: str | None, mode: str, region: str, project: str | None, graph: str | None,
           terraform: str | None, foreground: bool, claude: dict[str, Any] | None = None, legacy: str | None = None,
-          stack: str | None = None) -> int:
+          stack: str | None = None, reuse: str | None = None) -> int:
     """Stage 0 and the Neptune choice here, then stages 1 to 8 in a background worker (or this terminal). `stack`, on a run
     without Claude, is recorded as the run's target stack, where the design reads it; with Claude, request() records it."""
     from reframe.core import pipeline, ui
@@ -131,7 +141,7 @@ def start(*, source: str, profile: str, ref: str | None, mode: str, region: str,
         return commands._fail(error if isinstance(error, Stop) else Stop(Outcome.REFUSED, str(error)))
     folder.update(project=project, source=source, ref=ref, mode=mode, graph_arg=graph, profile=profile, aws_plan="assess-and-reimagine",
                   region=region, terraform=pipeline.terraform_binary(terraform), started_at=iso(), stage="preflight", status="RUNNING",
-                  **({"legacy": legacy} if legacy else {}))
+                  **({"legacy": legacy} if legacy else {}), **({"reuse_arg": reuse} if reuse else {}))
     ui.section(f"Run {folder.root.name}")
     ui.hint(f"{project} · {mode} mode · run folder {folder.root}")
     ctx = pipeline.Context.load(folder)

@@ -85,6 +85,14 @@ def prepare(ctx: Context, prompt: Callable[[str], str] | None, say: Callable[[st
     preflight.require(report)
     assert report.account  # preflight.require refuses a sign-in that names no account
     ctx.folder.update(account=report.account, terraform_version=report.terraform)
+    if ctx.state.get("graph") is None and state.get("reuse_arg"):  # P1-31: another run's workspace, graph and network
+        from reframe.core import reuse
+        lent = reuse.borrow(reuse.lender(state["reuse_arg"]), report.account, state["region"], ctx.names()["bucket"],
+                            neptune.Reader(ctx.aws), _listed(client.call("list_resources", {"resource": "workspaces"})))
+        ctx.folder.update(**lent)
+        ctx.folder.event("graph_chosen", kind="existing", from_run=lent["reuse"]["run"])
+        say(f"This run reuses run {lent['reuse']['run']}'s AWS Transform workspace, Neptune graph and network; it makes its own "
+            "bucket, roles, connector and job. Its teardown leaves what it reused alone.\n")
     if ctx.state.get("graph") is None:
         names = ctx.names()
         found = neptune.candidates(neptune.Reader(ctx.aws), names["bucket"], report.account) if state.get("graph_arg") != "new" else []
@@ -97,6 +105,10 @@ def prepare(ctx: Context, prompt: Callable[[str], str] | None, say: Callable[[st
         ctx.folder.update(graph={"kind": "existing" if chosen else "new", "name": chosen.name if chosen else None,
                                  "variables": neptune.terraform_variables(chosen)})
         ctx.folder.event("graph_chosen", kind="existing" if chosen else "new")
+
+
+def _listed(listing: Any) -> list[dict[str, Any]]:
+    return listing.get("items", []) if isinstance(listing, dict) else []
 
 
 # ---- the worker ----------------------------------------------------------------------------------
@@ -149,7 +161,8 @@ def work(ctx: Context, on_resources: Callable[[], Any] | None = None) -> Outcome
     from reframe.transform import workspace
     client = ctx.client()
     ids = workspace.set_up(client, ctx.folder, ctx.changes, workspace_name=names["workspace"], connector_name=names["connector"],
-                           connector=outputs["reimagine_connector"], account=state["account"], project=state["project"])
+                           connector=outputs["reimagine_connector"], account=state["account"], project=state["project"],
+                           workspace_id=(state.get("reuse") or {}).get("workspace_id"))
 
     ctx.stage("job")
     from reframe.transform.driver import Driver

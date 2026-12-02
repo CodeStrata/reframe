@@ -1,7 +1,8 @@
 """Stage 9: teardown on request, with the full list and recorded consent (specification section 4, stage 9).
 
 1. The inventory comes from the run's own records only: its receipts and Terraform state, plus any detached
-   AWS Transform network interface in the run's own VPC. An existing Neptune cluster is never in it.
+   AWS Transform network interface in the run's own VPC. An existing Neptune cluster is never in it, nor another run's
+   workspace and graph that this run reused (P1-31); a run whose resources another run reuses waits for that run's teardown.
 2. Every resource is listed at once and the person types yes.
 3. The consent (who, when, the list and its hash) is recorded before anything is deleted. If the list
    changes before deletion starts, consent is asked again.
@@ -58,7 +59,7 @@ def inventory(ctx: Context) -> list[dict[str, Any]]:
     done = lambda step: ctx.changes.receipt(step) is not None  # noqa: E731
     if transform.get("job_id") and not done("teardown-delete-job"):
         items.append({"kind": "AWS Transform job", "name": names["prefix"], "id": transform["job_id"], "from": "create_job receipt"})
-    if transform.get("workspace_id") and not done("teardown-delete-workspace"):
+    if transform.get("workspace_id") and not done("teardown-delete-workspace") and not ctx.state.get("reuse"):  # P1-31: never another run's
         items.append({"kind": "AWS Transform workspace", "name": names["workspace"], "id": transform["workspace_id"], "from": "create_workspace receipt"})
     if transform.get("connector_id") and not done("teardown-delete-connector"):
         items.append({"kind": "AWS Transform connector", "name": names["connector"], "id": transform["connector_id"], "from": "create_connector receipt"})
@@ -94,14 +95,27 @@ def describe(items: list[dict[str, Any]], graph: dict[str, Any] | None, claude_g
     if any(i["kind"].startswith("Lambda function") for i in items):
         lines += ["", "Claude's graph loader is deleted first. AWS takes a while to release its network interfaces, and",
                   "Reframe waits for that before it deletes the network."]
-    if graph and graph.get("kind") == "existing":
+    if graph and graph.get("from_run"):
+        lines += ["", f"Run {graph['from_run']}'s AWS Transform workspace, Neptune graph and network are reused by this run and are not "
+                  "in the list: that run's own teardown deletes them."]
+    elif graph and graph.get("kind") == "existing":
         lines += ["", f"The existing Neptune cluster {graph['name']} is not in the list: Reframe never changes or deletes it."]
     if claude_graph:
         lines += [f"Claude's named graph ({claude_graph}) is dropped from that cluster; AWS Transform's graph is not touched."]
     return "\n".join(lines) + "\n"
 
 
+def still_used(ctx: Context) -> None:
+    """P1-31: a run whose workspace and graph other runs still use is not torn down before them."""
+    from reframe.core import reuse
+    using = reuse.borrowers(ctx.folder)
+    if using:
+        raise Stop(Outcome.REFUSED, f"run {', '.join(using)} reuses this run's AWS Transform workspace and Neptune graph; tear "
+                                    f"{'it' if len(using) == 1 else 'them'} down first (reframe teardown --run {using[0]})")
+
+
 def ask(ctx: Context, prompt: Callable[[str], str], say: Callable[[str], None]) -> list[dict[str, Any]] | None:
+    still_used(ctx)
     items = inventory(ctx)
     ctx.folder.save("teardown/inventory.json", items)
     if not items:
@@ -129,6 +143,7 @@ def ask(ctx: Context, prompt: Callable[[str], str], say: Callable[[str], None]) 
 def delete(ctx: Context, consented: list[dict[str, Any]], say: Callable[[str], None]) -> dict[str, Any]:
     from reframe.infrastructure import network
     from reframe.transform import teardown as transform_teardown
+    still_used(ctx)  # a run may have started reusing it since the consent
     if digest(inventory(ctx)) != digest(consented):
         raise Stop(Outcome.REFUSED, "the list of resources changed after consent; run reframe teardown again to see the new list")
     state, transform = ctx.state, transform_ids(ctx)
@@ -142,7 +157,7 @@ def delete(ctx: Context, consented: list[dict[str, Any]], say: Callable[[str], N
     client = ctx.client() if transform else None
     if transform.get("job_id") and ctx.changes.receipt("teardown-delete-job") is None:
         step("job", transform_teardown.delete_job(client, ctx.changes, transform["workspace_id"], transform["job_id"]))
-    if transform.get("workspace_id") and ctx.changes.receipt("teardown-delete-workspace") is None:
+    if transform.get("workspace_id") and ctx.changes.receipt("teardown-delete-workspace") is None and not state.get("reuse"):
         step("workspace", transform_teardown.delete_workspace(client, ctx.changes, transform["workspace_id"]))
     if transform.get("connector_id"):
         step("connector", transform_teardown.delete_connector(ctx.api(), ctx.folder, ctx.changes, transform["connector_id"], ctx.names()["connector"]))

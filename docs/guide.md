@@ -144,6 +144,8 @@ The worker sends your answer within a minute. In autonomous mode, a question Ref
 
 By default each run creates its own Neptune Serverless graph in a private network with no internet access. It bills until you run `reframe teardown`.
 
+To use another run's AWS resources instead of making new ones, pass `--reuse <run>`. The run reuses that run's AWS Transform workspace, Neptune graph and network, so it does not wait for a new graph or use another VPC. It makes only what is its own: a source bucket, two roles, a reimagine connector (AWS Transform ties a connector to one bucket) and the AWS Transform job. Its teardown deletes only those. The other run cannot be torn down while a run still reuses its resources; tear that run down first.
+
 To use a Neptune cluster you already have, pass `--graph existing` to choose from a list, or `--graph <cluster name>`. With no `--graph`, interactive mode lists the clusters in the region and asks. Reframe uses an existing cluster as it is and never changes or deletes it. It offers one only if it meets every need: available with an instance, Serverless, engine 1.4.5.1 or later, IAM authentication, encryption, subnets in two availability zones with an S3 gateway endpoint, a security group pair, and a bulk-loader role that can read the run's source bucket. For each cluster it rejects, it says why.
 
 ## Bringing source from a mainframe

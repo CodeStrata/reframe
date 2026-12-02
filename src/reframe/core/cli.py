@@ -69,6 +69,8 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--project", help="project name used in resource names (default: from the source's name)")
     run.add_argument("--graph", default=None, help="new, existing (choose from a list) or the name of an existing Neptune cluster "
                      "(default: interactive mode asks; autonomous mode creates a new graph)")
+    run.add_argument("--reuse", metavar="RUN", default=None, help="reuse another run's AWS Transform workspace, Neptune graph and "
+                     "network; this run makes only its own bucket, roles, connector and job, and its teardown leaves the rest alone")
     run.add_argument("--terraform", help="the Terraform binary to use (default: REFRAME_TERRAFORM, then the one Reframe installed, then terraform on PATH)")
     run.add_argument("--foreground", action="store_true", help="run in this terminal instead of a background worker")
     run.add_argument("--tools", choices=("both", "claude", "aws"), default="both",
