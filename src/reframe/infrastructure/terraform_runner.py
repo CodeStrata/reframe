@@ -155,7 +155,7 @@ class Terraform:
         def check_and_apply() -> dict[str, Any]:
             plan = self.plan(root)
             created = only_creates(plan)
-            if created:
+            if created or outputs_change(plan):  # a plan that changes only outputs is applied too, or they never reach the state
                 self._tf(root, "apply", "-input=false", "-no-color", "apply.tfplan", timeout=3600, changes=True)
             previous = (self.folder.load(f"terraform/{root}/created.json") or [])
             everything = sorted(set(previous) | set(created))
@@ -164,7 +164,7 @@ class Terraform:
 
         def settle():
             plan = self.plan(root)
-            if not only_creates(plan):
+            if not only_creates(plan) and not outputs_change(plan):
                 return {"created": self.folder.load(f"terraform/{root}/created.json") or [], "outputs": self.outputs(root),
                         "settled_from": "an empty plan"}
             return None
@@ -266,6 +266,13 @@ def only_creates(plan: dict[str, Any]) -> list[str]:
     if refused:
         raise Stop(Outcome.REFUSED, "the Terraform plan would change or remove existing resources, so it was not applied: " + ", ".join(refused))
     return created
+
+
+def outputs_change(plan: dict[str, Any]) -> bool:
+    """Whether the plan sets or changes an output. A run that reuses another run's resources (P1-31) makes nothing in the
+    project root, and its outputs reach the state only by an apply: on 2 December 2026 a run that skipped the apply found
+    no outputs and stopped."""
+    return any((change.get("actions") or ["no-op"]) != ["no-op"] for change in (plan.get("output_changes") or {}).values())
 
 
 def only_deletes(plan: dict[str, Any], created: set[str]) -> list[str]:
