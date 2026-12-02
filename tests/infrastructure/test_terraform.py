@@ -121,6 +121,22 @@ class ApplyTest(unittest.TestCase):
         self.assertNotIn("AWS_PROFILE", env)
         self.assertTrue((tf.base / "modules" / "neptune_graph" / "main.tf").exists())
 
+    def test_a_plan_that_changes_only_outputs_is_applied(self):
+        outputs_only = {**plan(), "output_changes": {"bucket": {"actions": ["create"]}}}
+        fake = self.fake([outputs_only])
+        tf = terraform.Terraform(self.folder, Aws("p", "us-east-1", fake), "terraform", fake)
+        tf.install()
+        receipt = tf.apply("project", Changes(self.folder, "t"), {"bucket": "s", "key": "k", "region": "us-east-1"})
+        self.assertEqual(receipt["created"], [])
+        self.assertEqual(len(fake.ran("terraform", f"-chdir={tf.base / 'project'}", "apply")), 1)  # so the outputs reach the state
+
+    def test_a_plan_that_changes_nothing_is_not_applied(self):
+        fake = self.fake([{**plan(), "output_changes": {"bucket": {"actions": ["no-op"]}}}])
+        tf = terraform.Terraform(self.folder, Aws("p", "us-east-1", fake), "terraform", fake)
+        tf.install()
+        tf.apply("project", Changes(self.folder, "t"), {"bucket": "s", "key": "k", "region": "us-east-1"})
+        self.assertEqual(fake.ran("terraform", f"-chdir={tf.base / 'project'}", "apply"), [])
+
     def test_plan_tried_again_when_the_provider_stops_responding(self):
         fake = self.fake([plan(("module.repo.aws_s3_bucket.source", ["create"]))])
         tf_handler = fake.script[-1][1]
