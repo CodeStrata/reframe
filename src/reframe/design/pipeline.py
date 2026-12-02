@@ -294,13 +294,25 @@ def run(folder, claude, context: Path | None = None, stack: str | None = None, p
         if pages:
             from reframe.design import general
             report["stages"]["web pages"] = general.read_screens(folder, claude, legacy_root, pages, "HTML and JavaScript", plan_only=True)["round"]
+        # a stage whose input an earlier stage has not made yet (the run's first round, or one that stopped part-way) runs
+        # in full: it is planned as such rather than refused, since the screen inventory and flow come only from a round
+        not_made = {"redone": [], "kept": [], "not_made": True}
         if left_out:
             report["stages"]["journeys"] = report["stages"]["screens"] = {"redone": [], "kept": [], "left_out": left_out}
+        elif not folder.load("design/screens.json") or not folder.load("design/flow.json"):
+            report["stages"]["journeys"] = report["stages"]["screens"] = not_made
         else:
             report["stages"]["journeys"] = journeys.run(folder, claude, context, for_journeys, plan_only=True)["round"]
-            report["stages"]["screens"] = screens.run(folder, claude, context, for_screens, plan_only=True)["round"]
-        report["stages"]["specs"] = specs.run(folder, claude, stack, for_specs, plan_only=True, signoffs=got["signoffs"], screenless=bool(left_out))["round"]
+            made = (folder.load("design/journeys.json") or {}).get("journeys")
+            report["stages"]["screens"] = screens.run(folder, claude, context, for_screens, plan_only=True)["round"] if made else not_made
+        if left_out or folder.load("design/modern.json"):
+            report["stages"]["specs"] = specs.run(folder, claude, stack, for_specs, plan_only=True, signoffs=got["signoffs"], screenless=bool(left_out))["round"]
+        else:
+            report["stages"]["specs"] = not_made
         report["note"] = "Screens and specifications whose journeys or screens a redone part changes are redone too; this plan cannot see those yet."
+        if any(v.get("not_made") for v in report["stages"].values()):
+            report["note"] = ("This run has no design yet, so a round runs every stage in full." if not state.get("round") else
+                              "A stage with nothing made yet runs in full. " + report["note"])
         return report
     folder.update(design={**state, "round": number, "status": "running", "context": str(context) if context else "", "started_at": iso()})
     stage(folder, "legacy screens and flow")
