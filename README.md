@@ -148,7 +148,7 @@ Both tools assess the same snapshot. The comparison shows where they agree and w
 | Design | `reframe design` | Journeys, modern screens, the prototype, final specifications, golden datasets and the AI-DLC package. A later round redoes only what new context touches. |
 | Share (optional) | `reframe publish`, `reframe export` | A copy cleaned of your account's identifiers, to a folder, your AWS account or GitHub Pages; a workbook; a backlog. |
 
-Every step is recorded before it starts and confirmed after it ends, so a run that stops (an expired sign-in, Claude's usage limit) continues with `reframe resume` without repeating work.
+Every step is recorded before it starts and confirmed after it ends, so a run that stops (an expired sign-in, say) continues with `reframe resume` without repeating work. When Claude's usage limit is reached, the run waits for it to reset and continues by itself.
 
 ## Quick start
 
@@ -232,7 +232,7 @@ Everything Reframe writes is model output for people to review, and the pages sa
 | Step | Time | At API prices, on CardDemo |
 |---|---|---|
 | Claude assessment | about 2 hours | the plugin's agents, on your Claude subscription, within an agent limit you set |
-| AWS Transform assessment | about 1 hour, alongside Claude | AWS charges for the job and the run's resources, until `reframe teardown` |
+| AWS Transform assessment | about 1 hour, alongside Claude | AWS charges for the job and the run's resources, until `reframe teardown`; a later run can reuse them with `--reuse <run>` instead of making its own |
 | Reconciliation | 30 to 90 minutes | about $30 to $70 for a full round; a later round only what changed. With Claude only, every rule is checked: estimated $15 to $40 |
 | Design | about 30 to 60 minutes | about $35 for a first round; a round that redoes every screen about $60 |
 | Publish, package, export | seconds | none |
