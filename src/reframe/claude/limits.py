@@ -7,6 +7,10 @@ now records that it is waiting, sleeps, and runs its stage again: every WAIT_MIN
 try that met the limit. A try that ran for a while before meeting the limit again made progress, so the clock starts again.
 After WAIT_HOURS (a weekly limit, say) the run stops as before, and reframe resume continues it.
 
+The wait follows the clock, not the time the computer is awake. On the CardDemo reconciliation of 2 December 2026 a laptop
+slept with its lid closed, and one sleep of 30 minutes, which counts only awake time on macOS, ended 2 hours 21 minutes
+later. Sleeping in steps of STEP_SECONDS and checking the clock after each one tries again within a minute of waking.
+
 reframe status shows the wait and the time of the next try, from the stage's own message.
 """
 
@@ -21,6 +25,7 @@ from reframe.core.errors import Outcome, Stop
 WAIT_MINUTES = 30
 WAIT_HOURS = 6
 PROGRESS_MINUTES = 10  # a try that ran this long before meeting the limit again did some work
+STEP_SECONDS = 60  # the longest single sleep: a computer that slept through the retry time tries again this soon after waking
 
 T = TypeVar("T")
 
@@ -59,5 +64,6 @@ def until_reset(work: Callable[[], T], waiting: Callable[[Stop], None], folder, 
                                                 f"{_clock(retry)} (every {WAIT_MINUTES} minutes, until {_clock(first + WAIT_HOURS * 3600)}); "
                                                 "nothing to do meanwhile"))
             folder.event("claude_limit_wait", what=what, retry_at=_clock(retry))
-            sleep(WAIT_MINUTES * 60)
+            while (left := retry - now()) > 0:
+                sleep(min(left, STEP_SECONDS))
             folder.event("claude_limit_retry", what=what)
