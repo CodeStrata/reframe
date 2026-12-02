@@ -105,7 +105,7 @@ Assess legacy source with Claude, and mainframe source with AWS Transform beside
 | `--region <region>` | AWS region (default: the one saved by the guided setup, then us-east-1) |
 | `--project <project>` | project name used in resource names (default: from the source's name) |
 | `--graph <graph>` | new, existing (choose from a list) or the name of an existing Neptune cluster (default: interactive mode asks; autonomous mode creates a new graph) |
-| `--reuse <run>` | reuse that run's AWS Transform workspace, Neptune graph and network; this run makes only its own bucket, roles, connector and job, and its teardown leaves the rest alone. Not with `--graph` or `--tools claude` |
+| `--reuse <run>` | reuse that run's AWS Transform workspace and connector, source bucket, Neptune graph and network; this run makes only its own job (its source goes under a key of its own in the shared bucket), and its teardown leaves the rest alone. Not with `--graph` or `--tools claude` |
 | `--terraform <terraform>` | the Terraform binary to use (default: REFRAME_TERRAFORM, then the one Reframe installed, then terraform on PATH) |
 | `--foreground` | run in this terminal instead of a background worker |
 | `--tools both\|claude\|aws` | both: AWS Transform and Claude, side by side (needs an AWS account); claude: Claude only, with no AWS at all; aws: AWS Transform only (reframe claude adds Claude later) |

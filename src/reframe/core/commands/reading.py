@@ -49,7 +49,8 @@ def status(args) -> int:
     if state.get("graph"):
         graph = state["graph"]
         if graph.get("from_run"):  # P1-31
-            ui.state("Reuses", f"run {graph['from_run']}'s AWS Transform workspace, Neptune graph ({graph['name']}) and network", "")
+            ui.state("Reuses", f"run {graph['from_run']}'s AWS Transform workspace" + (" and connector, source bucket," if state.get("reuse", {}).get("bucket") else ",")
+                     + f" Neptune graph ({graph['name']}) and network", "")
         else:
             ui.state("Neptune", "existing cluster " + graph["name"] if graph["kind"] == "existing" else "a new graph", "")
     job = state.get("job")

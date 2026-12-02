@@ -1,7 +1,6 @@
 # One repository's resources (docs/specification.md, section 4, stage 2): the encrypted, versioned
 # source bucket with public access blocked, and the sandbox role AWS Transform
-# assumes, which denies reads outside that bucket. With readers (reframe run
-# --reuse), a bucket policy lets a reused graph's bulk-loader role read it.
+# assumes, which denies reads outside that bucket.
 
 
 variable "bucket_name" {
@@ -36,12 +35,6 @@ variable "force_destroy" {
   description = "Destroy the bucket with every object version in it (a disposable test project). Off by default, so a bucket that holds data is not destroyed."
   type        = bool
   default     = false
-}
-
-variable "readers" {
-  description = "IAM roles in this account that may read the bucket, such as a reused Neptune graph's bulk-loader role."
-  type        = list(string)
-  default     = []
 }
 
 data "aws_caller_identity" "current" {}
@@ -84,27 +77,6 @@ resource "aws_s3_bucket_versioning" "source" {
   versioning_configuration {
     status = "Enabled"
   }
-}
-
-data "aws_iam_policy_document" "readers" {
-  count = length(var.readers) > 0 ? 1 : 0
-  statement {
-    sid       = "ReusedGraphReadsSource"
-    effect    = "Allow"
-    actions   = ["s3:GetObject", "s3:ListBucket", "s3:GetBucketLocation"]
-    resources = [aws_s3_bucket.source.arn, "${aws_s3_bucket.source.arn}/*"]
-    principals {
-      type        = "AWS"
-      identifiers = var.readers
-    }
-  }
-}
-
-resource "aws_s3_bucket_policy" "source" {
-  count      = length(var.readers) > 0 ? 1 : 0
-  bucket     = aws_s3_bucket.source.id
-  policy     = data.aws_iam_policy_document.readers[0].json
-  depends_on = [aws_s3_bucket_public_access_block.source]
 }
 
 data "aws_iam_policy_document" "trust" {
