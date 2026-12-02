@@ -87,12 +87,13 @@ def prepare(ctx: Context, prompt: Callable[[str], str] | None, say: Callable[[st
     ctx.folder.update(account=report.account, terraform_version=report.terraform)
     if ctx.state.get("graph") is None and state.get("reuse_arg"):  # P1-31: another run's workspace, graph and network
         from reframe.core import reuse
-        lent = reuse.borrow(reuse.lender(state["reuse_arg"]), report.account, state["region"], ctx.names()["bucket"],
-                            neptune.Reader(ctx.aws), _listed(client.call("list_resources", {"resource": "workspaces"})))
+        lent = reuse.borrow(reuse.lender(state["reuse_arg"]), report.account, state["region"], neptune.Reader(ctx.aws),
+                            _listed(client.call("list_resources", {"resource": "workspaces"})))
         ctx.folder.update(**lent)
         ctx.folder.event("graph_chosen", kind="existing", from_run=lent["reuse"]["run"])
-        say(f"This run reuses run {lent['reuse']['run']}'s AWS Transform workspace, Neptune graph and network; it makes its own "
-            "bucket, roles, connector and job. Its teardown leaves what it reused alone.\n")
+        say(f"This run reuses run {lent['reuse']['run']}'s AWS Transform workspace and connector, source bucket, Neptune graph and "
+            "network; it makes its own AWS Transform job, and puts its source under a key of its own in that bucket. Its "
+            "teardown deletes only those and leaves what it reused alone.\n")
     if ctx.state.get("graph") is None:
         names = ctx.names()
         found = neptune.candidates(neptune.Reader(ctx.aws), names["bucket"], report.account) if state.get("graph_arg") != "new" else []
@@ -155,14 +156,18 @@ def work(ctx: Context, on_resources: Callable[[], Any] | None = None) -> Outcome
         on_resources()
 
     ctx.stage("upload")
-    upload = s3.upload(ctx.aws, ctx.folder, ctx.changes, bucket, snapshot.archive_bytes(ctx.folder, record), record["sha256"])
+    from reframe.core import reuse
+    lent = reuse.shared(state)
+    upload = s3.upload(ctx.aws, ctx.folder, ctx.changes, bucket, snapshot.archive_bytes(ctx.folder, record), record["sha256"],
+                       **({"prefix": reuse.source_prefix(run)} if lent else {}))
 
     ctx.stage("transform")
     from reframe.transform import workspace
     client = ctx.client()
     ids = workspace.set_up(client, ctx.folder, ctx.changes, workspace_name=names["workspace"], connector_name=names["connector"],
                            connector=outputs["reimagine_connector"], account=state["account"], project=state["project"],
-                           workspace_id=(state.get("reuse") or {}).get("workspace_id"))
+                           workspace_id=(state.get("reuse") or {}).get("workspace_id"),
+                           connector_id=lent["connector_id"] if lent else None)
 
     ctx.stage("job")
     from reframe.transform.driver import Driver

@@ -1,17 +1,20 @@
 """P1-31: a run that reuses another run's AWS resources (reframe run --reuse <run>; docs/specification.md, section 4, stage 2).
 
-The run makes its own source bucket, sandbox and reimagine roles, reimagine connector and AWS Transform job. It reuses
-the other run's AWS Transform workspace, its Neptune graph and the graph's network (VPC, subnets, security group, bulk-loader
-role). The owner's decision (1 December 2026): a new bucket each run and the rest shared, so a run neither waits for a new
-graph nor uses up a VPC.
+The run makes its own AWS Transform job, and Claude's graph loader when Claude's graph is loaded. It reuses everything else
+of the other run's: the AWS Transform workspace and reimagine connector, the source bucket, the Neptune graph and the graph's
+network and roles. So a run neither waits for a new graph nor uses up a VPC.
 
-AWS Transform's reimagine connector is created with one bucket (s3BucketArn), so each run has its own connector in the
-shared workspace. The graph's bulk-loader role reads only the bucket it was made for, so the new run's bucket policy lets
-that role read the new bucket: nothing of the other run's is changed.
+AWS Transform allows one reimagine connector per workspace (a CardDemo run of 2 December 2026 was refused a second one:
+"exceeded the quota for the number of allowed connectors for this type (1)"), and a connector is made with one bucket
+(s3BucketArn). So the run uses the other run's connector and bucket, the owner's choice of 2 December 2026. Its source goes
+under a key of its own, reframe/runs/<run>/source/, and AWS writes its job's results under transform-output/<job>/, so
+runs never overwrite each other. Nothing of the other run's is changed.
 
-The lending run is found from its own records: its Terraform receipt (the connector values) and its AWS Transform IDs.
-Before anything is made, read-only calls check that its graph is still available and its workspace still there. Teardown
-never lists what was reused, and a run whose resources another run still uses is not torn down until that run is.
+The lending run is found from its own records: its Terraform receipt (the bucket and connector values) and its AWS
+Transform IDs. Before anything is made, read-only calls check that its graph is still available and its workspace still
+there; the transform stage checks that its connector is active. Teardown never lists what was reused, only this run's
+job, loader and its own objects in the shared bucket; a run whose resources another run still uses is not torn down
+until that run is.
 """
 
 from __future__ import annotations
@@ -20,6 +23,18 @@ from typing import Any
 
 from reframe.core.errors import NotSent, Outcome, Stop
 from reframe.core.runfolder import RunFolder, find_run
+
+
+def shared(state: dict[str, Any]) -> dict[str, Any] | None:
+    """The other run's workspace, connector and bucket that this run uses, or None. A run recorded before reuse shared the
+    bucket (it has no bucket here) made its own bucket and connector."""
+    lent = state.get("reuse") or {}
+    return lent if lent.get("bucket") else None
+
+
+def source_prefix(run: str) -> str:
+    """Where a run that shares another run's bucket puts its source: a prefix of its own, under Reframe's own."""
+    return f"reframe/runs/{run}/source/"
 
 
 def lender(run: str) -> RunFolder:
@@ -32,19 +47,21 @@ def lender(run: str) -> RunFolder:
         raise Stop(Outcome.REFUSED, f"run {run} reuses run {state['reuse']['run']}'s resources itself; use --reuse {state['reuse']['run']}")
     applied = folder.load("changes/terraform-project-apply.receipt.json") or {}
     connector = (applied.get("outputs") or {}).get("reimagine_connector") or {}
-    if not connector.get("configuration") or not (state.get("transform") or {}).get("workspace_id"):
-        raise Stop(Outcome.REFUSED, f"run {run} has not made its graph and AWS Transform workspace yet (no receipts for them)")
+    transform = state.get("transform") or {}
+    if not connector.get("configuration") or not applied["outputs"].get("bucket") or not transform.get("workspace_id") \
+            or not transform.get("connector_id"):
+        raise Stop(Outcome.REFUSED, f"run {run} has not made its graph, bucket and AWS Transform connector yet (no receipts for them)")
     return folder
 
 
-def borrow(source: RunFolder, account: str, region: str, bucket: str, reader, workspaces: list[dict[str, Any]]) -> dict[str, Any]:
-    """What the new run records: the graph's Terraform values with the new run's bucket, the workspace, and the loader role
-    the new bucket lets read. `reader` is a neptune.Reader; `workspaces` is AWS Transform's listing of workspaces."""
+def borrow(source: RunFolder, account: str, region: str, reader, workspaces: list[dict[str, Any]]) -> dict[str, Any]:
+    """What the new run records: the other run's workspace, connector and bucket, and the graph's Terraform values.
+    `reader` is a neptune.Reader; `workspaces` is AWS Transform's listing of workspaces."""
     state, run = source.state, source.root.name
     if state.get("account") != account or state.get("region") != region:
         raise Stop(Outcome.REFUSED, f"run {run} is in another AWS account or region ({state.get('region')}); --reuse needs the same ones")
-    connector = source.load("changes/terraform-project-apply.receipt.json")["outputs"]["reimagine_connector"]
-    configuration = {**connector["configuration"], "s3BucketArn": f"arn:aws:s3:::{bucket}"}
+    outputs = source.load("changes/terraform-project-apply.receipt.json")["outputs"]
+    configuration, bucket = dict(outputs["reimagine_connector"]["configuration"]), outputs["bucket"]
     arn = configuration.get("neptuneClusterArn")
     try:
         cluster = next((c for c in reader.clusters() if c.get("DBClusterArn") == arn), None)
@@ -60,8 +77,8 @@ def borrow(source: RunFolder, account: str, region: str, bucket: str, reader, wo
     name = str(cluster.get("DBClusterIdentifier") or arn)
     variables = {"existing_graph": {"name": name, "cluster_arn": arn, "cluster_resource_id": configuration["neptuneClusterResourceId"],
                                     "configuration": configuration},
-                 "source_readers": [configuration["neptuneBulkUploadRoleArn"]]}
-    return {"reuse": {"run": run, "workspace_id": workspace_id},
+                 "shared_bucket": bucket}
+    return {"reuse": {"run": run, "workspace_id": workspace_id, "connector_id": state["transform"]["connector_id"], "bucket": bucket},
             "graph": {"kind": "existing", "name": name, "from_run": run, "variables": variables}}
 
 
