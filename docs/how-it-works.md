@@ -63,7 +63,7 @@ Then a background worker takes over:
 
 **In the Bank-of-Z run:** the job ran for 34 minutes, and pipeline 1 was done 44 minutes after the start. AWS Transform found 12 business functions in 5 domains (one of them for programs it placed in no domain) and wrote 679 requirements.
 
-**In the CardDemo run with `--reuse` (2 December 2026):** the run reused the workspace, connector, bucket, Neptune graph and network of a CardDemo run from the day before, so Terraform made nothing for the project and the job started about 80 seconds after the run. AWS Transform accepted a second job on the shared connector and kept its results apart: 12 business functions, 1,400 requirements and 877 business rules, against 15 functions and 868 rules for the earlier job on the same code.
+**In the CardDemo run with `--reuse` (2 December 2026):** the run reused the workspace, connector, bucket, Neptune graph and network of a CardDemo run from the day before, so Terraform made nothing for the project and the job started about 80 seconds after the run. AWS Transform accepted a second job on the shared connector and kept its results apart: 12 business functions, 1,400 requirements and 877 business rules, against 15 functions and 868 rules for the earlier job on the same code. Its teardown took 2 minutes and left the other run's resources as they were.
 
 ### 3. Claude's assessment (pipeline 2)
 
