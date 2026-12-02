@@ -84,7 +84,9 @@ reframe status
 reframe events --follow
 ```
 
-`reframe status` shows the stage, the AWS Transform job's plan steps, any question waiting for you and what to do next. Every command acts on your latest run; add `--run <run id>` for another one. The run ID is printed when the run starts.
+`reframe status` shows the stage, the AWS Transform job's plan steps, any question waiting for you and what to do next. Every command acts on your latest run; add `--run <run id>` for another one. The run ID is printed when the run starts: six hexadecimal characters, such as `fa69d0`, which also name the run's folder, `.reframe/<project>/<run id>/`, and end the name of every AWS resource the run creates. `ls .reframe/*/` lists your runs.
+
+Right after `reframe resume`, `reframe status` can still show the job's last state from before the stop, until the worker's next read of the job a few seconds later.
 
 Open the report when the run is done:
 
@@ -138,13 +140,33 @@ reframe answer 1
 reframe answer --text "Reimagine business domain \"Payments\""
 ```
 
-The worker sends your answer within a minute. In autonomous mode, a question Reframe does not recognise also waits for `reframe answer`.
+The worker sends your answer within a minute. In autonomous mode, a question that neither a recorded shape nor the checked Claude step answers also waits for `reframe answer`. `reframe status` shows it as "Fallback did not answer", with the step's reason. When AWS's message only reports progress and asks nothing, the step leaves it, and the job goes on.
+
+### AWS Transform's plan: assess and reimagine
+
+`--aws-plan` names the plan AWS Transform runs. The default, `assess-and-reimagine`, is AWS's "Assess and reimagine": it assesses the source, then writes AWS's requirements and business rules for every business function. It is recorded in the run, and autonomous mode chooses it when AWS asks. `reframe status` lists AWS's own plan steps as the job goes. On CardDemo (2 December 2026) AWS ran nine: Kickoff, Analyze code, Analyze data, Discover business functions (twice), Discover data paths, Extract business logic, Generate requirements and Reimagine. AWS adds steps to its plan as the job goes, so the list grows while it runs.
+
+`--aws-plan assess`, an assessment alone that stops before AWS's requirements and rules, is not available yet, and is refused before anything is made. AWS's opening menu lists "Assess and reimagine", "Reimagine" and a custom plan built from its capabilities, but no assessment alone that Reframe has recorded. A spike records what AWS offers first (P1-30).
 
 ### Neptune: a new graph or an existing cluster
 
 By default each run creates its own Neptune Serverless graph in a private network with no internet access. It bills until you run `reframe teardown`.
 
-To use another run's AWS resources instead of making new ones, pass `--reuse <run>`. The run reuses that run's AWS Transform workspace and connector, its source bucket, Neptune graph and network, so it does not wait for a new graph or use another VPC. It makes only its own AWS Transform job; its source goes into the shared bucket under a key of its own, and AWS writes its job's results under the job's own prefix. (AWS Transform allows one reimagine connector per workspace, and a connector names one bucket, so the bucket is shared too.) Its teardown deletes only its job, Claude's graph loader and its own objects in that bucket. The other run cannot be torn down while a run still reuses its resources; tear that run down first.
+To use another run's AWS resources instead of making new ones, pass `--reuse <run>`. The run reuses that run's AWS Transform workspace and connector, its source bucket, Neptune graph and network, so it does not wait for a new graph or use another VPC. It makes only its own AWS Transform job; its source goes into the shared bucket under a key of its own, and AWS writes its job's results under the job's own prefix. (AWS Transform allows one reimagine connector per workspace, and a connector names one bucket, so the bucket is shared too.) Claude's graph goes into a named graph of its own in the shared Neptune graph. Its teardown deletes only its job, Claude's named graph and graph loader, its own objects in that bucket and its own Terraform state bucket. The other run cannot be torn down while a run still reuses its resources; tear that run down first.
+
+```bash
+reframe run --source https://github.com/aws-samples/aws-mainframe-modernization-carddemo --reuse 0bd843
+```
+
+```bash
+reframe teardown --run fa69d0   # the run that reuses, first
+```
+
+```bash
+reframe teardown --run 0bd843   # then the run that made the shared resources
+```
+
+The other run must have made its graph, bucket and connector, must not be torn down or reuse a third run itself, and must be in the same account and region, with its graph available and its workspace there; Reframe checks all of this before anything is made, and that its connector is active before the job. A reusing run makes no AWS Transform workspace of its own: its job is in the other run's workspace, named `reframe-<project>-<run>` after that run. Reframe reaches AWS Transform with your AWS profile's credentials, so look for the workspace in that account and region, signed in as the same role.
 
 To use a Neptune cluster you already have, pass `--graph existing` to choose from a list, or `--graph <cluster name>`. With no `--graph`, interactive mode lists the clusters in the region and asks. Reframe uses an existing cluster as it is and never changes or deletes it. It offers one only if it meets every need: available with an instance, Serverless, engine 1.4.5.1 or later, IAM authentication, encryption, subnets in two availability zones with an S3 gateway endpoint, a security group pair, and a bulk-loader role that can read the run's source bucket. For each cluster it rejects, it says why.
 
@@ -232,12 +254,14 @@ The guided `reframe run` asks the same thing first: *AWS Transform and Claude, o
 
 | Status | What to do |
 |---|---|
-| `WAITING_SIGNIN` | Your AWS sign-in expired. Run `aws sso login --profile my-profile`, then `reframe resume`. |
+| `WAITING_SIGNIN` | Your AWS sign-in expired, or AWS Transform's connection could not be set up ("NOT_CONFIGURED: Not connected to AWS Transform"). Run `aws sso login --profile my-profile` if the sign-in has expired, then `reframe resume`; it checks the sign-in first. |
 | `WAITING_HUMAN` | AWS is waiting for an answer: run `reframe answer`, then answer it. |
 | `UNCERTAIN` | A change was sent but its result is unknown. `reframe resume` checks AWS's state before doing anything again. |
 | `FAILED` or `REFUSED` | Read the message and `worker.log` in the run folder, fix what it says, then `reframe resume`. |
 
-`reframe resume` continues from where the run stopped. Nothing with a receipt is done again.
+`reframe resume` continues from where the run stopped. Nothing with a receipt is done again. While the run waits, AWS Transform's job goes on in AWS, so a resumed run may find it already done and go straight to its results.
+
+Claude's usage limit is not on this list: the run waits for it to reset and continues by itself (see [The Claude assessment](#the-claude-assessment-and-the-comparison)).
 
 ## Results
 
@@ -272,6 +296,8 @@ The guided `reframe run` asks the same thing first: *AWS Transform and Claude, o
 reframe teardown
 ```
 
+With no `--run`, teardown acts on your latest run; `reframe teardown --run <run id>` names another. It tears down one run at a time, and refuses while a worker is still running that run (Claude's comparison, for example): wait until `reframe status` shows both assessments done. The reconciliation and the design need no AWS resources, so you can tear down before them.
+
 Teardown runs in your terminal and asks before it deletes anything:
 
 1. It lists every AWS resource the run created, taken only from the run's own records: the AWS Transform job, workspace and connector from their creation receipts, and everything in the run's Terraform state. Nothing is found by name.
@@ -285,6 +311,8 @@ Two things you may see at the end:
 - AWS's tag index can list deleted resources for a while. Reframe checks each one in its own service and reports only what still exists.
 
 If the list changes between your `yes` and the deletion, Reframe stops and asks again. An existing Neptune cluster you chose is never in the list.
+
+A run made with `--reuse` lists only what it made itself: its AWS Transform job, Claude's graph loader, its own objects in the shared bucket (its source, Claude's graph file and its job's results) and its own Terraform state bucket. Claude's named graph is dropped from the shared Neptune graph too. The other run's workspace, connector, bucket, Neptune graph and network are not on the list; a note under the list says so. Tear down the run that reuses first; the run that made the shared resources refuses until then.
 
 ## The Claude assessment and the comparison
 
