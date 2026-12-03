@@ -98,7 +98,7 @@ Assess legacy source with Claude, and mainframe source with AWS Transform beside
 
 | Option | What it does |
 |---|---|
-| `--source <source>` | the legacy source: a local folder, a local .zip file, or a GitHub URL; given, nothing is asked and the prerequisites are assumed to be set up |
+| `--source <source>` | the legacy source: a local folder, a local .zip file, an S3 location (`s3://<bucket>/<key>.zip` or `s3://<bucket>/<prefix>/`, read with your AWS sign-in) or a GitHub URL; given, nothing is asked and the prerequisites are assumed to be set up |
 | `--profile <profile>` | the AWS CLI profile to sign in with (default: the one saved by the guided setup) |
 | `--ref <ref>` | for a Git checkout or URL: the branch, tag or commit to assess (default: HEAD) |
 | `--mode autonomous\|interactive` | autonomous: Reframe answers AWS and records why; interactive: answer each question with reframe answer |
@@ -124,6 +124,7 @@ reframe run --tools claude --auth api-key --source app.zip   # Claude only, bill
 reframe run --tools claude --auth bedrock --profile bedrock-dev --region us-west-2 --source app.zip   # Claude on Bedrock; no AWS resources
 reframe run --source ~/code/app --ref release-1         # a local Git checkout, at a branch, tag or commit
 reframe run --source app.zip --mode interactive         # a ZIP file; you answer AWS's questions with reframe answer
+reframe run --source s3://client-code/legacy/app.zip --profile p   # code a client put in S3, read with your AWS sign-in; never written to
 reframe run --tools claude --source app.zip --brief --stack "React; Java 21 with Spring Boot; PostgreSQL"   # with the plugin's brief for that stack
 ```
 
@@ -337,6 +338,7 @@ Optional: copy a run's reports, cleaned of the AWS account's identifiers, into a
 | `--repo <repo>` | for --to pages: the GitHub repository, <owner>/<name>; the copy goes on its gh-pages branch |
 | `--profile <profile>` | for --to aws: the AWS profile (default: the one saved by reframe setup) |
 | `--region <region>` | for --to aws: the AWS region (default: the saved one, then us-east-1) |
+| `--with-source` | include a page for every source file, with the rules marked on it (`code/`); this copies the whole source, so leave it out for code you may not share |
 
 ```bash
 reframe publish --to aws                # upload the run's source, results and reports to the private bucket in your AWS account

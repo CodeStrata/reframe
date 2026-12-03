@@ -214,11 +214,16 @@ function programLink(p){
   return href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener" title="' + esc(path) + '">' + esc(p) + '</a>' : path ? '<span title="' + esc(path) + '">' + esc(p) + '</span>' : esc(p);
 }
 // A rule's citations, with a range left out when another range of the same file already holds it.
+// A citation as its file and ranges: "a.cbl:136-143", or several ranges as a model may write them, "a.cbl:136-138,140-143".
+function citeRanges(c){
+  const m = /^(.+?):(\d+(?:-\d+)?(?:\s*,\s*\d+(?:-\d+)?)*)$/.exec(String(c).trim());
+  return m ? [m[1], m[2].split(',').map(x => { const [a, b] = x.trim().split('-').map(Number); return [a, b || a]; })] : null;
+}
+const covers = (a, b) => a[0] === b[0] && b[1].every(([s, e]) => a[1].some(([s2, e2]) => s2 <= s && e2 >= e));
 function ruleCites(r){
   const all = (r.evidence && r.evidence.length ? r.evidence : r.source ? [r.source] : []).map(String);
-  const parsed = all.map(c => { const m = CITE.exec(c.trim()); return m ? [m[1], +m[2], +(m[3] || m[2])] : null; });
-  return all.filter((c, i) => !parsed[i] || !parsed.some((o, j) => o && j !== i && o[0] === parsed[i][0] && o[1] <= parsed[i][1] && o[2] >= parsed[i][2] &&
-    (o[1] < parsed[i][1] || o[2] > parsed[i][2] || j < i)));
+  const parsed = all.map(citeRanges);
+  return all.filter((c, i) => !parsed[i] || !parsed.some((o, j) => o && j !== i && covers(o, parsed[i]) && (!covers(parsed[i], o) || j < i)));
 }
 function whereLine(programs, cites){
   if (!programs.length && !cites.length) return '';
