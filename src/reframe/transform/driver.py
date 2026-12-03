@@ -30,6 +30,10 @@ ORCHESTRATOR_AGENT = "mainframe-modernization-agent-v2"
 """The orchestratorAgent AWS accepted for an Assess and reimagine job (every create_job receipt so far)."""
 POLL_SECONDS = 60
 JOB_LIMIT_SECONDS = 10 * 3600
+# The limit counts AWS's working time only (3 December 2026: a CardDemo run stopped after 10 hours of which most were spent
+# waiting overnight for the person's answer and sign-in). Time while a question waits for the person does not count, and
+# a gap between polls counts for at most this long, so hours with no worker running (a stopped run resumed later) do not.
+ACTIVE_GAP_SECONDS = 15 * 60
 FAILED_JOB = frozenset({"FAILED", "STOPPED"})
 OPEN_TASK = frozenset({"AWAITING_HUMAN_INPUT", "AWAITING_APPROVAL"})
 FINAL_STEP = "Generate requirements"
@@ -125,12 +129,15 @@ class Driver:
     def run(self) -> dict[str, Any]:
         self._ensure_job()
         while True:
-            if self.clock() - self.state["created_at"] > JOB_LIMIT_SECONDS:
-                raise Stop(Outcome.FAILED, "the job has run for 10 hours; Reframe stops polling and leaves the job as it is")
+            self._count_active_time()
+            if self.state.get("active_seconds", 0) > JOB_LIMIT_SECONDS:
+                raise Stop(Outcome.FAILED, "AWS has worked on the job for 10 hours (time waiting for you does not count); Reframe stops "
+                                           "polling and leaves the job as it is")
             wait = self.state.get("last_poll", 0) + POLL_SECONDS - self.clock()
             if wait > 0:
                 self.sleep(wait)
             summary = self.poll_once()
+            self.state["was_waiting"] = bool(summary.get("waiting"))
             if summary["done"]:
                 self.folder.remove("question.json")
                 self.folder.event("job_done", steps=len(summary["steps"]))
@@ -485,6 +492,14 @@ class Driver:
                                                    "checks the AWS sign-in first") from None
             raise Stop(Outcome.WAITING_SIGNIN, f"the read {what} failed ({str(error)[:300]}). If the AWS sign-in expired, "
                                                "sign in and run reframe resume") from None
+
+    def _count_active_time(self) -> None:
+        """Add the time since the last look to the job's working time, unless a question was waiting for the person then."""
+        now = self.clock()
+        seen = self.state.get("last_seen")
+        if seen is not None and not self.state.get("was_waiting"):
+            self.state["active_seconds"] = self.state.get("active_seconds", 0) + max(0.0, min(now - seen, ACTIVE_GAP_SECONDS))
+        self.state["last_seen"] = now
 
     def _save(self) -> None:
         self.folder.save("job.json", self.state)

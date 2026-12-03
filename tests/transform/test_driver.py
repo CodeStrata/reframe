@@ -81,6 +81,33 @@ class DriverTest(unittest.TestCase):
         self.clock[0] += 61
         return driver.poll_once()
 
+    def test_the_job_limit_counts_only_awss_working_time(self):  # 3 December 2026: stopped after a night waiting for the person
+        from reframe.transform import driver as module
+        d = self.driver()
+        d._ensure_job()
+        d.state.update(last_seen=self.clock[0], was_waiting=True)
+        self.clock[0] += 9 * 3600  # a night with a question waiting for the person
+        d._count_active_time()
+        self.assertEqual(d.state.get("active_seconds", 0), 0)
+        d.state["was_waiting"] = False
+        self.clock[0] += 60
+        d._count_active_time()
+        self.assertEqual(d.state["active_seconds"], 60)
+        self.clock[0] += 5 * 3600  # no worker ran: the gap counts for at most ACTIVE_GAP_SECONDS
+        d._count_active_time()
+        self.assertEqual(d.state["active_seconds"], 60 + module.ACTIVE_GAP_SECONDS)
+
+    def test_the_job_stops_after_ten_hours_of_awss_work(self):
+        from reframe.core.errors import Stop
+        from reframe.transform import driver as module
+        d = self.driver()
+        d._ensure_job()
+        d.state.update(created_at=0, active_seconds=module.JOB_LIMIT_SECONDS - 1, last_seen=self.clock[0], was_waiting=False)
+        self.clock[0] += 120
+        with self.assertRaises(Stop) as stopped:
+            d.run()
+        self.assertIn("time waiting for you does not count", stopped.exception.message)
+
     def test_spike_one_sequence_autonomous(self):
         d = self.driver()
         d._ensure_job()
