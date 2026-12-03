@@ -282,8 +282,8 @@ def build(folder: RunFolder) -> Path:
     _with_code(folder, data, "../code/")
     target = folder.path("outputs/report/index.html")
     target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    payload = json.dumps(data, default=str).replace("</", "<\\/")
-    page = TEMPLATE.replace("/*DATA*/", payload).replace("{{title}}", html.escape(f"Business review: {data['project'] or 'run'}"))
+    payload = json.dumps(data, default=str).replace("<", "\\u003c")
+    page = TEMPLATE.replace("{{title}}", html.escape(f"Business review: {data['project'] or 'run'}")).replace("/*DATA*/", payload)
     target.write_text(page)
     target.chmod(0o600)
     folder.update(report="outputs/report/index.html")
@@ -443,10 +443,14 @@ def collect_claude(folder: RunFolder) -> dict[str, Any]:
 def _with_code(folder: RunFolder, data: dict[str, Any], base: str, reconciled: bool = False) -> None:
     """The run's code pages (RV-01), written again unless the reconciled review writes them, and the review's links to them."""
     from reframe.report import code
-    if reconciled or not folder.exists("outputs/reconcile/rules.json") or not folder.exists(code.FOLDER + "/index.html"):
-        code.build_code(folder)
+    try:
+        if reconciled or not folder.exists("outputs/reconcile/rules.json") or not folder.exists(code.FOLDER + "/index.html"):
+            code.build_code(folder)
+    except Exception as error:  # noqa: BLE001 - the code pages are extra: a failure there must not cost the run its review
+        folder.event("code_pages_failed", error=f"{type(error).__name__}: {str(error)[:300]}")
     if folder.exists(code.FOLDER + "/index.html"):
         data["source"]["code"] = base
+        data["source"]["code_files"] = folder.load("code/files.json") or []
         data.setdefault("nav", []).append(["Source code", base + "index.html"])
 
 
@@ -455,8 +459,8 @@ def build_claude(folder: RunFolder) -> Path:
     _with_code(folder, data, "../../code/")
     target = folder.path("outputs/claude/report/index.html")
     target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    payload = json.dumps(data, default=str).replace("</", "<\\/")
-    page = TEMPLATE.replace("/*DATA*/", payload).replace("{{title}}", html.escape(f"Business review (Claude): {data['project'] or 'run'}"))
+    payload = json.dumps(data, default=str).replace("<", "\\u003c")
+    page = TEMPLATE.replace("{{title}}", html.escape(f"Business review (Claude): {data['project'] or 'run'}")).replace("/*DATA*/", payload)
     target.write_text(page)
     target.chmod(0o600)
     folder.event("claude_report_built", functions=len(data["functions"]), requirements=len(data["requirements"]), rules=len(data["rules"]),

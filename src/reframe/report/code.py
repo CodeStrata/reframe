@@ -180,7 +180,7 @@ def _cites(values: list[str]) -> list[tuple[str, int, int]]:
     return out
 
 
-def rules(folder: RunFolder) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]], str]:
+def rules(folder: RunFolder, reconciled_page: bool | None = None) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]], str]:
     """The rules to mark: by cited file, the rules that cite lines; by program, rules that name a program and no lines;
     and which review they come from."""
     from reframe.report import build, reconciled
@@ -205,7 +205,8 @@ def rules(folder: RunFolder) -> tuple[dict[str, list[dict[str, Any]]], dict[str,
             for path in dict.fromkeys(p for p, _, _ in ranges):
                 by_file.setdefault(path, []).append({**entry, "ranges": [[s, e] for p, s, e in ranges if p == path]})
 
-    if folder.exists("outputs/reconcile/rules.json"):  # written when the reconciliation ends, before its page
+    # the reconciliation's rules once its rules are written (before its page); a published copy says whether it has the page
+    if folder.exists("outputs/reconcile/rules.json") and reconciled_page is not False:
         add(reconciled.collect_reconciled(folder), "reconciled", lambda r: r.get("evidence") or [])
         return by_file, {}, "reconciled"
     which = ""
@@ -218,12 +219,13 @@ def rules(folder: RunFolder) -> tuple[dict[str, list[dict[str, Any]]], dict[str,
     return by_file, by_program, which
 
 
-def pages(folder: RunFolder, reviews: dict[str, str]) -> dict[str, str]:
-    """Every page of the code folder, by its path inside it: index.html and <source path>.html."""
+def pages(folder: RunFolder, reviews: dict[str, str], reconciled_page: bool | None = None) -> dict[str, str]:
+    """Every page of the code folder, by its path inside it: index.html and <source path>.html. `reconciled_page` is
+    whether the reviews beside the pages include the reconciled one (a published copy may not)."""
     from reframe.report import sources
     snapshot = folder.load("snapshot.json") or {}
     browse = sources.browse(snapshot)
-    by_file, by_program, which = rules(folder)
+    by_file, by_program, which = rules(folder, reconciled_page)
     out: dict[str, str] = {}
     listed = []
     with source_tree(folder) as root:
@@ -232,6 +234,7 @@ def pages(folder: RunFolder, reviews: dict[str, str]) -> dict[str, str]:
         from reframe.report import aws_analysis, connects
         aws = aws_analysis.load(folder) or {}  # RV-03: AWS Transform's own analysis, when the run has it
         graph = connects.read(root, aws)  # RV-02: what each file connects to
+        graph.skipped += aws.get("skipped") or []
         if graph.skipped:
             folder.event("code_links_skipped", readers="; ".join(graph.skipped))
         files: dict[str, tuple[str, list[str], str | None]] = {}
@@ -246,6 +249,7 @@ def pages(folder: RunFolder, reviews: dict[str, str]) -> dict[str, str]:
             if lines is None:
                 continue
             files[rel] = (name or path.suffix.lstrip(".").upper() or "Text", lines, kinds.kind_of(path))
+        paged = set(files)  # a link goes only to a file that has a page
         books: dict[str, str] = {}
         for rel, (_, _, kind) in sorted(files.items(), key=lambda x: (x[1][2] != "copybook", x[0])):
             if kind in ("copybook", "dclgen"):
@@ -259,7 +263,8 @@ def pages(folder: RunFolder, reviews: dict[str, str]) -> dict[str, str]:
             covered = sum(1 for n in doing if n in cited)
             data = {"path": rel, "kind": name, "cobol": kind == "cobol", "lines": lines, "outline": outline(kind, lines), "copies": copies(kind, lines, books),
                     "rules": marked, "named": named, "which": which, "coverage": {"code": len(doing), "cited": covered},
-                    "context": connects.context(graph, rel, kind, lines), "skipped": graph.skipped,
+                    "context": (context := connects.context(graph, rel, kind, lines, paged)), "skipped": graph.skipped,
+                    "linkable": sorted({c.rsplit(":", 1)[0] for e in context["in"] + context["out"] for c in e["cites"] + e.get("defined", [])} & paged),
                     "aws": {k: v for k, v in (("metrics", (aws.get("assets") or {}).get(rel)), ("coverage", (aws.get("coverage") or {}).get(rel)),
                                               ("catalog", (aws.get("catalog") or {}).get(rel))) if v},
                     "up": "../" * rel.count("/"), "reviews": reviews, "project": folder.state.get("project") or "",
@@ -275,9 +280,15 @@ def pages(folder: RunFolder, reviews: dict[str, str]) -> dict[str, str]:
     return out
 
 
+def payload(data: dict[str, Any]) -> str:
+    """The data as it goes inside a <script>: every < escaped, so source text with <!-- or </script> cannot end the
+    script early."""
+    return json.dumps(data, default=str).replace("<", "\\u003c")
+
+
 def render(data: dict[str, Any], title: str) -> str:
-    payload = json.dumps(data, default=str).replace("</", "<\\/")
-    return TEMPLATE.replace("/*DATA*/", payload).replace("{{title}}", html.escape(title))
+    # the title first: the data can hold "{{title}}" (a Jinja or Angular template's own text)
+    return TEMPLATE.replace("{{title}}", html.escape(title)).replace("/*DATA*/", payload(data))
 
 
 def build_code(folder: RunFolder) -> Path | None:
@@ -286,6 +297,7 @@ def build_code(folder: RunFolder) -> Path | None:
     built = pages(folder, REVIEWS_LOCAL)
     if not built:
         return None
+    folder.save("code/files.json", sorted(name[:-5] for name in built if name != "index.html"))  # for the reviews' links
     target = folder.path(FOLDER)
     if target.is_dir():
         shutil.rmtree(target)

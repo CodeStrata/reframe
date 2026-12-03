@@ -45,7 +45,7 @@ class Cleaner:
     are the application's own data, such as a validation rule's sample address or a golden case's input, and is still
     cleaned of the account, ARNs, S3 locations, the AWS profile, the run's resources, local paths and API keys."""
 
-    def __init__(self, folder: RunFolder, generic: bool = True) -> None:
+    def __init__(self, folder: RunFolder, generic: bool = True, with_profile: bool = True) -> None:
         self.generic = generic
         state = folder.state
         self.exact: list[tuple[str, str]] = []
@@ -66,7 +66,7 @@ class Cleaner:
         if len(user) >= 4:
             self.exact.append((f"/Users/{user}", "~"))
         profile = str(state.get("profile") or "")
-        self.profile = re.compile(rf"(?<![\w-]){re.escape(profile)}(?![\w-])") if len(profile) >= 3 else None
+        self.profile = re.compile(rf"(?<![\w-]){re.escape(profile)}(?![\w-])") if len(profile) >= 3 and with_profile else None
         project, run = state.get("project", ""), folder.root.name
         self.resources = re.compile(rf"\breframe-{re.escape(project)}-{run}[a-z0-9-]*", re.I) if project else None
 
@@ -112,8 +112,8 @@ def run_keys(folder: RunFolder, keys: Iterable[str]) -> dict[str, str]:
 
 
 def _render(template: str, data: dict[str, Any], title: str) -> str:
-    payload = json.dumps(data, default=str).replace("</", "<\\/")
-    return template.replace("/*DATA*/", payload).replace("{{title}}", html.escape(title))
+    payload = json.dumps(data, default=str).replace("<", "\\u003c")
+    return template.replace("{{title}}", html.escape(title)).replace("/*DATA*/", payload)
 
 
 def _retarget(value: Any, moves: dict[str, str]) -> Any:
@@ -274,11 +274,14 @@ def publish(folder: RunFolder, target: Path, with_source: bool = False) -> dict[
     to_reconciled = [["Reconciled review", "../reconciled/index.html"]] if reconciled else []
     cleaner = Cleaner(folder)
     pages: dict[str, str] = {}
-    source_pages = {f"code/{name}": text for name, text in code.pages(folder, code.REVIEWS_PUBLISHED).items()} if with_source else {}
+    # the code pages are built with the reviews this copy has: a reconciled review only when it is in the copy
+    source_pages = {f"code/{name}": text for name, text in code.pages(folder, code.REVIEWS_PUBLISHED, reconciled_page=reconciled).items()} if with_source else {}
+    code_files = sorted(name[len("code/"):-len(".html")] for name in source_pages if name != "code/index.html")
     to_code = [["Source code", "../code/index.html"]] if source_pages else []
 
     def coded(data: dict[str, Any]) -> dict[str, Any]:
         data["source"]["code"] = "../code/" if source_pages else None
+        data["source"]["code_files"] = code_files
         data["nav"] = data.get("nav", []) + to_code
         return data
     if not alone:
@@ -344,8 +347,12 @@ def publish(folder: RunFolder, target: Path, with_source: bool = False) -> dict[
         footer="The assessment is model output: two runs can differ." if alone else "Both assessments are model output: two runs of either tool can differ.",
         removed="; local paths are removed" if alone else "; identifiers of the AWS account that ran it are removed")
     pages = {name: breadcrumb(name, text, pages) for name, text in pages.items()}
-    cleaned = {name: cleaner.clean(text) for name, text in pages.items()}
-    problems = [f"{name}: {', '.join(found)}" for name, text in cleaned.items() if (found := cleaner.left(text))]
+    # the source itself keeps its own words: a profile named "default" or "dev", e-mail addresses and IDs in the code are
+    # the application's; the account, ARNs, S3 locations, local paths and keys are still removed (release review)
+    source_cleaner = Cleaner(folder, generic=False, with_profile=False)
+    cleaned = {name: (source_cleaner if name.startswith("code/") else cleaner).clean(text) for name, text in pages.items()}
+    problems = [f"{name}: {', '.join(found)}" for name, text in cleaned.items()
+                if (found := (source_cleaner if name.startswith("code/") else cleaner).left(text))]
     if problems:
         raise Stop(Outcome.REFUSED, "the cleaned copy still holds identifiers, so nothing was written: " + "; ".join(problems))
     target.mkdir(parents=True, exist_ok=True)

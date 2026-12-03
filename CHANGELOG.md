@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- Code page fixes from the release review: a damaged AWS results file no longer stops the reviews being written; pages and reviews link only to files that have a page; two programs of one name no longer share links; source text can no longer break a page or replace its title; a published copy's code pages use only the reviews it has and keep the source's own words; an OPEN over several lines opens every file; and the links are indexed once, for large codebases (RV-01 to RV-03).
 - Fixes to the web front end's calls and the Db2 tables from the release review: an API method defined twice, or a call nothing defines, is listed as open rather than guessed; concise arrow methods and function declarations are read; a method chosen at run time stays open. A Db2 foreign key that names itself is no longer read as a column, each SQL block is read on its own, and a control card is read as SQL, not JCL (MP-09, MP-10).
 - Every requirement in a design now ends with an acceptance criterion or the recorded reason it has none. Only requirements purely about the old screen's unsupported keys or cursor are exempt; paging, exit keys and re-entry get criteria written against the modern screen. On the 2 December CardDemo design this clears all 99 "no acceptance criterion" problems (P4-18).
 - Teardown keeps a run's Terraform state bucket while project resources are left (it holds their state), and plans a destroy that left resources again on the next teardown (P1-32).

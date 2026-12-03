@@ -171,7 +171,8 @@ if (D.index) {
   const cut = cite => { const m = /^(.*):(\d+)$/.exec(cite || ''); return m ? [m[1], +m[2]] : [cite, 0]; };
   const hrefOf = e => { if (!e.path) return ''; const d = e.defined && e.defined[0] ? cut(e.defined[0]) : null;
     return pageOf(e.path) + (d && d[0] === e.path && d[1] ? '#L' + d[1] : ''); };
-  const citeHref = c => { const [p, n] = cut(c); return (p === D.path ? '' : pageOf(p)) + (n ? '#L' + n : ''); };
+  const LINKABLE = new Set(D.linkable || []);  // the other files these links cite that have a page of their own
+  const citeHref = c => { const [p, n] = cut(c); if (p !== D.path && !LINKABLE.has(p)) return ''; return (p === D.path ? '' : pageOf(p)) + (n ? '#L' + n : ''); };
   const citeText = c => { const [p, n] = cut(c); return (p === D.path ? 'line ' : p.split('/').pop() + ':') + n; };
   const notHere = e => !!e.missing || (e.outside || []).includes('the snapshot');
   const where = e => notHere(e) ? ' <span class="tag warn">not in the snapshot</span>' : (e.outside || []).length ? ' <span class="muted small">outside ' + esc(e.outside.join(', ')) + '</span>' : '';
@@ -180,7 +181,7 @@ if (D.index) {
       (hrefOf(e) ? '<a href="' + esc(hrefOf(e)) + '">' + esc(label(e)) + '</a>' : '<b>' + esc(label(e)) + '</b>') + ' <span class="muted small">' + esc(TYPE[e.type] || e.type) + '</span>' +
       where(e) + ' ' + byTag(e) + (e.details.length ? '<div class="ds">' + e.details.map(esc).join('; ') + '</div>' : '') +
       (e.dataset ? '<div class="ds">' + e.dataset.map(esc).join(', ') + '</div>' : '') +
-      '<div class="cites">' + (e.cites.length ? e.cites.slice(0, 4).map(c => '<a href="' + esc(citeHref(c)) + '">' + esc(citeText(c)) + '</a>').join(', ') +
+      '<div class="cites">' + (e.cites.length ? e.cites.slice(0, 4).map(c => citeHref(c) ? '<a href="' + esc(citeHref(c)) + '">' + esc(citeText(c)) + '</a>' : esc(citeText(c))).join(', ') +
         (e.cites.length > 4 ? ' and ' + (e.cites.length - 4) + ' more' : '') : 'no line given') + '</div></li>').join('') + '</ul>'; }).join('');
   function graph(){
     const drawn = ['start', 'transfer', 'screen', 'file', 'table', 'schedule', 'control'].concat(D.kind === 'Copybook' ? ['copy'] : []);

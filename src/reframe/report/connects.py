@@ -47,6 +47,7 @@ class Graph:
         self.parsed: list[Any] | None = None
         self.assign: dict[tuple[str, str], str] = {}  # (program, the file a SELECT names) -> its DD name
         self.sources: set[str] = set()  # who found links: "reframe", and "aws" when AWS Transform's dependencies were read
+        self.index: tuple[dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]]] | None = None  # links by end, made once
 
     def rel(self, path: Path) -> str:
         return path.relative_to(self.root).as_posix()
@@ -68,6 +69,7 @@ class Graph:
         if source != target and mark not in self.seen:
             self.seen.add(mark)
             self.sources.add(by)
+            self.index = None
             self.links.append({"kind": kind, "from": source, "to": target, "cite": cite, "by": by, "detail": detail})
 
 
@@ -221,7 +223,12 @@ def _files(g: Graph, programs: dict[str, str], steps: dict[str, list[dict[str, A
                     assign[select[1]] = (re.sub(r"^(?:UT|DA|UR)-[A-Z]-", "", to[1]), n)
                     g.assign[(prog.name, select[1])] = assign[select[1]][0]
         for n, text in enumerate(code, 1):
-            for opened in re.finditer(r"\bOPEN\s+((?:(?:INPUT|OUTPUT|I-O|EXTEND)\s+(?:[A-Z0-9][A-Z0-9-]*\s*)+)+)", text):
+            if not re.search(r"\bOPEN\b", text):
+                continue
+            statement, j = text, n  # an OPEN may go on over the next lines, to its period
+            while "." not in statement and j < len(code) and j - n < 8:
+                statement, j = statement + " " + code[j], j + 1
+            for opened in re.finditer(r"\bOPEN\s+((?:(?:INPUT|OUTPUT|I-O|EXTEND)\s+(?:[A-Z0-9][A-Z0-9-]*\s*)+)+)", statement):
                 mode = None
                 for word in opened[1].split():
                     if word in OPEN_OPS:
@@ -458,8 +465,8 @@ def nodes_of(g: Graph, rel: str, kind: str | None, lines: list[str]) -> list[str
     CSD defines in it, a web page, the scheduled tasks a scheduler file defines, and the file itself as AWS Transform names it."""
     stem = Path(rel).stem.upper()
     mine = [key for key, n in g.nodes.items() if n["path"] == rel and (n["kind"] in ("table", "transaction", "page", "job", "task") or (n["kind"] == "file" and kind == "csd"))]
-    if kind in PROGRAM_KINDS:
-        mine.append(f"program:{stem}")
+    if kind in PROGRAM_KINDS and (g.nodes.get(f"program:{stem}") or {}).get("path") in (rel, None):
+        mine.append(f"program:{stem}")  # two programs of one name: the links are the first one's, so the other shows none
     elif kind in ("copybook", "dclgen"):
         mine.append(f"copybook:{stem}")
     elif kind == "bms":
@@ -471,23 +478,33 @@ def nodes_of(g: Graph, rel: str, kind: str | None, lines: list[str]) -> list[str
     return list(dict.fromkeys(k for k in mine if k in g.nodes or k.startswith("program:")))
 
 
-def context(g: Graph, rel: str, kind: str | None, lines: list[str]) -> dict[str, Any]:
+def context(g: Graph, rel: str, kind: str | None, lines: list[str], paged: set[str] | None = None) -> dict[str, Any]:
     """A file's links in and out: one entry per other end and kind of link, with the verbs, every line that shows it,
-    and who found it (Reframe's readers, AWS Transform's dependencies, or both)."""
+    and who found it (Reframe's readers, AWS Transform's dependencies, or both). With `paged`, the files that have a page:
+    an end whose file has none keeps its name and loses its link, so a page never links to a page that does not exist."""
     mine = set(nodes_of(g, rel, kind, lines))
+    if g.index is None:  # once per graph, not once per file
+        outgoing: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        incoming: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for x in g.links:
+            outgoing[x["from"]].append(x)
+            incoming[x["to"]].append(x)
+        g.index = (dict(outgoing), dict(incoming))
+    outgoing, incoming = g.index
 
     def ends(pairs: list[tuple[dict[str, Any], str]]) -> list[dict[str, Any]]:
         grouped: dict[tuple[str, str], dict[str, Any]] = {}
         for link, key in pairs:
             n = g.nodes.get(key) or {"kind": key.split(":", 1)[0], "name": key.split(":", 1)[-1], "path": None}
             cls = link_class(link["kind"], n["kind"])
+            path = n.get("path") if paged is None or n.get("path") in paged else None
             entry = grouped.setdefault((cls, key), {"cls": cls, "verbs": [], "cites": [], "by": [], "details": [], "type": n["kind"], "name": n["name"],
-                                                    "path": n.get("path"), **{k: n[k] for k in ("dataset", "defined", "missing", "outside") if n.get(k)}})
+                                                    "path": path, **{k: n[k] for k in ("dataset", "defined", "missing", "outside") if n.get(k)}})
             for field, value in (("verbs", link["kind"]), ("cites", link["cite"]), ("by", link.get("by", "reframe")), ("details", link.get("detail"))):
                 if value and value not in entry[field]:
                     entry[field].append(value)
         return list(grouped.values())
 
-    return {"out": ends([(x, x["to"]) for x in g.links if x["from"] in mine and x["to"] not in mine]),
-            "in": ends([(x, x["from"]) for x in g.links if x["to"] in mine and x["from"] not in mine]),
-            "sources": sorted(g.sources)}
+    out = [x for key in mine for x in outgoing.get(key, []) if x["to"] not in mine]
+    into = [x for key in mine for x in incoming.get(key, []) if x["from"] not in mine]
+    return {"out": ends([(x, x["to"]) for x in out]), "in": ends([(x, x["from"]) for x in into]), "sources": sorted(g.sources)}
