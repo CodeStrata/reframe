@@ -137,7 +137,7 @@ def work(ctx: Context, on_resources: Callable[[], Any] | None = None) -> Outcome
     state = ctx.state
     names = ctx.names()
     ctx.stage("snapshot")
-    record = snapshot.take(ctx.folder, state["source"], state.get("ref"))
+    record = snapshot.take(ctx.folder, state["source"], state.get("ref"), aws=ctx.aws)
     refuse_unless_mainframe(ctx.folder)
 
     ctx.stage("infrastructure")

@@ -17,7 +17,7 @@ People who review the results (business users, subject-matter experts, a client)
 - the plugin's own report and interactive map (`claude/plugin/`), and its brief as it wrote it (`MODERNIZATION_BRIEF.md`) when it was asked for, never its `SECRETS.local.md`;
 - the reconciled review (`reconciled/index.html`) and the design with its prototype (`design/`), when pipelines 3 and 4 ran;
 - an index page naming the source, its commit and SHA-256, when each assessment ran, and the tool versions;
-- with `--with-source`, every source file's page with the rules marked on it (`code/`, [RV-01](code-pages.md)). They copy the whole source, so they are left out unless asked for, and the reviews' citations then link to the code host, if any.
+- with `--with-source`, every source file's page with the rules marked on it (`code/`, [RV-01](code-pages.md)). They copy the whole source, so they are left out unless asked for, and the reviews' citations are then plain text.
 
 The links between the pages still work in the copy. Every page except the package's has a bar at its top: where it is
 (for example Overview › The design › Prototype) and a link to every other part, so a reader can go back and forth

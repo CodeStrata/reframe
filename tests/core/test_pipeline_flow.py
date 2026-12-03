@@ -59,7 +59,7 @@ class AwsDriverTest(unittest.TestCase):
             mock.patch.object(pipeline.Context, "terraform", return_value=self.tf),
             mock.patch.object(pipeline.Context, "client", return_value=mock.Mock()),
             mock.patch.object(pipeline.Context, "api", return_value=mock.Mock()),
-            mock.patch("reframe.source.snapshot.take", side_effect=lambda *a: calls.append("snapshot") or {"sha256": "abc"}),
+            mock.patch("reframe.source.snapshot.take", side_effect=lambda *a, **k: calls.append("snapshot") or {"sha256": "abc"}),
             mock.patch("reframe.source.snapshot.archive_bytes", return_value=b"zip"),
             mock.patch("reframe.source.s3.Bucket", side_effect=lambda name, account: ("bucket", name, account)),
             mock.patch("reframe.source.s3.upload", side_effect=lambda *a: calls.append("upload") or {"uri": "s3://reframe-demo-x-src/source.zip"}),

@@ -134,7 +134,7 @@ def start(*, source: str, profile: str, ref: str | None, mode: str, region: str,
     from reframe.source.snapshot import kind
     try:
         kind(source)
-        source = source if kind(source) == "git-url" else str(Path(source).expanduser().resolve())
+        source = source if kind(source) in ("git-url", "s3") else str(Path(source).expanduser().resolve())
         project = project or project_name(source.rstrip("/").removesuffix(".zip"))
         folder = new_run(project)
     except (Stop, ReframeError) as error:
@@ -184,7 +184,9 @@ def start_claude_only(*, source: str, ref: str | None, mode: str, project: str |
     from reframe.source.snapshot import kind
     try:
         kind(source)
-        source = source if kind(source) == "git-url" else str(Path(source).expanduser().resolve())
+        if kind(source) == "s3" and not profile:
+            raise Stop(Outcome.REFUSED, "an S3 source is read with your AWS sign-in: give --profile (and --region); a Claude-only run still makes no AWS resources")
+        source = source if kind(source) in ("git-url", "s3") else str(Path(source).expanduser().resolve())
         project = project or project_name(source.rstrip("/").removesuffix(".zip"))
         folder = new_run(project)
     except (Stop, ReframeError) as error:

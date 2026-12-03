@@ -222,9 +222,7 @@ def rules(folder: RunFolder, reconciled_page: bool | None = None) -> tuple[dict[
 def pages(folder: RunFolder, reviews: dict[str, str], reconciled_page: bool | None = None) -> dict[str, str]:
     """Every page of the code folder, by its path inside it: index.html and <source path>.html. `reconciled_page` is
     whether the reviews beside the pages include the reconciled one (a published copy may not)."""
-    from reframe.report import sources
     snapshot = folder.load("snapshot.json") or {}
-    browse = sources.browse(snapshot)
     by_file, by_program, which = rules(folder, reconciled_page)
     out: dict[str, str] = {}
     listed = []
@@ -268,7 +266,7 @@ def pages(folder: RunFolder, reviews: dict[str, str], reconciled_page: bool | No
                     "aws": {k: v for k, v in (("metrics", (aws.get("assets") or {}).get(rel)), ("coverage", (aws.get("coverage") or {}).get(rel)),
                                               ("catalog", (aws.get("catalog") or {}).get(rel))) if v},
                     "up": "../" * rel.count("/"), "reviews": reviews, "project": folder.state.get("project") or "",
-                    "commit": str(snapshot.get("commit") or "")[:12], "github": (browse["url"] + rel) if browse else None}
+                    "commit": str(snapshot.get("commit") or "")[:12]}
             out[f"{rel}.html"] = render(data, f"{PurePosixPath(rel).name} · source")
             listed.append({"path": rel, "kind": name, "lines": len(lines), "rules": len(marked) + len(named), "code": len(doing), "cited": covered,
                            "cobol": kind == "cobol", "complexity": ((aws.get("assets") or {}).get(rel) or {}).get("complexity"),

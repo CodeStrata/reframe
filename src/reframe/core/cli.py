@@ -59,7 +59,8 @@ def parser() -> argparse.ArgumentParser:
 
     run = command("run", "Assess legacy source with Claude, and mainframe source with AWS Transform beside it (--tools claude: Claude only, no AWS): with no "
                               "options, a guided run that checks and sets up everything first; the AWS resources stay until reframe teardown")
-    run.add_argument("--source", help="the legacy source: a local folder, a local .zip file, or a GitHub URL; given, nothing is asked "
+    run.add_argument("--source", help="the legacy source: a local folder, a local .zip file, an S3 location (s3://<bucket>/<key>.zip or "
+                     "s3://<bucket>/<prefix>/, read with your AWS sign-in) or a GitHub URL; given, nothing is asked "
                      "and the prerequisites are assumed to be set up")
     run.add_argument("--profile", help="the AWS CLI profile to sign in with (default: the one saved by the guided setup)")
     run.add_argument("--ref", help="for a Git checkout or URL: the branch, tag or commit to assess (default: HEAD)")

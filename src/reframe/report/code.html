@@ -125,7 +125,7 @@ if (D.index) {
     '<span>' + (D.rules.length ? D.rules.length + (D.rules.length > 1 ? ' rules cite' : ' rule cites') + ' this file' : 'No rule cites a line of this file') + '</span>' +
     (D.cobol && cov.code ? '<span title="Lines of code in the PROCEDURE DIVISION, without comments or blank lines">' + pct(cov.cited, cov.code) + '% of the PROCEDURE DIVISION\'s ' +
       cov.code + ' lines of code cited</span><button class="btn" id="gaps" title="Tint the lines of code no rule cites">Show lines no rule cites</button>' : '') +
-    (D.commit ? '<span>Commit ' + esc(D.commit) + '</span>' : '') + (D.github ? '<a href="' + esc(D.github) + '" target="_blank" rel="noopener">Open on GitHub ↗</a>' : '') + '</div>';
+    (D.commit ? '<span>Commit ' + esc(D.commit) + '</span>' : '') + '</div>';
   const lineHtml = (text, n) => {
     let t = esc(text);
     for (const c of copyAt[n] || []) t = t.replace(new RegExp('\\b' + c.name.replace(/[$#@-]/g, '\\$&') + '\\b', 'i'), m => '<a href="' + esc(pageOf(c.path)) + '" title="' + esc(c.path) + '">' + m + '</a>');

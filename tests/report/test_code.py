@@ -76,7 +76,7 @@ class CodePagesTest(unittest.TestCase):
         self.assertEqual(shown["rules"][0]["ranges"], [[12, 14]])
         # the PROCEDURE DIVISION's code: 7 lines without the comment; the rule cites 3 of them
         self.assertEqual(shown["coverage"], {"code": 7, "cited": 3})
-        self.assertEqual(shown["github"], "https://github.com/acme/pay/blob/" + "a" * 40 + "/app/cbl/PAY01C.cbl")
+        self.assertNotIn("github", shown)  # nothing links to a code host
         self.assertEqual((shown["up"], shown["reviews"]["reconciled"]), ("../../", "../reconcile/index.html"))
 
     def test_a_job_and_a_mapset_are_outlined(self):
