@@ -178,6 +178,8 @@ def parser() -> argparse.ArgumentParser:
                          "the private Reframe bucket in your AWS account, with the run's source and results; or pages to publish it to a GitHub "
                          "Pages site, which is public, after you type yes")
     publish.add_argument("--repo", help="for --to pages: the GitHub repository, <owner>/<name>; the copy goes on its gh-pages branch")
+    publish.add_argument("--with-source", action="store_true", help="include a page for every source file, with the rules marked on it; "
+                         "this copies the whole source, so leave it out for code you may not share")
     publish.add_argument("--profile", help="for --to aws: the AWS profile (default: the one saved by reframe setup)")
     publish.add_argument("--region", help="for --to aws: the AWS region (default: the saved one, then us-east-1)")
 

@@ -190,7 +190,9 @@ def _how(rec: dict[str, Any], written: dict[str, Any], sme: dict[str, Any]) -> s
 
 def build_reconciled(folder: RunFolder) -> Path:
     from reframe.report.build import TEMPLATE
+    from reframe.report.build import _with_code
     data = collect_reconciled(folder)
+    _with_code(folder, data, "../code/", reconciled=True)
     target = folder.path(PAGE)
     target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     payload = json.dumps(data, default=str).replace("</", "<\\/")

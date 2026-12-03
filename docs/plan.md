@@ -262,6 +262,15 @@ IBM's Bank-of-Z (Apache-2.0) is the second public codebase, run end to end after
 | MP-09 | A mainframe's web front end in the design | [results](bank-of-z.md) | #511 · Done 30 November 2026: the pages are found with no model and read by the general reader beside the maps; each call is followed through the API client, the z/OS Connect operation and its asset (and IMS's own definitions for a transaction code) to its program, citing every line; the pages join the inventory, the flow, the journeys and the modern screens, each in the domain of the programs its own calls reach. Tested on a fixture; on Bank-of-Z every page that calls the mainframe reaches its programs, none left open. Found by MP-05 · On a mainframe codebase that also has a browser front end (as Bank-of-Z's, through z/OS Connect), the screen inventory lists the front end's pages beside the BMS maps, read by the general reader with each page citing its lines; the journeys and modern screens cover them, and each page's calls lead to the programs they reach. Tested on a fixture |
 | MP-10 | DB2 tables defined inside JCL | [results](bank-of-z.md) | #512 · Done 30 November 2026: tables from SQL DDL, JCL members, procedures, control cards and JCL templates, keys from a primary key or a unique index, used through a host-variable copybook or the SQL, with the copybooks' differences named. Tested on a fixture; on Bank-of-Z 4 tables, one with its balances declared narrower in `ACCDB2`. Found by MP-05 · The data contracts read `CREATE TABLE` statements found in-stream in JCL members and JCL templates, as they read SQL DDL files: a DB2 table defined there gets its columns, SQL types and keys in the package, matched to the host-variable copybooks that name it. Tested on a fixture |
 
+## The code behind the review
+
+Specification: [code-pages.md](code-pages.md). Asked for by the owner on 2 December 2026: an expert checking a requirement needs the whole program and what it connects to, inside the report, as AWS Transform's own pages give.
+
+| Story | Title | Specification | Done when |
+|---|---|---|---|
+| RV-01 | A page for every source file, with the rules on it | §1 | Done 2 December 2026 (#570): every source file has a page in full with an outline, its copybooks linked, the rules that cite it marked on their lines and listed in source order with a link back to the review, and a COBOL program's share of PROCEDURE DIVISION lines any rule cites, with the rest tinted on request. Every program and citation in the reviews opens it at its lines. `reframe publish --with-source` copies them; without it they stay out |
+| RV-02 | What each program connects to | §2 | Each program's page shows what starts it, what it calls and what calls it, its screens, copybooks, files and Db2 tables, each with the line that shows it and linked to that file's page, and a graph of them one step out each way, read from the source with no model |
+
 ## Proving it at scale
 
 After everything above is tested and the owner is satisfied.
