@@ -77,7 +77,7 @@ Reframe drives both tools — and closes the gap between *raw model output* and 
 | **Do cited rules actually run?** | Models emit dead code (`TYPRUN=SCAN`, unreachable branches) and rate weak rules "high" | Checks every `file:line`, quoted example, and **execution reachability**; sets `high`/`medium`/`low` from facts |
 | **What about non-mainframes & limits?** | AWS Transform writes rules for **mainframe only**; plugin runs can skip phases on 5-hr limits | Detects stack via `stack-profile.json`; `reframe resume` finishes skipped phases without redoing work |
 | **How do teams review & prove parity?** | Separate exports with no SME loop, prototype, or test datasets | HTML review workbooks, deduplicated SME CSV, clickable prototype, **AI-DLC package**, and `golden/` equivalence tests |
-| **Does code stay inside AWS & Claude?** | Yes — though teams still build ad-hoc glue scripts | **Zero SaaS or external telemetry** (`102` Python files, `3` deps: `mcp`, `PyYAML`, `rich`); calls only your local `aws`, `claude` (or `--auth bedrock`), and `terraform` |
+| **Does code stay inside AWS & Claude?** | Yes — though teams still build ad-hoc glue scripts | **Zero SaaS or external telemetry** (`110` Python files, `3` deps: `mcp`, `PyYAML`, `rich`); calls only your local `aws`, `claude` (or `--auth bedrock`), and `terraform` |
 
 Read the full comparison and security FAQ: **[Why Reframe instead of AWS Transform or Claude alone](docs/why-reframe.md)**.
 
