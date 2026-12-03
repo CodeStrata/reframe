@@ -352,6 +352,17 @@ class ReadingCommandsTest(CommandsTest):
         with mock.patch("sys.stdin", new=io.StringIO()):
             self.assertEqual(self.call(commands.teardown, ns(run=None)), REFUSED)
 
+    def test_an_expired_sign_in_is_said_plainly(self):
+        from reframe.core.shell import SigninExpired
+        self.aws_run()
+        stops = []
+        with self.tty(), mock.patch("reframe.core.pipeline.Context.load"), \
+                mock.patch("reframe.core.teardown.ask", side_effect=SigninExpired("the AWS sign-in for profile team-dev has expired")), \
+                mock.patch.object(commands, "_fail", side_effect=lambda stop: stops.append(stop) or 3):
+            self.assertEqual(self.call(commands.teardown, ns(run=None)), 3)  # no traceback
+        self.assertEqual(stops[0].outcome.name, "WAITING_SIGNIN")
+        self.assertIn("aws sso login --profile team-dev", stops[0].message)
+
     def consented(self, folder, items):
         """What reframe.core.teardown.ask records when the person types yes."""
         from reframe.core import teardown as stage
