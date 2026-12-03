@@ -270,6 +270,7 @@ Specification: [code-pages.md](code-pages.md). Asked for by the owner on 2 Decem
 |---|---|---|---|
 | RV-01 | A page for every source file, with the rules on it | §1 | Done 2 December 2026 (#570): every source file has a page in full with an outline, its copybooks linked, the rules that cite it marked on their lines and listed in source order with a link back to the review, and a COBOL program's share of PROCEDURE DIVISION lines any rule cites, with the rest tinted on request. Every program and citation in the reviews opens it at its lines. `reframe publish --with-source` copies them; without it they stay out |
 | RV-02 | What each program connects to | §2 | Done 2 December 2026 (#571): each program's page shows what starts it, what it calls and what calls it, its screens, copybooks, files and Db2 tables, each with the line that shows it and linked to that file's page, and a graph of them one step out each way, read from the source with no model |
+| RV-03 | AWS Transform's own analysis on the pages | §3 | Done 2 December 2026 (#572): each page shows AWS Transform's dependencies beside Reframe's readers, each link marked both, AWS Transform only or Reframe only, its line numbers counted from 1; its lines of code, complexity, coverage of the program with the lines it misses, and the business functions and data paths its catalog gives; the index lists what the snapshot lacks. Read from the run's files with no model and no AWS call |
 
 ## Proving it at scale
 

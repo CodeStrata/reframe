@@ -42,9 +42,11 @@ class Graph:
         self.root = root
         self.nodes: dict[str, dict[str, Any]] = {}
         self.links: list[dict[str, Any]] = []
-        self.seen: set[tuple[str, str, str, str]] = set()
+        self.seen: set[tuple[str, str, str, str, str]] = set()
         self.skipped: list[str] = []
         self.parsed: list[Any] | None = None
+        self.assign: dict[tuple[str, str], str] = {}  # (program, the file a SELECT names) -> its DD name
+        self.sources: set[str] = set()  # who found links: "reframe", and "aws" when AWS Transform's dependencies were read
 
     def rel(self, path: Path) -> str:
         return path.relative_to(self.root).as_posix()
@@ -61,11 +63,12 @@ class Graph:
                     entry[k].append(v)
         return key
 
-    def link(self, kind: str, source: str, target: str, cite: str) -> None:
-        mark = (kind, source, target, cite)
+    def link(self, kind: str, source: str, target: str, cite: str, by: str = "reframe", detail: str = "") -> None:
+        mark = (kind, source, target, cite, by)
         if source != target and mark not in self.seen:
             self.seen.add(mark)
-            self.links.append({"kind": kind, "from": source, "to": target, "cite": cite})
+            self.sources.add(by)
+            self.links.append({"kind": kind, "from": source, "to": target, "cite": cite, "by": by, "detail": detail})
 
 
 def _lines(path: Path) -> list[str]:
@@ -77,7 +80,8 @@ def _cobol_code(line: str) -> str:
     return "" if line[6:7] in ("*", "/") else line[7:72]
 
 
-def read(root: Path) -> Graph:
+def read(root: Path, aws: dict[str, Any] | None = None) -> Graph:
+    """Reframe's own readers, then AWS Transform's dependencies when the run has them (RV-03), in one graph."""
     g = Graph(root)
     programs: dict[str, str] = {}
     for kind in PROGRAM_KINDS:
@@ -95,6 +99,8 @@ def read(root: Path) -> Graph:
                           ("files", lambda: _files(g, programs, steps)), ("Db2 tables and copybooks", lambda: _data(g, programs)),
                           ("IMS transactions", lambda: _ims(g, programs)), ("web pages", lambda: _web(g))):
         _guard(g, label, reader)
+    if aws and aws.get("dependencies"):
+        _guard(g, "AWS Transform's dependencies", lambda: add_aws(g, aws["dependencies"]))
     return g
 
 
@@ -213,6 +219,7 @@ def _files(g: Graph, programs: dict[str, str], steps: dict[str, list[dict[str, A
                 to = re.search(rf"\bASSIGN\s+(?:TO\s+)?['\"]?({NAME})", rest[rest.find(select[1]):])
                 if to:  # UT-S-INFILE and the like name the DD after their device prefix
                     assign[select[1]] = (re.sub(r"^(?:UT|DA|UR)-[A-Z]-", "", to[1]), n)
+                    g.assign[(prog.name, select[1])] = assign[select[1]][0]
         for n, text in enumerate(code, 1):
             for opened in re.finditer(r"\bOPEN\s+((?:(?:INPUT|OUTPUT|I-O|EXTEND)\s+(?:[A-Z0-9][A-Z0-9-]*\s*)+)+)", text):
                 mode = None
@@ -280,11 +287,177 @@ def _web(g: Graph) -> None:
                 g.link("calls", me, g.node("program", c["program"].upper()), c["lines"][0] if c.get("lines") else page)
 
 
+# ---- AWS Transform's dependencies (RV-03) -----------------------------------------------------------------------------
+
+# AWS Transform's words for a dependency -> Reframe's verb; None leaves the part out (it says nothing a reviewer needs)
+AWS_VERB: dict[str, str | None] = {
+    "Copy": "copies", "Copy Replacing": "copies", "Include SQL": "copies", "Macro call": "copies",
+    "Exec program": "runs", "Run DSN program": "runs", "Exec JCL": "runs", "Start program": "starts", "Default start program": "starts",
+    "Exec CICS program": "transfers", "Call": "call", "Exec CICS Return transaction": "returns", "Exec CICS map": "sends",
+    "Exec CICS Read dataset": "reads", "Exec CICS Read file": "reads", "Exec CICS Startbr dataset": "reads", "Exec CICS Readnext dataset": "reads",
+    "Exec CICS Readprev dataset": "reads", "Exec CICS Write dataset": "writes", "Exec CICS Rewrite dataset": "updates", "Exec CICS Rewrite file": "updates",
+    "Exec CICS Delete dataset": "deletes", "Read file": "reads", "Write file": "writes", "Rewrite file": "updates", "Read Dataset": "reads",
+    "Write Dataset": "writes", "Read Write Dataset": "updates", "Define DATASET": "defines", "Select query": "reads", "Insert query": "writes",
+    "Update query": "updates", "Delete/Drop query": "deletes", "Alter query": "updates", "Declare query": "declares", "Fk reference": "refers to",
+    "Assignment clause": "assigns", "Control card": "control card", "Program Specification Block": "uses PSB", "Database Description": "uses DBD",
+    "Define TRANSACTION": "defines", "Define CICS_FILE": "defines", "Define SCHEDULED_TASK": "schedules", "Exec Next Scheduled Task": "then",
+    "IMS message invocation": "IMS call", "FTP put": "sends by FTP", "Define [SQL]TABLE": "defines",
+    "Exec CICS Endbr dataset": None, "Open file": None, "Close file": None, "GDG increment": None, "GDG latest": None, "Resolved Symbol": None,
+    "[Dynamic] Call": None, "File declaration assignement": None, "PDS use": None, "Related dataset": None, "Create in query": None,
+}
+DATASET_TYPES = ("DATASET", "PS", "GDG BASE", "INIT", "FTP Dataset", "dat", "txt")
+
+
+def _aws_lines(value: Any) -> list[int]:
+    """AWS Transform's lineNo: "610;610", "[521 540]", ";[71 109]" or "0" -> the lines, counted from 1, in order.
+
+    AWS Transform counts lines from 0 (checked on CardDemo, 2 December 2026: its COPY COCOM01Y in COTRN02C at 70 is line 71
+    of the file, its STEP05 in READACCT at 31 is line 32), so each is one more here. It gives 0 for a line it does not know
+    (an SQL query's), so 0 is no line."""
+    return sorted({int(n) + 1 for n in re.findall(r"\d+", str(value or "")) if int(n) > 0})
+
+
+def _aws_verbs(text: str) -> list[str]:
+    out = []
+    for part in (p.strip() for p in str(text or "").split(";")):
+        if not part:
+            continue
+        verb = AWS_VERB.get(part, part.lower()) if not part.startswith("Define [SQL]") or part == "Define [SQL]TABLE" else None
+        if verb and verb not in out:
+            out.append(verb)
+    return out
+
+
+def _aws_file_node(g: Graph, path: str, name: str) -> str:
+    """The node of a file in the snapshot, as Reframe's readers key it."""
+    stem = Path(path).stem.upper()
+    kind = kinds.kind_of(g.root / path) if (g.root / path).is_file() else None
+    if kind in PROGRAM_KINDS:
+        return g.node("program", stem, path)
+    if kind in JCL_KINDS:
+        return g.node("job", path, path)
+    if kind in ("copybook", "dclgen", "macro", "pli-copybook"):
+        return g.node("copybook", stem, path)
+    if kind == "bms":
+        return g.node("mapset", stem, path)
+    return g.node("source", Path(path).name, path, key=f"src:{path}")
+
+
+def _aws_node(g: Graph, entry: dict[str, Any], verb: list[str], program: str | None) -> str | None:
+    """A dependency's end as a node: a file of the snapshot by its path, or by what AWS Transform says it is."""
+    kind, name, path = str(entry.get("type") or ""), str(entry.get("name") or ""), str(entry.get("path") or "")
+    missing = kind.startswith("Missing")
+    base = kind.removeprefix("Missing").strip(" []") if missing else kind
+    if path and not path.startswith(("Global:", "scripts/markers/")) and path != "-" and (g.root / path).is_file() and base not in DATASET_TYPES:
+        if "assigns" in verb and program:  # a SELECT assigned to a file of the snapshot, by its DD name
+            return g.node("dd", name.upper(), path, key=f"dd:{program}:{Path(name).stem.upper()}")
+        return _aws_file_node(g, path, name)
+    if base == "TRANSACTION":
+        return g.node("transaction", name.upper())
+    if base == "CICS_FILE":
+        return g.node("file", name.upper())
+    if base == "SCHEDULED_TASK":
+        return g.node("task", name)
+    if base == "FILE_DEFINITION" and program:
+        dd = g.assign.get((program, name.upper()))
+        return g.node("dd", dd, key=f"dd:{program}:{dd}") if dd else g.node("fd", name.upper(), key=f"fd:{program}:{name.upper()}")
+    if "assigns" in verb and program:
+        return g.node("dd", name.upper(), key=f"dd:{program}:{name.upper()}", missing="the snapshot" if missing else "")
+    if base == "[SQL]TABLE":
+        return g.node("table", name.split(".")[-1].upper())
+    if base.startswith("[SQL]") or base == "PDS":
+        return None
+    if base.endswith("DATASET") or base in DATASET_TYPES or base in ("Dataset", "Dataset, PDS"):
+        return g.node("dataset", name, key=f"dataset:{name}", type=base, missing="the snapshot" if missing else "")
+    if base == "Dynamic Call Value":
+        return g.node("dynamic", name, key=f"dynamic:{name}")
+    other = ("copybook" if "copies" in verb else "program" if set(verb) & {"call", "runs", "transfers", "starts"} else "source")
+    stem = Path(name).stem.upper() if other != "source" else name
+    return g.node(other, stem, key=f"{other}:{stem}", outside="the snapshot" if missing else "the system" if base == "System" else "")
+
+
+def add_aws(g: Graph, dependencies: list[dict[str, Any]]) -> None:
+    """AWS Transform's dependency graph, each link with its lines in the file it comes from, beside Reframe's."""
+    for entry in dependencies:
+        if not isinstance(entry, dict):
+            continue
+        path, etype = str(entry.get("path") or ""), str(entry.get("type") or "")
+        file_based = bool(path) and not path.startswith(("Global:", "scripts/markers/")) and (g.root / path).is_file()
+        if file_based:
+            source = _aws_file_node(g, path, str(entry.get("name") or ""))
+        elif etype == "TRANSACTION":
+            source = g.node("transaction", str(entry.get("name") or "").upper())
+        elif etype == "CICS_FILE":
+            source = g.node("file", str(entry.get("name") or "").upper())
+        elif etype == "SCHEDULED_TASK":
+            source = g.node("task", str(entry.get("name") or ""))
+        else:
+            continue
+        program = g.nodes[source]["name"] if source.startswith("program:") else None
+        for dep in entry.get("dependencies") or []:
+            if not isinstance(dep, dict):
+                continue
+            words = str(dep.get("dependencyType") or "")
+            props: dict[str, Any] = dep["properties"] if isinstance(dep.get("properties"), dict) else {}
+            if etype == "CICS_FILE" and "Related dataset" in words:  # the dataset behind a CICS file
+                g.node("file", g.nodes[source]["name"], dataset=str(dep.get("name") or ""))
+                continue
+            verbs = _aws_verbs(words)
+            if not verbs:
+                continue
+            target = _aws_node(g, dep, verbs, program)
+            if not target:
+                continue
+            if etype in ("CONTROLM", "CA7") and "schedules" in verbs:
+                g.node("task", g.nodes[target]["name"], path)
+            if source.startswith("job:") and props.get("JCL.ddnameToDataset") and target.startswith("program:"):
+                for pair in str(props["JCL.ddnameToDataset"]).split(";"):  # STEP.DD=DSN: the datasets of the step's DDs
+                    if "=" in pair and "." in pair.split("=")[0]:
+                        dd, dsn = pair.split("=", 1)[0].split(".")[-1].upper(), pair.split("=", 1)[1]
+                        g.node("dd", dd, key=f"dd:{g.nodes[target]['name']}:{dd}", dataset=dsn)
+            dynamic = "[Dynamic] Call" in words
+            detail = "dynamic, through " + str(props["variableName"]) if dynamic and props.get("variableName") else "dynamic" if dynamic else ""
+            if props.get("JCL.gdgOperation"):
+                detail = (detail + "; " if detail else "") + "generation " + str(props["JCL.gdgOperation"])
+            lines = _aws_lines(props.get("lineNo")) if file_based else []
+            for verb in verbs:
+                for cite in [f"{path}:{n}" for n in lines] or [""]:
+                    g.link(verb, source, target, cite, by="aws", detail=detail)
+
+
+# ---- a file's links -----------------------------------------------------------------------------------------------------
+
+FILE_TYPES = ("file", "dd", "fd", "dataset")
+
+
+def link_class(verb: str, other: str) -> str:
+    """What a link is about, to group it on the page and to match AWS Transform's links with Reframe's."""
+    if verb in ("starts", "runs") or (verb == "calls" and other == "page"):
+        return "start"
+    if verb in ("xctl", "link", "transfers", "returns", "call"):
+        return "transfer"
+    if verb == "sends":
+        return "screen"
+    if verb == "copies":
+        return "copy"
+    if other == "table":
+        return "table"
+    if other in FILE_TYPES:
+        return "file"
+    if verb in ("schedules", "then"):
+        return "schedule"
+    if verb in ("control card", "uses PSB", "uses DBD"):
+        return "control"
+    if verb in ("defines", "assigns", "declares", "refers to"):
+        return "define"
+    return "other"
+
+
 def nodes_of(g: Graph, rel: str, kind: str | None, lines: list[str]) -> list[str]:
     """The nodes a file is: a program, a job, a mapset, a copybook, the tables it defines, the transactions and files a
-    CSD defines in it, a web page."""
+    CSD defines in it, a web page, the scheduled tasks a scheduler file defines, and the file itself as AWS Transform names it."""
     stem = Path(rel).stem.upper()
-    mine = [key for key, n in g.nodes.items() if n["path"] == rel and (n["kind"] in ("table", "transaction", "page", "job") or (n["kind"] == "file" and kind == "csd"))]
+    mine = [key for key, n in g.nodes.items() if n["path"] == rel and (n["kind"] in ("table", "transaction", "page", "job", "task") or (n["kind"] == "file" and kind == "csd"))]
     if kind in PROGRAM_KINDS:
         mine.append(f"program:{stem}")
     elif kind in ("copybook", "dclgen"):
@@ -294,22 +467,27 @@ def nodes_of(g: Graph, rel: str, kind: str | None, lines: list[str]) -> list[str
         for line in lines:
             if m := re.match(rf"({NAME})\s+DFHMSD\b", line.upper()):
                 mine.append(f"mapset:{m[1]}")
+    mine.append(f"src:{rel}")
     return list(dict.fromkeys(k for k in mine if k in g.nodes or k.startswith("program:")))
 
 
 def context(g: Graph, rel: str, kind: str | None, lines: list[str]) -> dict[str, Any]:
-    """A file's links in and out, each with the other end (its kind, name and page) and the line that shows the link."""
+    """A file's links in and out: one entry per other end and kind of link, with the verbs, every line that shows it,
+    and who found it (Reframe's readers, AWS Transform's dependencies, or both)."""
     mine = set(nodes_of(g, rel, kind, lines))
 
     def ends(pairs: list[tuple[dict[str, Any], str]]) -> list[dict[str, Any]]:
-        grouped: dict[tuple[str, str], dict[str, Any]] = {}  # one entry per link kind and other end, with every line that shows it
+        grouped: dict[tuple[str, str], dict[str, Any]] = {}
         for link, key in pairs:
             n = g.nodes.get(key) or {"kind": key.split(":", 1)[0], "name": key.split(":", 1)[-1], "path": None}
-            entry = grouped.setdefault((link["kind"], key), {"link": link["kind"], "cites": [], "type": n["kind"], "name": n["name"], "path": n.get("path"),
-                                                              **{k: n[k] for k in ("dataset", "defined") if n.get(k)}})
-            if link["cite"] not in entry["cites"]:
-                entry["cites"].append(link["cite"])
+            cls = link_class(link["kind"], n["kind"])
+            entry = grouped.setdefault((cls, key), {"cls": cls, "verbs": [], "cites": [], "by": [], "details": [], "type": n["kind"], "name": n["name"],
+                                                    "path": n.get("path"), **{k: n[k] for k in ("dataset", "defined", "missing", "outside") if n.get(k)}})
+            for field, value in (("verbs", link["kind"]), ("cites", link["cite"]), ("by", link.get("by", "reframe")), ("details", link.get("detail"))):
+                if value and value not in entry[field]:
+                    entry[field].append(value)
         return list(grouped.values())
 
     return {"out": ends([(x, x["to"]) for x in g.links if x["from"] in mine and x["to"] not in mine]),
-            "in": ends([(x, x["from"]) for x in g.links if x["to"] in mine and x["from"] not in mine])}
+            "in": ends([(x, x["from"]) for x in g.links if x["to"] in mine and x["from"] not in mine]),
+            "sources": sorted(g.sources)}
