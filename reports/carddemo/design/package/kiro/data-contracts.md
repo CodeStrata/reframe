@@ -1,6 +1,43 @@
 # Data contracts
 
-The copybooks the capabilities' programs copy, as typed records, read from the legacy source.
+The copybooks, tables or entities the capabilities' code uses, as typed records, read from the legacy source.
+
+#### AUTHFRDS
+
+Source: `app/app-authorization-ims-db2-mq/ddl/AUTHFRDS.ddl`.
+
+Table `AUTHFRDS`:
+
+| Column | Key | Declared as | Type | Code type | Column type | Values |
+|---|---|---|---|---|---|---|
+| CARD_NUM | primary | CHAR(16) NOT NULL | text, 16 characters |  |  |  |
+| AUTH_TS | primary | TIMESTAMP NOT NULL | date and time |  |  |  |
+| AUTH_TYPE |  | CHAR(4) | text, 4 characters |  |  |  |
+| CARD_EXPIRY_DATE |  | CHAR(4) | text, 4 characters |  |  |  |
+| MESSAGE_TYPE |  | CHAR(6) | text, 6 characters |  |  |  |
+| MESSAGE_SOURCE |  | CHAR(6) | text, 6 characters |  |  |  |
+| AUTH_ID_CODE |  | CHAR(6) | text, 6 characters |  |  |  |
+| AUTH_RESP_CODE |  | CHAR(2) | text, 2 characters |  |  |  |
+| AUTH_RESP_REASON |  | CHAR(4) | text, 4 characters |  |  |  |
+| PROCESSING_CODE |  | CHAR(6) | text, 6 characters |  |  |  |
+| TRANSACTION_AMT |  | DECIMAL(12,2) | decimal, 10 integer and 2 fraction digits |  |  |  |
+| APPROVED_AMT |  | DECIMAL(12,2) | decimal, 10 integer and 2 fraction digits |  |  |  |
+| MERCHANT_CATAGORY_CODE |  | CHAR(4) | text, 4 characters |  |  |  |
+| ACQR_COUNTRY_CODE |  | CHAR(3) | text, 3 characters |  |  |  |
+| POS_ENTRY_MODE |  | SMALLINT | integer, 5 digits |  |  |  |
+| MERCHANT_ID |  | CHAR(15) | text, 15 characters |  |  |  |
+| MERCHANT_NAME |  | VARCHAR(22) | text, 22 characters |  |  |  |
+| MERCHANT_CITY |  | CHAR(13) | text, 13 characters |  |  |  |
+| MERCHANT_STATE |  | CHAR(02) | text, 2 characters |  |  |  |
+| MERCHANT_ZIP |  | CHAR(09) | text, 9 characters |  |  |  |
+| TRANSACTION_ID |  | CHAR(15) | text, 15 characters |  |  |  |
+| MATCH_STATUS |  | CHAR(1) | text, 1 characters |  |  |  |
+| AUTH_FRAUD |  | CHAR(1) | text, 1 characters |  |  |  |
+| FRAUD_RPT_DATE |  | DATE | date |  |  |  |
+| ACCT_ID |  | DECIMAL(11) | integer, 11 digits |  |  |  |
+| CUST_ID |  | DECIMAL(9) | integer, 9 digits |  |  |  |
+
+Host variables: copybook AUTHFRDS, declared as the table is.
 
 #### CCPAUERY
 
@@ -1319,3 +1356,33 @@ Record `PAUTBPCB`:
 | PAUT-KEYFB-NAME |  | S9(05) COMP | signed integer, 5 digits (binary) |  |  |  |
 | PAUT-NUM-SENSEGS |  | S9(05) COMP | signed integer, 5 digits (binary) |  |  |  |
 | PAUT-KEYFB |  | X(255) | text, 255 characters |  |  |  |
+
+#### TRANSACTION_TYPE
+
+Source: `app/app-transaction-type-db2/ddl/TRNTYPE.ddl`.
+
+Table `TRANSACTION_TYPE`:
+
+| Column | Key | Declared as | Type | Code type | Column type | Values |
+|---|---|---|---|---|---|---|
+| TR_TYPE | primary | CHAR(2) NOT NULL | text, 2 characters |  |  |  |
+| TR_DESCRIPTION |  | VARCHAR(50) NOT NULL | text, 50 characters |  |  |  |
+
+Host variables: copybook DCLTRTYP, declared as the table is.
+Also defined in: `app/app-transaction-type-db2/ctl/DB2CREAT.ctl`.
+
+#### TRANSACTION_TYPE_CATEGORY
+
+Source: `app/app-transaction-type-db2/ddl/TRNTYCAT.ddl`.
+
+Table `TRANSACTION_TYPE_CATEGORY`:
+
+| Column | Key | Declared as | Type | Code type | Column type | Values |
+|---|---|---|---|---|---|---|
+| TRC_TYPE_CODE | primary | CHAR(2) NOT NULL | text, 2 characters |  |  |  |
+| TRC_TYPE_CATEGORY | primary | CHAR(4) NOT NULL | text, 4 characters |  |  |  |
+| TRC_CAT_DATA |  | VARCHAR(50) NOT NULL | text, 50 characters |  |  |  |
+| FOREIGN | foreign: CARDDEMO.TRANSACTION_TYPE(TR_TYPE) | KEY TRC_TYPE_CODE (TRC_TYPE_CODE) REFERENCES CARDDEMO.TRANSACTION_TYPE (TR_TYPE) ON DELETE RESTRICT | a type Reframe does not know |  |  |  |
+
+Host variables: copybook DCLTRCAT: its declaration differs from the table's: FOREIGN: in the table, not in DCLTRCAT.
+Also defined in: `app/app-transaction-type-db2/ctl/DB2CREAT.ctl`.

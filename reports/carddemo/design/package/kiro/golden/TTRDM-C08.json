@@ -1,0 +1,881 @@
+{
+ "dataset": "TTRDM-C08-GD",
+ "capability": "TTRDM-C08",
+ "title": "Edit and validate a transaction type description",
+ "status": "draft",
+ "runs_as": "online",
+ "expected_from": "the rules",
+ "note": "The expected outputs come from the reconciled rules and their worked examples, not from running the legacy programs: equivalence is asserted from the rules, not proven against the legacy system (P4-13 may capture real outputs).",
+ "cases": [
+  {
+   "id": "TTRDM-C08-GD-01",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-083",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-083",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:758-764",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:849-902",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:230-237"
+   ],
+   "input": [
+    {
+     "field": "description",
+     "value": "Cash Advance 2",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Description accepted",
+    "literals": [],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C08-AC-01"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-02",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-083",
+   "rule_class": "business rule",
+   "from": "worked example 2 of TTRDM-BR-083",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:758-764",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:849-902",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:230-237"
+   ],
+   "input": [
+    {
+     "field": "description",
+     "value": "Cash-Advance",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Input error; change not offered for saving",
+    "literals": [],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C08-AC-02"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-03",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-083",
+   "rule_class": "business rule",
+   "from": "worked example 3 of TTRDM-BR-083",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:758-764",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:849-902",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:230-237"
+   ],
+   "input": [
+    {
+     "field": "description",
+     "value": "(blank)",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Input error; change not offered for saving",
+    "literals": [],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C08-AC-03"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-04",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-084",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-084",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:743-776",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:783-811"
+   ],
+   "input": [
+    {
+     "field": "stored description",
+     "value": "Purchase",
+     "kind": "text"
+    },
+    {
+     "field": "entered description",
+     "value": "PURCHASE",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "No change detected; no validation",
+    "literals": [],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C08-AC-04"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-05",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-084",
+   "rule_class": "business rule",
+   "from": "worked example 2 of TTRDM-BR-084",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:743-776",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:783-811"
+   ],
+   "input": [
+    {
+     "field": "stored description",
+     "value": "Purchase",
+     "kind": "text"
+    },
+    {
+     "field": "entered description",
+     "value": "Purchase Return",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Description validated",
+    "literals": [],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C08-AC-05"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-06",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-085",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-085",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:741-776",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:783-812",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:849-901",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:160-161"
+   ],
+   "input": [
+    {
+     "field": "stored description",
+     "value": "Purchase",
+     "kind": "text"
+    },
+    {
+     "field": "entered description",
+     "value": "Purchase Return",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "State becomes 'N' and the screen shows 'Changes validated.Press F5 to save'.",
+    "literals": [
+     "N",
+     "Changes validated.Press F5 to save"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C08-AC-06"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-07",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-085",
+   "rule_class": "business rule",
+   "from": "worked example 2 of TTRDM-BR-085",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:741-776",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:783-812",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:849-901",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:160-161"
+   ],
+   "input": [
+    {
+     "field": "stored description",
+     "value": "Purchase",
+     "kind": "text"
+    },
+    {
+     "field": "entered description",
+     "value": "PURCHASE",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "No change is detected; the state is not moved to 'N'.",
+    "literals": [
+     "N"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C08-AC-07"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-08",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-086",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-086",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:743-776",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:783-811"
+   ],
+   "input": [
+    {
+     "field": "entered description",
+     "value": "Purchase Return",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "State 'N'; prompt 'Changes validated.Press F5 to save'",
+    "literals": [
+     "N",
+     "Changes validated.Press F5 to save"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C08-AC-08"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-09",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-089",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-089",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:849-902",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:678-684",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:758-762"
+   ],
+   "input": [
+    {
+     "field": "entered description",
+     "value": "Fee Charges 2",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Description valid",
+    "literals": [],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C08-AC-09"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-10",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-091",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-091",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1035-1047",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:728-731",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:296-301"
+   ],
+   "input": [
+    {
+     "field": "screen state",
+     "value": "input errors ('E')",
+     "kind": "status"
+    },
+    {
+     "field": "key pressed",
+     "value": "Enter",
+     "kind": "status"
+    },
+    {
+     "field": "entered description",
+     "value": "Purchase/Return",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "State stays 'E'; error message shown",
+    "literals": [
+     "E"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C08-AC-10"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-11",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-092",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-092",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1035-1047",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:728-731",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:296-301"
+   ],
+   "input": [
+    {
+     "field": "screen state",
+     "value": "update cancelled ('B')",
+     "kind": "status"
+    },
+    {
+     "field": "key pressed",
+     "value": "Enter",
+     "kind": "status"
+    },
+    {
+     "field": "description",
+     "value": "unchanged",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "State becomes 'E'; guidance 'Update transaction type details shown.'",
+    "literals": [
+     "E",
+     "Update transaction type details shown."
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C08-AC-11"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-12",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-095",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-095",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:978-1061",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:728-732",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:296-327"
+   ],
+   "input": [
+    {
+     "field": "screen state",
+     "value": "'E' (description failed validation)",
+     "kind": "status"
+    },
+    {
+     "field": "key",
+     "value": "Enter",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "The screen is shown again with the entered values and the state stays 'E'.",
+    "literals": [
+     "E"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C08-AC-15"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-13",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-095",
+   "rule_class": "business rule",
+   "from": "worked example 2 of TTRDM-BR-095",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:978-1061",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:728-732",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:296-327"
+   ],
+   "input": [
+    {
+     "field": "screen state",
+     "value": "'N'",
+     "kind": "status"
+    },
+    {
+     "field": "key",
+     "value": "Enter",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "The screen is shown again with 'Changes validated.Press F5 to save'; nothing is saved.",
+    "literals": [
+     "Changes validated.Press F5 to save"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C08-AC-16"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-14",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-099",
+   "rule_class": "historical artifact",
+   "from": "worked example 1 of TTRDM-BR-099",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1035-1047",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:728-731",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:296-301"
+   ],
+   "input": [
+    {
+     "field": "transaction type code",
+     "value": "AB",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "State is set to 'K' then immediately to not fetched; the 'K' branch is never taken",
+    "literals": [
+     "K"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C08-AC-18"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-15",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-088",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 1",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:741-776",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:783-812",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:849-901",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:160-161"
+   ],
+   "input": [
+    {
+     "field": "Code or description changed from fetched values",
+     "value": "Yes",
+     "kind": "text"
+    },
+    {
+     "field": "Description content",
+     "value": "Blank or '*'",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "'Transaction Desc must be supplied.'; state 'E'",
+    "literals": [
+     "Transaction Desc must be supplied.",
+     "E"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-16",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-090",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 2",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:741-776",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:783-812",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:849-901",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:160-161"
+   ],
+   "input": [
+    {
+     "field": "Code or description changed from fetched values",
+     "value": "Yes",
+     "kind": "text"
+    },
+    {
+     "field": "Description content",
+     "value": "Contains a character other than letter, digit or space",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "'Transaction Desc can have numbers or alphabets only.'; state 'E'",
+    "literals": [
+     "Transaction Desc can have numbers or alphabets only.",
+     "E"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-17",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-086",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 3",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:743-776",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:783-811"
+   ],
+   "input": [
+    {
+     "field": "Code or description changed from fetched values",
+     "value": "Yes",
+     "kind": "text"
+    },
+    {
+     "field": "Description content",
+     "value": "Letters, digits and spaces only",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Changes validated and awaiting confirmation; state 'N'",
+    "literals": [
+     "N"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C08-GD-18",
+   "capability": "TTRDM-C08",
+   "rule": "TTRDM-BR-092",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 4",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1035-1047",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:728-731",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:296-301"
+   ],
+   "input": [
+    {
+     "field": "Code or description changed from fetched values",
+     "value": "No (state 'B')",
+     "kind": "text"
+    },
+    {
+     "field": "Description content",
+     "value": "Any",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Return to state 'E'",
+    "literals": [
+     "E"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  }
+ ],
+ "uncovered": [
+  {
+   "table": 1,
+   "input": [
+    {
+     "field": "Code or description changed from fetched values",
+     "value": "Yes",
+     "kind": "text"
+    },
+    {
+     "field": "Description content",
+     "value": "Letters, digits and spaces only, longer than 50 characters",
+     "kind": "text"
+    }
+   ],
+   "note": "R28 limits the description to 50 characters, but no rule gives the message or state for a longer description."
+  },
+  {
+   "table": 1,
+   "input": [
+    {
+     "field": "Code or description changed from fetched values",
+     "value": "No (state other than 'B')",
+     "kind": "text"
+    },
+    {
+     "field": "Description content",
+     "value": "Any",
+     "kind": "text"
+    }
+   ],
+   "note": "No rule states what the maintenance screen does when nothing was changed outside the backed-out state."
+  }
+ ],
+ "counts": {
+  "cases": 18,
+  "edge": 8,
+  "from_examples": 14,
+  "from_tables": 4,
+  "uncovered": 2
+ }
+}

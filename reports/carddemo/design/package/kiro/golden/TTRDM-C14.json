@@ -1,0 +1,122 @@
+{
+ "dataset": "TTRDM-C14-GD",
+ "capability": "TTRDM-C14",
+ "title": "Add a new transaction type",
+ "status": "draft",
+ "runs_as": "online",
+ "expected_from": "the rules",
+ "note": "The expected outputs come from the reconciled rules and their worked examples, not from running the legacy programs: equivalence is asserted from the rules, not proven against the legacy system (P4-13 may capture real outputs).",
+ "cases": [
+  {
+   "id": "TTRDM-C14-GD-01",
+   "capability": "TTRDM-C14",
+   "rule": "TTRDM-BR-143",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-143",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1447-1530",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:978-997",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:503-508",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:524-533",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1210-1236",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:145-176",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1053-1055"
+   ],
+   "input": [
+    {
+     "field": "Screen state",
+     "value": "type 42 not found",
+     "kind": "status"
+    },
+    {
+     "field": "Key pressed",
+     "value": "F5",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Screen switches to add mode with 'Enter new transaction type details.'",
+    "literals": [
+     "Enter new transaction type details."
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C14-AC-01"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C14-GD-02",
+   "capability": "TTRDM-C14",
+   "rule": "TTRDM-BR-144",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-144",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:398-401",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:577-608",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:503-508",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:539-542",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:193-194",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1235-1236"
+   ],
+   "input": [
+    {
+     "field": "screen state",
+     "value": "record not found ('X')",
+     "kind": "status"
+    },
+    {
+     "field": "key pressed",
+     "value": "F5",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Screen asks 'Enter new transaction type details.'",
+    "literals": [
+     "Enter new transaction type details."
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C14-AC-02"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  }
+ ],
+ "uncovered": [],
+ "counts": {
+  "cases": 2,
+  "edge": 0,
+  "from_examples": 2,
+  "from_tables": 0,
+  "uncovered": 0
+ }
+}

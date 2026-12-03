@@ -1,0 +1,152 @@
+{
+ "dataset": "USPM-C11-GD",
+ "capability": "USPM-C11",
+ "title": "Seed the sequential and relative user security files",
+ "status": "draft",
+ "runs_as": "scheduled job",
+ "expected_from": "the rules",
+ "note": "The expected outputs come from the reconciled rules and their worked examples, not from running the legacy programs: equivalence is asserted from the rules, not proven against the legacy system (P4-13 may capture real outputs).",
+ "cases": [
+  {
+   "id": "USPM-C11-GD-01",
+   "capability": "USPM-C11",
+   "rule": "USPM-BR-080",
+   "rule_class": "business rule",
+   "from": "worked example 1 of USPM-BR-080",
+   "program": "ESDSRRDS",
+   "source": [
+    "app/jcl/ESDSRRDS.jcl:24-27",
+    "app/jcl/ESDSRRDS.jcl:33-53",
+    "app/cpy/CSUSR01Y.cpy:17-23"
+   ],
+   "input": [
+    {
+     "field": "seed line",
+     "value": "USER0003LAURITZ             ALME                PASSWORDU",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "User 'USER0003', LAURITZ ALME, password 'PASSWORD', type 'U' is written to the staging file.",
+    "literals": [
+     "USER0003",
+     "PASSWORD",
+     "U"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "job",
+    "names": [
+     "ESDSRRDS"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [
+    "USPM-C11-AC-01"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "USPM-C11-GD-02",
+   "capability": "USPM-C11",
+   "rule": "USPM-BR-081",
+   "rule_class": "business rule",
+   "from": "worked example 1 of USPM-BR-081",
+   "program": "ESDSRRDS",
+   "source": [
+    "app/jcl/ESDSRRDS.jcl:24-27",
+    "app/jcl/ESDSRRDS.jcl:33-53",
+    "app/cpy/CSUSR01Y.cpy:17-23"
+   ],
+   "input": [
+    {
+     "field": "user ID",
+     "value": "ADMIN001",
+     "kind": "id"
+    }
+   ],
+   "expected": {
+    "outcome": "MARGARET GOLD is stored with password 'PASSWORD' and user type 'A'.",
+    "literals": [
+     "PASSWORD",
+     "A"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "job",
+    "names": [
+     "ESDSRRDS"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [
+    "USPM-C11-AC-02"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "USPM-C11-GD-03",
+   "capability": "USPM-C11",
+   "rule": "USPM-BR-082",
+   "rule_class": "business rule",
+   "from": "worked example 1 of USPM-BR-082",
+   "program": "ESDSRRDS",
+   "source": [
+    "app/jcl/ESDSRRDS.jcl:24-27",
+    "app/jcl/ESDSRRDS.jcl:33-53",
+    "app/cpy/CSUSR01Y.cpy:17-23"
+   ],
+   "input": [
+    {
+     "field": "user ID",
+     "value": "USER0005",
+     "kind": "id"
+    }
+   ],
+   "expected": {
+    "outcome": "LEE TING is stored with password 'PASSWORD' and user type 'U'.",
+    "literals": [
+     "PASSWORD",
+     "U"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "job",
+    "names": [
+     "ESDSRRDS"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [
+    "USPM-C11-AC-03"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  }
+ ],
+ "uncovered": [],
+ "counts": {
+  "cases": 3,
+  "edge": 0,
+  "from_examples": 3,
+  "from_tables": 0,
+  "uncovered": 0
+ }
+}

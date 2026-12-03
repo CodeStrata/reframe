@@ -1,0 +1,597 @@
+{
+ "dataset": "USPM-C04-GD",
+ "capability": "USPM-C04",
+ "title": "Look up a user for update",
+ "status": "draft",
+ "runs_as": "online",
+ "expected_from": "the rules",
+ "note": "The expected outputs come from the reconciled rules and their worked examples, not from running the legacy programs: equivalence is asserted from the rules, not proven against the legacy system (P4-13 may capture real outputs).",
+ "cases": [
+  {
+   "id": "USPM-C04-GD-01",
+   "capability": "USPM-C04",
+   "rule": "USPM-BR-043",
+   "rule_class": "business rule",
+   "from": "worked example 1 of USPM-BR-043",
+   "program": "COUSR02C",
+   "source": [
+    "app/cbl/COUSR02C.cbl:90-131",
+    "app/cbl/COUSR02C.cbl:203-216",
+    "app/cpy/CSMSG01Y.cpy:20-21"
+   ],
+   "input": [
+    {
+     "field": "Transaction CU02 started directly",
+     "value": "no session data",
+     "kind": "id"
+    }
+   ],
+   "expected": {
+    "outcome": "The sign-on screen is shown",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-USER-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "USPM-C04-AC-01"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "USPM-C04-GD-02",
+   "capability": "USPM-C04",
+   "rule": "USPM-BR-044",
+   "rule_class": "business rule",
+   "from": "worked example 1 of USPM-BR-044",
+   "program": "COUSR02C",
+   "source": [
+    "app/cbl/COUSR02C.cbl:90-131",
+    "app/cbl/COUSR02C.cbl:203-216",
+    "app/cpy/CSMSG01Y.cpy:20-21"
+   ],
+   "input": [
+    {
+     "field": "Selected on user list",
+     "value": "USER0001 with 'U'",
+     "kind": "id"
+    }
+   ],
+   "expected": {
+    "outcome": "The screen opens with USER0001's details loaded",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-USER-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "USPM-C04-AC-02"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "USPM-C04-GD-03",
+   "capability": "USPM-C04",
+   "rule": "USPM-BR-044",
+   "rule_class": "business rule",
+   "from": "worked example 2 of USPM-BR-044",
+   "program": "COUSR02C",
+   "source": [
+    "app/cbl/COUSR02C.cbl:90-131",
+    "app/cbl/COUSR02C.cbl:203-216",
+    "app/cpy/CSMSG01Y.cpy:20-21"
+   ],
+   "input": [
+    {
+     "field": "Entered from",
+     "value": "Admin menu option 3, no selection",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "The screen opens empty with the cursor on User ID",
+    "literals": [],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-USER-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "USPM-C04-AC-03"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "USPM-C04-GD-04",
+   "capability": "USPM-C04",
+   "rule": "USPM-BR-045",
+   "rule_class": "business rule",
+   "from": "worked example 1 of USPM-BR-045",
+   "program": "COUSR02C",
+   "source": [
+    "app/cbl/COUSR02C.cbl:90-131",
+    "app/cbl/COUSR02C.cbl:203-216",
+    "app/cpy/CSMSG01Y.cpy:20-21"
+   ],
+   "input": [
+    {
+     "field": "Key",
+     "value": "PF4",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "All fields are cleared",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-USER-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "USPM-C04-AC-04"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "USPM-C04-GD-05",
+   "capability": "USPM-C04",
+   "rule": "USPM-BR-045",
+   "rule_class": "business rule",
+   "from": "worked example 2 of USPM-BR-045",
+   "program": "COUSR02C",
+   "source": [
+    "app/cbl/COUSR02C.cbl:90-131",
+    "app/cbl/COUSR02C.cbl:203-216",
+    "app/cpy/CSMSG01Y.cpy:20-21"
+   ],
+   "input": [
+    {
+     "field": "Key",
+     "value": "PF5",
+     "kind": "status"
+    },
+    {
+     "field": "Last name",
+     "value": "changed",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "The change is saved",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-USER-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "USPM-C04-AC-05"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "USPM-C04-GD-06",
+   "capability": "USPM-C04",
+   "rule": "USPM-BR-046",
+   "rule_class": "business rule",
+   "from": "worked example 1 of USPM-BR-046",
+   "program": "COUSR02C",
+   "source": [
+    "app/cbl/COUSR02C.cbl:143-155",
+    "app/cbl/COUSR02C.cbl:157-164"
+   ],
+   "input": [
+    {
+     "field": "User ID",
+     "value": "(blank)",
+     "kind": "id"
+    },
+    {
+     "field": "Key",
+     "value": "Enter",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "'User ID can NOT be empty...' is shown, cursor on User ID",
+    "literals": [
+     "User ID can NOT be empty..."
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-USER-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "USPM-C04-AC-06"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "USPM-C04-GD-07",
+   "capability": "USPM-C04",
+   "rule": "USPM-BR-047",
+   "rule_class": "business rule",
+   "from": "worked example 1 of USPM-BR-047",
+   "program": "COUSR02C",
+   "source": [
+    "app/cbl/COUSR02C.cbl:143-172",
+    "app/cbl/COUSR02C.cbl:320-353"
+   ],
+   "input": [
+    {
+     "field": "User ID",
+     "value": "USER0001",
+     "kind": "id"
+    },
+    {
+     "field": "USRSEC record USER0001",
+     "value": "first name JOHN, last name SMITH, type U",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "The screen shows JOHN, SMITH, the password and type U, with 'Press PF5 key to save your updates ...'",
+    "literals": [
+     "Press PF5 key to save your updates ..."
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-USER-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "USPM-C04-AC-07"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "USPM-C04-GD-08",
+   "capability": "USPM-C04",
+   "rule": "USPM-BR-048",
+   "rule_class": "business rule",
+   "from": "worked example 1 of USPM-BR-048",
+   "program": "COUSR02C",
+   "source": [
+    "app/cbl/COUSR02C.cbl:143-172",
+    "app/cbl/COUSR02C.cbl:320-353"
+   ],
+   "input": [
+    {
+     "field": "User ID",
+     "value": "USER0099",
+     "kind": "id"
+    },
+    {
+     "field": "USRSEC",
+     "value": "no record USER0099",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "'User ID NOT found...' is shown, cursor on User ID, name/password/type blank",
+    "literals": [
+     "User ID NOT found..."
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-USER-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "USPM-C04-AC-08"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "USPM-C04-GD-09",
+   "capability": "USPM-C04",
+   "rule": "USPM-BR-049",
+   "rule_class": "error handling",
+   "from": "worked example 1 of USPM-BR-049",
+   "program": "COUSR02C",
+   "source": [
+    "app/cbl/COUSR02C.cbl:143-172",
+    "app/cbl/COUSR02C.cbl:320-353"
+   ],
+   "input": [
+    {
+     "field": "User ID",
+     "value": "USER0001",
+     "kind": "id"
+    },
+    {
+     "field": "USRSEC file",
+     "value": "closed / unavailable",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "'Unable to lookup User...' is shown and no details are loaded",
+    "literals": [
+     "Unable to lookup User..."
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-USER-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "USPM-C04-AC-09"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "USPM-C04-GD-10",
+   "capability": "USPM-C04",
+   "rule": "USPM-BR-046",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 1",
+   "program": "COUSR02C",
+   "source": [
+    "app/cbl/COUSR02C.cbl:143-155",
+    "app/cbl/COUSR02C.cbl:157-164"
+   ],
+   "input": [
+    {
+     "field": "User ID entered",
+     "value": "no",
+     "kind": "id"
+    },
+    {
+     "field": "Read result",
+     "value": "-",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "'User ID can NOT be empty...'; no lookup",
+    "literals": [
+     "User ID can NOT be empty..."
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-USER-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "USPM-C04-GD-11",
+   "capability": "USPM-C04",
+   "rule": "USPM-BR-047",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 2",
+   "program": "COUSR02C",
+   "source": [
+    "app/cbl/COUSR02C.cbl:143-172",
+    "app/cbl/COUSR02C.cbl:320-353"
+   ],
+   "input": [
+    {
+     "field": "User ID entered",
+     "value": "yes",
+     "kind": "id"
+    },
+    {
+     "field": "Read result",
+     "value": "found",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Show first name, last name, password and user type; 'Press PF5 key to save your updates ...'",
+    "literals": [
+     "Press PF5 key to save your updates ..."
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-USER-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "USPM-C04-GD-12",
+   "capability": "USPM-C04",
+   "rule": "USPM-BR-048",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 3",
+   "program": "COUSR02C",
+   "source": [
+    "app/cbl/COUSR02C.cbl:143-172",
+    "app/cbl/COUSR02C.cbl:320-353"
+   ],
+   "input": [
+    {
+     "field": "User ID entered",
+     "value": "yes",
+     "kind": "id"
+    },
+    {
+     "field": "Read result",
+     "value": "not found",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "'User ID NOT found...'; detail fields blank",
+    "literals": [
+     "User ID NOT found..."
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-USER-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "USPM-C04-GD-13",
+   "capability": "USPM-C04",
+   "rule": "USPM-BR-049",
+   "rule_class": "error handling",
+   "from": "decision table 1, row 4",
+   "program": "COUSR02C",
+   "source": [
+    "app/cbl/COUSR02C.cbl:143-172",
+    "app/cbl/COUSR02C.cbl:320-353"
+   ],
+   "input": [
+    {
+     "field": "User ID entered",
+     "value": "yes",
+     "kind": "id"
+    },
+    {
+     "field": "Read result",
+     "value": "other failure",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "'Unable to lookup User...'; response and reason codes logged",
+    "literals": [
+     "Unable to lookup User..."
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-USER-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  }
+ ],
+ "uncovered": [],
+ "counts": {
+  "cases": 13,
+  "edge": 6,
+  "from_examples": 9,
+  "from_tables": 4,
+  "uncovered": 0
+ }
+}

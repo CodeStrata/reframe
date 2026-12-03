@@ -1,0 +1,699 @@
+{
+ "dataset": "TTRDM-C02-GD",
+ "capability": "TTRDM-C02",
+ "title": "Browse and page the transaction type list",
+ "status": "draft",
+ "runs_as": "online",
+ "expected_from": "the rules",
+ "note": "The expected outputs come from the reconciled rules and their worked examples, not from running the legacy programs: equivalence is asserted from the rules, not proven against the legacy system (P4-13 may capture real outputs).",
+ "cases": [
+  {
+   "id": "TTRDM-C02-GD-01",
+   "capability": "TTRDM-C02",
+   "rule": "TTRDM-BR-011",
+   "rule_class": "formatting",
+   "from": "worked example 1 of TTRDM-BR-011",
+   "program": "COTRTLIC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:338-368",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:60",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:253-256",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:403-410",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:721-734",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:766-790",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1603-1723",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1727-1799"
+   ],
+   "input": [
+    {
+     "field": "Types in table",
+     "value": "01 to 10",
+     "kind": "text"
+    },
+    {
+     "field": "Filters",
+     "value": "none",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Page 1 shows types 01 to 07.",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-LIST"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C02-AC-01"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C02-GD-02",
+   "capability": "TTRDM-C02",
+   "rule": "TTRDM-BR-012",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-012",
+   "program": "COTRTLIC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:544-554",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:870-878"
+   ],
+   "input": [
+    {
+     "field": "coming from",
+     "value": "admin menu COADM01C",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "The first page of all transaction types is shown",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-LIST",
+     "S-APP-SHELL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C02-AC-02"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C02-GD-03",
+   "capability": "TTRDM-C02",
+   "rule": "TTRDM-BR-012",
+   "rule_class": "business rule",
+   "from": "worked example 2 of TTRDM-BR-012",
+   "program": "COTRTLIC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:544-554",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:870-878"
+   ],
+   "input": [
+    {
+     "field": "coming from",
+     "value": "transaction 'CTTU'",
+     "kind": "text"
+    },
+    {
+     "field": "key",
+     "value": "PF3",
+     "kind": "status"
+    },
+    {
+     "field": "earlier filter",
+     "value": "02",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "The filter is dropped and page 1 of the full list is shown",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-LIST",
+     "S-APP-SHELL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C02-AC-03"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C02-GD-04",
+   "capability": "TTRDM-C02",
+   "rule": "TTRDM-BR-013",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-013",
+   "program": "COTRTLIC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:538-539",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:544-554"
+   ],
+   "input": [
+    {
+     "field": "calling program",
+     "value": "COADM01C",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Previous list state is discarded and page 1 is shown",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-LIST",
+     "S-APP-SHELL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C02-AC-04"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C02-GD-05",
+   "capability": "TTRDM-C02",
+   "rule": "TTRDM-BR-013",
+   "rule_class": "business rule",
+   "from": "worked example 2 of TTRDM-BR-013",
+   "program": "COTRTLIC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:538-539",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:544-554"
+   ],
+   "input": [
+    {
+     "field": "originating transaction",
+     "value": "CTTU",
+     "kind": "id"
+    },
+    {
+     "field": "key",
+     "value": "PF3",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Processed as Enter on page 1, not as an exit",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-LIST",
+     "S-APP-SHELL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C02-AC-05"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C02-GD-06",
+   "capability": "TTRDM-C02",
+   "rule": "TTRDM-BR-017",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-017",
+   "program": "COTRTLIC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:338-368",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:60",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:253-256",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:403-410",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:721-734",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:766-790",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1603-1723",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1727-1799"
+   ],
+   "input": [
+    {
+     "field": "Types in table",
+     "value": "01 to 10",
+     "kind": "text"
+    },
+    {
+     "field": "Page shown",
+     "value": "01 to 07",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Type 08 is read ahead; a next page exists and it will start at '08'.",
+    "literals": [
+     "08"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-LIST"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C02-AC-10"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C02-GD-07",
+   "capability": "TTRDM-C02",
+   "rule": "TTRDM-BR-020",
+   "rule_class": "formatting",
+   "from": "worked example 1 of TTRDM-BR-020",
+   "program": "COTRTLIC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:338-368",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:60",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:253-256",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:403-410",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:721-734",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:766-790",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1603-1723",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1727-1799"
+   ],
+   "input": [
+    {
+     "field": "Description filter",
+     "value": "text no type has",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "The list is empty with 'No records found for this search condition.'",
+    "literals": [
+     "No records found for this search condition."
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-LIST"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C02-AC-11"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C02-GD-08",
+   "capability": "TTRDM-C02",
+   "rule": "TTRDM-BR-026",
+   "rule_class": "error handling",
+   "from": "worked example 1 of TTRDM-BR-026",
+   "program": "COTRTLIC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:698-720",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1111-1118",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1049-1052"
+   ],
+   "input": [
+    {
+     "field": "type code filter",
+     "value": "AB",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "'TYPE CODE FILTER,IF SUPPLIED MUST BE A 2 DIGIT NUMBER' is shown and the page is not re-read",
+    "literals": [
+     "TYPE CODE FILTER,IF SUPPLIED MUST BE A 2 DIGIT NUMBER"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-LIST"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C02-AC-14"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C02-GD-09",
+   "capability": "TTRDM-C02",
+   "rule": "TTRDM-BR-026",
+   "rule_class": "error handling",
+   "from": "worked example 2 of TTRDM-BR-026",
+   "program": "COTRTLIC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:698-720",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1111-1118",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1049-1052"
+   ],
+   "input": [
+    {
+     "field": "row actions",
+     "value": "'D' on row 1 and 'U' on row 3",
+     "kind": "text"
+    },
+    {
+     "field": "filters",
+     "value": "blank",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "The current page is re-read and redisplayed with the more-than-one-action error",
+    "literals": [],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-LIST"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C02-AC-15"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C02-GD-10",
+   "capability": "TTRDM-C02",
+   "rule": "TTRDM-BR-021",
+   "rule_class": "legacy interaction",
+   "from": "decision table 1, row 1",
+   "program": "COTRTLIC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:338-368",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:60",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:253-256",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:403-410",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:721-734",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:766-790",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1603-1723",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1727-1799"
+   ],
+   "input": [
+    {
+     "field": "Key pressed",
+     "value": "PF8",
+     "kind": "status"
+    },
+    {
+     "field": "Current page",
+     "value": "-",
+     "kind": "text"
+    },
+    {
+     "field": "Next page exists",
+     "value": "yes",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Page number + 1; show 7 types from remembered next-page code; clear selections",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-LIST"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C02-GD-11",
+   "capability": "TTRDM-C02",
+   "rule": "TTRDM-BR-024",
+   "rule_class": "legacy interaction",
+   "from": "decision table 1, row 2",
+   "program": "COTRTLIC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:766-767",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:870-878",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:343"
+   ],
+   "input": [
+    {
+     "field": "Key pressed",
+     "value": "PF8",
+     "kind": "status"
+    },
+    {
+     "field": "Current page",
+     "value": "-",
+     "kind": "text"
+    },
+    {
+     "field": "Next page exists",
+     "value": "no",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Show page from first type code currently shown",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-LIST"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C02-GD-12",
+   "capability": "TTRDM-C02",
+   "rule": "TTRDM-BR-022",
+   "rule_class": "legacy interaction",
+   "from": "decision table 1, row 3",
+   "program": "COTRTLIC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:338-368",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:60",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:253-256",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:403-410",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:721-734",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:766-790",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1603-1723",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1727-1799"
+   ],
+   "input": [
+    {
+     "field": "Key pressed",
+     "value": "PF7",
+     "kind": "status"
+    },
+    {
+     "field": "Current page",
+     "value": "not page 1",
+     "kind": "text"
+    },
+    {
+     "field": "Next page exists",
+     "value": "-",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Page number - 1; show 7 types just before current first code; clear selections",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-LIST"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C02-GD-13",
+   "capability": "TTRDM-C02",
+   "rule": "TTRDM-BR-023",
+   "rule_class": "legacy interaction",
+   "from": "decision table 1, row 4",
+   "program": "COTRTLIC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:338-368",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:60",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:253-256",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:403-410",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:721-734",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:766-790",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1603-1723",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:1727-1799"
+   ],
+   "input": [
+    {
+     "field": "Key pressed",
+     "value": "PF7",
+     "kind": "status"
+    },
+    {
+     "field": "Current page",
+     "value": "page 1",
+     "kind": "text"
+    },
+    {
+     "field": "Next page exists",
+     "value": "-",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Show page 1 again from its current first code",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-LIST"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C02-GD-14",
+   "capability": "TTRDM-C02",
+   "rule": "TTRDM-BR-024",
+   "rule_class": "legacy interaction",
+   "from": "decision table 1, row 5",
+   "program": "COTRTLIC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:766-767",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:870-878",
+    "app/app-transaction-type-db2/cbl/COTRTLIC.cbl:343"
+   ],
+   "input": [
+    {
+     "field": "Key pressed",
+     "value": "Enter (no row action)",
+     "kind": "status"
+    },
+    {
+     "field": "Current page",
+     "value": "-",
+     "kind": "text"
+    },
+    {
+     "field": "Next page exists",
+     "value": "-",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Show page from first type code currently shown",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-LIST"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  }
+ ],
+ "uncovered": [],
+ "counts": {
+  "cases": 14,
+  "edge": 3,
+  "from_examples": 9,
+  "from_tables": 5,
+  "uncovered": 0
+ }
+}
