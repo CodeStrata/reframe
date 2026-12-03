@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- Claude's suggested reply to an AWS question stays on offer in `reframe answer` on every poll; it was shown on the first poll and dropped on the next (P1-29).
 - The 10-hour limit on an AWS Transform job counts only AWS's working time: time while a question waits for you, and hours when no worker is running, no longer count, so a run that waited overnight can be resumed (P1-33).
 - The fallback for AWS Transform's questions can answer "all of them" when AWS asks which of several readings or parts to include (the reply is built from AWS's own list, so it never narrows), and a reply it was not sure of is offered in `reframe answer` as option 1 for one-step acceptance. The "unassigned programs" question is recognised in AWS's newer wording too (P1-29, P1-28).
 - Code page fixes from the release review: a damaged AWS results file no longer stops the reviews being written; pages and reviews link only to files that have a page; two programs of one name no longer share links; source text can no longer break a page or replace its title; a published copy's code pages use only the reviews it has and keep the source's own words; an OPEN over several lines opens every file; and the links are indexed once, for large codebases (RV-01 to RV-03).
