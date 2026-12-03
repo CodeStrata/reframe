@@ -25,14 +25,14 @@ def question(text, qid="m-9"):
 
 class CheckTest(unittest.TestCase):
     def test_a_fixed_reply_is_sent_and_a_listed_option_word_for_word(self):
-        answer, why = fallback.check({"intent": "status", "reason": "AWS asks what to do about a running workflow", "sure": True},
+        answer, why, _ = fallback.check({"intent": "status", "reason": "AWS asks what to do about a running workflow", "sure": True},
                                      question(STATUS_ASKED), TEXTS)
         self.assertEqual(answer.text, fallback.FIXED["status"])
         self.assertIn("fallback chose 'status'", answer.reason)
-        answer, _ = fallback.check({"intent": "option", "option": "**Continue waiting**", "reason": "keeps the job going", "sure": True},
+        answer, _, _ = fallback.check({"intent": "option", "option": "**Continue waiting**", "reason": "keeps the job going", "sure": True},
                                    question(STATUS_ASKED), TEXTS)
         self.assertEqual(answer.text, "Continue waiting")
-        answer, _ = fallback.check({"intent": "selection", "reason": "AWS asks again", "sure": True}, question("Which ones?"), TEXTS)
+        answer, _, _ = fallback.check({"intent": "selection", "reason": "AWS asks again", "sure": True}, question("Which ones?"), TEXTS)
         self.assertEqual(answer.text, TEXTS["selection"])
 
     def test_anything_risky_or_unsure_waits_for_the_person(self):
@@ -59,9 +59,39 @@ class CheckTest(unittest.TestCase):
             "no selection yet": ({"intent": "selection", "reason": "x", "sure": True}, "Which ones?", "no reply for 'selection'"),
         }
         for name, (reply, text, expected) in cases.items():
-            answer, why = fallback.check(reply, question(text), {**TEXTS, "selection": "" if name == "no selection yet" else TEXTS["selection"]})
+            answer, why, _ = fallback.check(reply, question(text), {**TEXTS, "selection": "" if name == "no selection yet" else TEXTS["selection"]})
             self.assertIsNone(answer, name)
             self.assertIn(expected, why, name)
+
+
+class AllAndSuggestTest(unittest.TestCase):  # 3 December 2026: AWS asked which of two readings, and "both" was no listed option
+    ASKED = ("Before I proceed, I need clarification on one point:\n\n**\"Unassigned programs\"** can mean two different things:\n"
+             "1. **Programs that are not in any business function** \u2014 standalone programs outside the catalog\n"
+             "2. **Business functions placed in the \"No domain\" / \"Unclassified\" group** \u2014 functions in no domain\n\nWhich did you intend?")
+
+    def test_all_of_them_is_composed_from_aws_own_items(self):
+        answer, why, suggested = fallback.check({"intent": "all", "reason": "the run covers both", "sure": True}, question(self.ASKED), TEXTS)
+        self.assertEqual(answer.text, "All of them, so the whole source is assessed: Programs that are not in any business function; "
+                                      'Business functions placed in the "No domain" / "Unclassified" group.')
+        self.assertEqual((why, suggested), ("", ""))
+
+    def test_all_is_never_sent_to_a_risky_question_or_with_one_item(self):
+        risky = "Which should I drop?\n- **Programs A**\n- **Programs B**"
+        self.assertIsNone(fallback.check({"intent": "all", "reason": "x", "sure": True}, question(risky), TEXTS)[0])
+        self.assertIsNone(fallback.check({"intent": "all", "reason": "x", "sure": True}, question("Which?\n- **Only one**"), TEXTS)[0])
+
+    def test_an_unsure_but_safe_reply_is_offered_never_sent(self):
+        answer, why, suggested = fallback.check({"intent": "all", "reason": "probably both", "sure": False}, question(self.ASKED), TEXTS)
+        self.assertIsNone(answer)
+        self.assertIn("not sure", why)
+        self.assertTrue(suggested.startswith("All of them"))
+        # an unsure reply that fails a check is not offered either
+        risky = question("I will skip the 14 programs that failed. Do you want to proceed?")
+        self.assertEqual(fallback.check({"intent": "proceed", "reason": "x", "sure": False}, risky, TEXTS)[2], "")
+
+    def test_this_wording_is_now_a_recorded_shape(self):
+        from reframe.transform import answers
+        self.assertTrue(all(r.search(answers.plain(self.ASKED)) for r in answers.UNASSIGNED_READINGS))
 
 
 class StepTest(unittest.TestCase):
@@ -118,6 +148,14 @@ class DriverFallbackTest(DriverTest):
         self.assertEqual(len(calls), 1)  # asked once per message, not on every poll
         self.assertIsNone(self.folder.state["aws_fallback"]["replied"])
 
+    def test_an_unsure_suggestion_waits_as_option_one_for_the_person(self):
+        d, waiting, calls = self.waiting_with({"intent": "status", "reason": "probably a status question", "sure": False})
+        self.assertEqual(self.api.sent, [])
+        pending = self.folder.load("question.json")
+        self.assertEqual(pending["options"][0], "Send Claude's suggestion: " + fallback.FIXED["status"])
+        self.assertEqual(pending["replies"][0], fallback.FIXED["status"])  # reframe answer 1 sends it
+        self.assertEqual(self.folder.state["aws_fallback"]["suggested"], fallback.FIXED["status"])
+
     def test_interactive_mode_never_uses_it(self):
         d, waiting, calls = self.waiting_with({"intent": "status", "reason": "r", "sure": True}, mode="interactive")
         self.assertEqual(calls, [])
@@ -126,7 +164,7 @@ class DriverFallbackTest(DriverTest):
 
 def load_tests(loader, tests, pattern):  # only this file's own tests, not DriverTest's again
     suite = unittest.TestSuite()
-    for case in (CheckTest, StepTest, DriverFallbackTest):
+    for case in (CheckTest, AllAndSuggestTest, StepTest, DriverFallbackTest):
         suite.addTests(case(name) for name in vars(case) if name.startswith("test_"))
     return suite
 

@@ -36,7 +36,7 @@ INTENT = ("This run assesses a legacy codebase with AWS Transform's plan \"Asses
 FIXED = {"proceed": "Yes, proceed.",
          "status": "Please continue the workflow that is already in progress; this is not a new request. What is its status?",
          "english": "English only, no translations."}
-INTENTS = ("proceed", "status", "english", "selection", "option", "wait")
+INTENTS = ("proceed", "status", "english", "selection", "option", "all", "wait")
 SAFE_WHEN_RISKY = ("status", "english")  # replies that agree to nothing AWS proposes
 RISKY = re.compile(r"\b(cancel\w*|stop\w*|delet\w*|remov\w*|drop\w*|exclud\w*|skip\w*|abort\w*|start over|different selection|"
                    r"fewer|narrow\w*|only (?:the|one|some))\b", re.I)
@@ -67,6 +67,7 @@ Choose the one intent that keeps the job going toward that intent:
 - "english": AWS asks about output languages. Reply "English only."
 - "selection": AWS asks again which business functions to reimagine. Reframe resends the run's own selection.
 - "option": AWS lists options, and one of them keeps the whole source and the job going. Put that option in "option", copied word for word from AWS's message.
+- "all": AWS lists readings, parts or groups and asks which of them to include, and the run's intent (the whole source) covers every one of them. Reframe answers "All of them", naming each item AWS listed.
 - "wait": anything else, anything that would cancel, stop, delete, restart with a different selection or leave part of the source out, or when you are not sure.
 Set "sure" to false unless the question clearly fits the intent you chose. Give the reason in one sentence."""
 
@@ -91,13 +92,31 @@ def listed(text: str) -> set[str]:
     return {f for f in found if f}
 
 
-def check(reply: dict[str, Any], question: Question, texts: dict[str, str]) -> tuple[Answer | None, str]:
-    """The reply to send, or None with why it waits for the person. `texts` holds the reply for each intent."""
+def items(text: str) -> list[str]:
+    """The items of AWS's list as it wrote them: each one's bold label, or its words before a dash or colon."""
+    found = []
+    for line in text.splitlines():
+        m = re.match(r"\s*(?:[-*\u2022]|\d+[.)])\s+(.+)", line)
+        if m:
+            bold = re.findall(r"\*\*(.+?)\*\*", m[1])
+            label = bold[0] if bold else re.split(r"\s+[\u2013\u2014-]\s+|:\s", plain(m[1]), maxsplit=1)[0]
+            found.append(re.sub(r"\s+", " ", plain(label)).strip())
+    return [f for f in found if f]
+
+
+def check(reply: dict[str, Any], question: Question, texts: dict[str, str]) -> tuple[Answer | None, str, str]:
+    """The reply to send, or None with why it waits for the person, and the reply Claude suggests for the person to accept
+    (when the step was not sure but every check passes; else ""). `texts` holds the reply for each intent."""
     intent, reason = str(reply.get("intent") or ""), str(reply.get("reason") or "").strip()
     if intent not in INTENTS or intent == "wait":
-        return None, f"the step chose to wait: {reason or 'no reason given'}"
-    if reply.get("sure") is not True:
-        return None, f"the step was not sure ({intent}): {reason}"
+        return None, f"the step chose to wait: {reason or 'no reason given'}", ""
+    answer, why = _checked(intent, reply, question, texts, reason)
+    if reply.get("sure") is not True:  # every check ran: a safe reply is offered to the person, never sent
+        return None, f"the step was not sure ({intent}): {reason}", answer.text if answer else ""
+    return answer, why, ""
+
+
+def _checked(intent: str, reply: dict[str, Any], question: Question, texts: dict[str, str], reason: str) -> tuple[Answer | None, str]:
     if intent not in SAFE_WHEN_RISKY and RISKY.search(plain(question.text)):
         return None, f"the question speaks of cancelling, stopping or leaving something out, so {intent!r} is not sent"
     if intent == "option":
@@ -107,6 +126,14 @@ def check(reply: dict[str, Any], question: Question, texts: dict[str, str]) -> t
         if RISKY.search(option):
             return None, f"the option it chose would cancel, stop or leave something out: {option[:120]!r}"
         return Answer(option, f"AWS's chat question had no recorded shape; Reframe's fallback chose AWS's option: {reason}"), ""
+    if intent == "all":  # composed by Reframe from AWS's own list, so it can only ever include, never narrow
+        listed_items = items(question.text)
+        if len(listed_items) < 2:
+            return None, "AWS listed no items to include all of"
+        if any(RISKY.search(i) for i in listed_items):
+            return None, "one of AWS's items would cancel, stop or leave something out"
+        text = "All of them, so the whole source is assessed: " + "; ".join(listed_items) + "."
+        return Answer(text, f"AWS's chat question had no recorded shape; Reframe's fallback chose all of AWS's items: {reason}"), ""
     text = texts.get(intent) or ""
     if not text:
         return None, f"the run has no reply for {intent!r} yet"
@@ -125,23 +152,23 @@ def ask(claude, workdir: Path, question: Question, messages: list[dict[str, Any]
     return reply if isinstance(reply, dict) else None
 
 
-def for_run(folder, auth: str | None = None) -> Callable[..., tuple[Answer | None, str]]:
+def for_run(folder, auth: str | None = None) -> Callable[..., tuple[Answer | None, str, str]]:
     """The fallback for one run: a Claude Code session with no tools, in its own folder, made when first needed."""
     made: dict[str, Any] = {}
 
-    def fallback(question: Question, messages: list[dict[str, Any]], plan: Any, texts: dict[str, str]) -> tuple[Answer | None, str]:
+    def fallback(question: Question, messages: list[dict[str, Any]], plan: Any, texts: dict[str, str]) -> tuple[Answer | None, str, str]:
         if "claude" not in made:
             made["claude"] = _claude(folder, auth or (folder.state.get("claude") or {}).get("auth") or "subscription")
         try:
             reply = ask(made["claude"], folder.root / "aws-fallback", question, messages, plan)
         except OSError as error:  # Claude Code not installed: the question waits, as before
-            return None, f"Claude Code could not start ({error})"
+            return None, f"Claude Code could not start ({error})", ""
         if reply is None:
-            return None, "the fallback step did not finish (Claude's sign-in or usage limit, or a failure)"
-        answer, why = check(reply, question, texts)
+            return None, "the fallback step did not finish (Claude's sign-in or usage limit, or a failure)", ""
+        answer, why, suggested = check(reply, question, texts)
         folder.save(f"aws-fallback/{re.sub(r'[^A-Za-z0-9-]', '', question.id)[:40]}.json",
-                    {"question": question.text, "reply": reply, "sent": answer.text if answer else None, "why": why})
-        return answer, why
+                    {"question": question.text, "reply": reply, "sent": answer.text if answer else None, "why": why, "suggested": suggested})
+        return answer, why, suggested
     return fallback
 
 
