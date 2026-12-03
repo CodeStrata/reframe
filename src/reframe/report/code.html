@@ -34,7 +34,7 @@ main{max-width:1500px;margin:0 auto;padding:14px 20px 80px}
 .l .c button{border:0;background:var(--accent);color:#fff;border-radius:6px;font-size:10px;line-height:1.4;padding:0 4px}
 .l code{white-space:pre;padding-right:16px;font:inherit}
 .l.m{background:var(--mark);border-left-color:var(--mark-edge)}
-.gaps .l.g{background:var(--gap);border-left-color:var(--gap-edge)}
+.gaps .l.g{background:var(--gap);border-left-color:var(--gap-edge)}.awsgaps .l.a{background:var(--gap);border-left-color:var(--gap-edge)}.awsbox{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin-bottom:10px}.awsbox b{color:var(--ink)}.tag.warn{background:#fbf0e1;color:#a8620c}.t-task{stroke:#b5476b}.t-dataset,.t-fd{stroke:#1f7a7a}.t-source,.t-dynamic{stroke:#8a8a84}
 .l.hl{background:var(--hl)!important}
 .rule{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px}
 .rule.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
@@ -82,20 +82,33 @@ if (D.index) {
     (D.commit ? '<span>Commit ' + esc(D.commit) + '</span>' : '') + '<span>' + D.files.length + ' files</span>' +
     (D.which ? '<span>Rules from ' + esc(REVIEW[D.which]) + '</span>' : '') + '</div>';
   const kinds = [...new Set(D.files.map(f => f.kind))].sort();
+  // RV-03: what the code names but the snapshot does not hold, as AWS Transform lists it
+  function missingHtml(){
+    const xs = (D.missing || []).filter(m => !/PDS/.test(m.type));
+    if (!xs.length) return '';
+    return '<details style="margin-top:16px"><summary><b>' + xs.length + ' things the code names that the snapshot does not hold</b> <span class="muted small">(AWS Transform\'s list)</span></summary>' +
+      '<table style="margin-top:8px"><thead><tr><th>Name</th><th>What</th><th>Named by</th><th>How</th></tr></thead><tbody>' +
+      xs.map(m => '<tr><td>' + esc(m.name) + '</td><td>' + esc(m.type.replace(/^Missing /, '')) + '</td><td class="small">' + m.parents.map(esc).join(', ') + '</td><td class="small muted">' + esc(m.links) + '</td></tr>').join('') +
+      '</tbody></table></details>';
+  }
   $('main').innerHTML = '<p class="muted small">Every source file, in full, with the rules that cite it marked on the lines they cite. For a COBOL program, ' +
     '<b>Cited</b> is how many of its PROCEDURE DIVISION\'s lines of code a rule cites: the rest is logic no rule describes yet.</p>' +
     '<div class="tools"><input id="q" type="search" placeholder="Filter by path"><select id="k"><option value="">Every kind</option>' +
     kinds.map(k => '<option>' + esc(k) + '</option>').join('') + '</select><select id="s"><option value="path">By path</option><option value="rules">Most rules first</option>' +
-    '<option value="gap">Least cited first</option><option value="lines">Longest first</option></select></div><div id="list"></div>';
+    '<option value="gap">Least cited first</option><option value="lines">Longest first</option>' + (D.aws ? '<option value="complex">Most complex first</option>' : '') +
+    '</select></div><div id="list"></div>' + missingHtml();
   const draw = () => {
     const q = $('q').value.toLowerCase(), k = $('k').value, s = $('s').value;
     const rows = D.files.filter(f => (!q || f.path.toLowerCase().includes(q)) && (!k || f.kind === k)).sort((a, b) =>
-      s === 'rules' ? b.rules - a.rules || a.path.localeCompare(b.path) : s === 'lines' ? b.lines - a.lines :
+      s === 'rules' ? b.rules - a.rules || a.path.localeCompare(b.path) : s === 'lines' ? b.lines - a.lines : s === 'complex' ? (b.complexity || 0) - (a.complexity || 0) :
       s === 'gap' ? (a.cobol ? pct(a.cited, a.code) : 101) - (b.cobol ? pct(b.cited, b.code) : 101) || b.code - a.code : a.path.localeCompare(b.path));
-    $('list').innerHTML = '<table><thead><tr><th>File</th><th>Kind</th><th class="num">Lines</th><th class="num">Rules</th><th class="num">Cited</th></tr></thead><tbody>' +
+    $('list').innerHTML = '<table><thead><tr><th>File</th><th>Kind</th><th class="num">Lines</th><th class="num">Rules</th><th class="num">Cited</th>' +
+      (D.aws ? '<th class="num" title="Cyclomatic complexity, as AWS Transform measured it">Complexity</th><th class="num" title="How much of the program AWS Transform\'s rules cover">AWS covered</th>' : '') + '</tr></thead><tbody>' +
       rows.map(f => '<tr><td><a href="' + esc(pageOf(f.path)) + '">' + esc(f.path) + '</a></td><td>' + esc(f.kind) + '</td><td class="num">' + f.lines +
         '</td><td class="num">' + (f.rules || '<span class="muted">0</span>') + '</td><td class="num">' + (f.cobol && f.code ? '<span class="meter"><b style="width:' +
-        pct(f.cited, f.code) + '%"></b></span>' + pct(f.cited, f.code) + '%' : f.cited ? f.cited + ' lines' : '<span class="muted">–</span>') + '</td></tr>').join('') + '</tbody></table>';
+        pct(f.cited, f.code) + '%"></b></span>' + pct(f.cited, f.code) + '%' : f.cited ? f.cited + ' lines' : '<span class="muted">–</span>') + '</td>' +
+        (D.aws ? '<td class="num">' + (f.complexity != null ? f.complexity : '<span class="muted">–</span>') + '</td><td class="num">' + (f.aws_pct != null ? f.aws_pct + '%' : '<span class="muted">–</span>') + '</td>' : '') +
+        '</tr>').join('') + '</tbody></table>';
   };
   ['q', 'k', 's'].forEach(id => $(id).addEventListener('input', draw));
   draw();
@@ -142,41 +155,49 @@ if (D.index) {
     (D.rules.length ? D.rules.map(ruleHtml).join('') : '<p class="muted">No rule cites a line of this file.</p>') +
     (D.named.length ? '<h2 style="margin-top:14px">' + D.named.length + ' more ' + (D.named.length > 1 ? 'rules name' : 'rule names') + ' this program</h2><p class="muted">' +
       esc(REVIEW[D.named[0].review].replace(/^./, c => c.toUpperCase())) + ' gives no lines for these.</p>' + D.named.map(r => ruleHtml(r, -1)).join('') : '');
-  // ---- RV-02: what the file connects to, one step out each way, each link with the lines that show it ----------
-  const TYPE = {program: 'program', transaction: 'transaction', job: 'job', mapset: 'mapset', file: 'CICS file', dd: 'DD', table: 'Db2 table', copybook: 'copybook', page: 'web page'};
-  const VERB = {starts: 'starts', runs: 'runs', xctl: 'XCTL', link: 'LINK', call: 'CALL', returns: 'returns to', sends: 'sends map', reads: 'reads', writes: 'writes',
-    updates: 'updates', deletes: 'deletes', uses: 'uses', copies: 'copies', calls: 'calls'};
-  const OUT = [['Calls', ['xctl', 'link', 'call', 'returns']], ['Runs', ['runs']], ['Starts', ['starts']], ['Screens', ['sends']], ['Files', ['reads', 'writes', 'updates', 'deletes']],
-    ['Db2 tables', ['uses']], ['Copybooks', ['copies']], ['Calls the mainframe', ['calls']]];
-  const IN = [['Started by', ['starts', 'runs', 'calls']], ['Comes from', ['xctl', 'link', 'call', 'returns']], ['Sent by', ['sends']], ['Read or written by', ['reads', 'writes', 'updates', 'deletes']],
-    ['Used by', ['uses']], ['Copied by', ['copies']]];
-  const cx = D.context || {out: [], in: []};
+  // ---- RV-02 and RV-03: what the file connects to, one step out each way, each link with its lines and who found it --
+  const TYPE = {program: 'program', transaction: 'transaction', job: 'job', mapset: 'mapset', file: 'CICS file', dd: 'DD', fd: 'file', dataset: 'dataset',
+    table: 'Db2 table', copybook: 'copybook', page: 'web page', task: 'scheduled task', source: 'file', dynamic: 'dynamic name'};
+  const OUT = {transfer: 'Calls and transfers', start: 'Runs or starts', screen: 'Screens', file: 'Files and datasets', table: 'Db2 tables', copy: 'Copybooks',
+    control: 'Control cards and IMS', schedule: 'Schedule', define: 'Defines', other: 'Other'};
+  const IN = {start: 'Started by', transfer: 'Comes from', screen: 'Sent by', file: 'Read or written by', table: 'Used by', copy: 'Copied by',
+    control: 'Used by', schedule: 'Scheduled by', define: 'Defined in', other: 'Other'};
+  const cx = D.context || {out: [], in: [], sources: []};
+  const both = (cx.sources || []).length > 1;  // Reframe's readers and AWS Transform's dependencies both ran
+  const BY = {aws: 'AWS Transform only', reframe: 'Reframe only'};
+  const byTag = e => !both ? '' : e.by.length > 1 ? '<span class="tag grey" title="Found by Reframe\'s readers and by AWS Transform">both</span>' :
+    '<span class="tag' + (e.by[0] === 'aws' ? '' : ' grey') + '" title="Only ' + (e.by[0] === 'aws' ? 'AWS Transform' : 'Reframe\'s readers') + ' found this link">' + BY[e.by[0]] + '</span>';
   const label = e => e.type === 'job' ? e.name.split('/').pop() : e.name;
   const cut = cite => { const m = /^(.*):(\d+)$/.exec(cite || ''); return m ? [m[1], +m[2]] : [cite, 0]; };
   const hrefOf = e => { if (!e.path) return ''; const d = e.defined && e.defined[0] ? cut(e.defined[0]) : null;
     return pageOf(e.path) + (d && d[0] === e.path && d[1] ? '#L' + d[1] : ''); };
   const citeHref = c => { const [p, n] = cut(c); return (p === D.path ? '' : pageOf(p)) + (n ? '#L' + n : ''); };
   const citeText = c => { const [p, n] = cut(c); return (p === D.path ? 'line ' : p.split('/').pop() + ':') + n; };
-  const groupsHtml = (groups, list, dir) => groups.map(([title, verbs]) => { const xs = list.filter(e => verbs.includes(e.link)); if (!xs.length) return '';
-    return '<h3>' + esc(title) + '</h3><ul>' + xs.map(e => '<li><span class="tag grey">' + esc(VERB[e.link]) + '</span> ' +
+  const notHere = e => !!e.missing || (e.outside || []).includes('the snapshot');
+  const where = e => notHere(e) ? ' <span class="tag warn">not in the snapshot</span>' : (e.outside || []).length ? ' <span class="muted small">outside ' + esc(e.outside.join(', ')) + '</span>' : '';
+  const groupsHtml = (titles, list) => Object.keys(titles).map(cls => { const xs = list.filter(e => e.cls === cls); if (!xs.length) return '';
+    return '<h3>' + esc(titles[cls]) + '</h3><ul>' + xs.map(e => '<li>' + e.verbs.map(v => '<span class="tag grey">' + esc(v) + '</span>').join(' ') + ' ' +
       (hrefOf(e) ? '<a href="' + esc(hrefOf(e)) + '">' + esc(label(e)) + '</a>' : '<b>' + esc(label(e)) + '</b>') + ' <span class="muted small">' + esc(TYPE[e.type] || e.type) + '</span>' +
+      where(e) + ' ' + byTag(e) + (e.details.length ? '<div class="ds">' + e.details.map(esc).join('; ') + '</div>' : '') +
       (e.dataset ? '<div class="ds">' + e.dataset.map(esc).join(', ') + '</div>' : '') +
-      '<div class="cites">' + e.cites.slice(0, 4).map(c => '<a href="' + esc(citeHref(c)) + '">' + esc(citeText(c)) + '</a>').join(', ') + (e.cites.length > 4 ? ' and ' + (e.cites.length - 4) + ' more' : '') + '</div></li>').join('') + '</ul>'; }).join('');
+      '<div class="cites">' + (e.cites.length ? e.cites.slice(0, 4).map(c => '<a href="' + esc(citeHref(c)) + '">' + esc(citeText(c)) + '</a>').join(', ') +
+        (e.cites.length > 4 ? ' and ' + (e.cites.length - 4) + ' more' : '') : 'no line given') + '</div></li>').join('') + '</ul>'; }).join('');
   function graph(){
-    const uniq = (xs, skip) => { const seen = new Map(); xs.filter(e => !skip.includes(e.link)).forEach(e => { const k = e.type + ':' + e.name;
-      if (!seen.has(k)) seen.set(k, {...e, verbs: [e.link]}); else if (!seen.get(k).verbs.includes(e.link)) seen.get(k).verbs.push(e.link); }); return [...seen.values()]; };
-    const order = ['transaction', 'job', 'page', 'program', 'mapset', 'file', 'dd', 'table', 'copybook'];
+    const drawn = ['start', 'transfer', 'screen', 'file', 'table', 'schedule', 'control'].concat(D.kind === 'Copybook' ? ['copy'] : []);
+    const uniq = xs => { const seen = new Map(); xs.filter(e => drawn.includes(e.cls)).forEach(e => { const k = e.type + ':' + e.name;
+      if (!seen.has(k)) seen.set(k, {...e, verbs: e.verbs.slice()}); else e.verbs.forEach(v => { if (!seen.get(k).verbs.includes(v)) seen.get(k).verbs.push(v); }); }); return [...seen.values()]; };
+    const order = ['task', 'transaction', 'job', 'page', 'program', 'mapset', 'file', 'dd', 'fd', 'dataset', 'table', 'copybook', 'source'];
     const sort = xs => xs.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || a.name.localeCompare(b.name));
     const cap = xs => xs.length > 12 ? xs.slice(0, 11).concat([{more: xs.length - 11}]) : xs;
-    const left = cap(sort(uniq(cx.in, D.kind === 'Copybook' ? [] : ['copies']))), right = cap(sort(uniq(cx.out, ['copies'])));
+    const left = cap(sort(uniq(cx.in))), right = cap(sort(uniq(cx.out)));
     if (!left.length && !right.length) return '';
     const W = 760, bw = 200, bh = 34, gap = 8, rows = Math.max(left.length, right.length, 1), H = rows * (bh + gap) + 16, mid = H / 2;
     const y = (i, n) => mid - (n * (bh + gap) - gap) / 2 + i * (bh + gap);
     const box = (e, x, yy) => e.more ? '<text x="' + (x + 8) + '" y="' + (yy + 21) + '" class="k">and ' + e.more + ' more, listed beside</text>' :
-      (hrefOf(e) ? '<a href="' + esc(hrefOf(e)) + '">' : '<g>') + '<title>' + esc(e.verbs.map(v => VERB[v]).join(', ') + ' · ' + (TYPE[e.type] || e.type) + ' ' + label(e)) + '</title>' +
-      '<rect class="t-' + esc(e.type) + '" x="' + x + '" y="' + yy + '" width="' + bw + '" height="' + bh + '" rx="7"/>' +
+      (hrefOf(e) ? '<a href="' + esc(hrefOf(e)) + '">' : '<g>') + '<title>' + esc(e.verbs.join(', ') + ' · ' + (TYPE[e.type] || e.type) + ' ' + label(e)) + '</title>' +
+      '<rect class="t-' + esc(e.type) + '" x="' + x + '" y="' + yy + '" width="' + bw + '" height="' + bh + '" rx="7"' + (notHere(e) ? ' stroke-dasharray="4 3"' : '') + '/>' +
       '<text x="' + (x + 9) + '" y="' + (yy + 14) + '">' + esc(label(e).length > 26 ? label(e).slice(0, 25) + '…' : label(e)) + '</text>' +
-      '<text class="k" x="' + (x + 9) + '" y="' + (yy + 27) + '">' + esc(e.verbs.map(v => VERB[v]).join(', ') + ' · ' + (TYPE[e.type] || e.type)) + '</text>' + (hrefOf(e) ? '</a>' : '</g>');
+      '<text class="k" x="' + (x + 9) + '" y="' + (yy + 27) + '">' + esc((e.verbs.join(', ') + ' · ' + (TYPE[e.type] || e.type)).slice(0, 40)) + '</text>' + (hrefOf(e) ? '</a>' : '</g>');
     const cxm = W / 2 - 80, me = '<rect class="me t-program" x="' + cxm + '" y="' + (mid - 20) + '" width="160" height="40" rx="9"/><text x="' + (W / 2) + '" y="' + (mid + 5) +
       '" text-anchor="middle" style="font-weight:600">' + esc(D.path.split('/').pop()) + '</text>';
     const edge = (x1, y1, x2, y2) => '<path d="M' + x1 + ',' + y1 + ' C' + (x1 + x2) / 2 + ',' + y1 + ' ' + (x1 + x2) / 2 + ',' + y2 + ' ' + x2 + ',' + y2 + '"/>';
@@ -186,9 +207,20 @@ if (D.index) {
   }
   const lists = groupsHtml(IN, cx.in) + groupsHtml(OUT, cx.out);
   const connHtml = lists ? '<details class="connbox" open><summary>What this file connects to</summary><div class="conn"><div>' + graph() +
-    '<p class="muted small">Read from the source with no model. Each link names the lines that show it; who comes in is on the left, what this file uses on the right.' +
+    '<p class="muted small">' + (both ? 'From Reframe\'s own readers and AWS Transform\'s dependency analysis, each link marked by who found it. ' : 'Read from the source with no model. ') +
+    'Each link names the lines that show it; who comes in is on the left, what this file uses on the right. A dashed box is not in the snapshot.' +
     ((D.skipped || []).length ? ' Some readers did not run on this codebase: ' + D.skipped.map(esc).join('; ') + '.' : '') + '</p></div><div class="groups">' + lists + '</div></div></details>' : '';
-  $('main').innerHTML = connHtml + '<details class="mobile side"><summary>Outline</summary><div class="outline">' + outlineHtml + '</div></details>' +
+  // ---- RV-03: AWS Transform's own figures for this file --------------------------------------------------------------
+  const A = D.aws || {};
+  const awsHtml = (A.metrics || A.coverage || A.catalog) ? '<div class="awsbox"><b>AWS Transform</b>' +
+    (A.metrics ? '<span>' + A.metrics.effective + ' lines of code, ' + A.metrics.comment + ' of comments, ' + A.metrics.empty + ' blank</span>' +
+      (A.metrics.complexity ? '<span title="Cyclomatic complexity, as AWS Transform measured it">complexity ' + A.metrics.complexity + '</span>' : '') : '') +
+    (A.coverage ? '<span title="How much of the program AWS Transform\'s business-logic extraction covered">its rules cover ' + A.coverage.pct + '%</span>' +
+      (A.coverage.uncovered.length ? '<button class="btn" id="awsgaps" title="Tint the lines AWS Transform\'s rules do not cover">Show lines AWS\'s rules do not cover</button>' : '') : '') +
+    (A.catalog && A.catalog.functions.length ? '<span>in its business function' + (A.catalog.functions.length > 1 ? 's ' : ' ') + A.catalog.functions.map(f => '<i>' + esc(f) + '</i>').join(', ') + '</span>' : '') +
+    (A.catalog && A.catalog.paths.length ? '<span>data path' + (A.catalog.paths.length > 1 ? 's ' : ' ') + A.catalog.paths.map(x => esc(x.name) + (x.position ? ' (' + esc(x.position) + ')' : '')).join(', ') + '</span>' : '') +
+    '</div>' : '';
+  $('main').innerHTML = awsHtml + connHtml + '<details class="mobile side"><summary>Outline</summary><div class="outline">' + outlineHtml + '</div></details>' +
     '<div class="layout"><nav class="side outline">' + outlineHtml + '</nav><div class="src" id="src">' + src + '</div><aside class="side" id="rules">' + rulesHtml + '</aside></div>';
   document.addEventListener('click', e => {
     const b = e.target.closest('button[data-r]'); if (!b) return;
@@ -197,6 +229,10 @@ if (D.index) {
     card.classList.add('on'); card.scrollIntoView({block: 'nearest', behavior: 'smooth'});
   });
   if ($('gaps')) $('gaps').addEventListener('click', () => { $('gaps').classList.toggle('on'); $('src').classList.toggle('gaps'); });
+  if (A.coverage && A.coverage.uncovered.length && $('awsgaps')) {
+    A.coverage.uncovered.forEach(n => { const el = $('L' + n); if (el) el.classList.add('a'); });
+    $('awsgaps').addEventListener('click', () => { $('awsgaps').classList.toggle('on'); $('src').classList.toggle('awsgaps'); });
+  }
   const jump = () => {
     document.querySelectorAll('.l.hl').forEach(x => x.classList.remove('hl'));
     const m = /^#L(\d+)(?:-L?(\d+))?$/.exec(location.hash); if (!m) return;

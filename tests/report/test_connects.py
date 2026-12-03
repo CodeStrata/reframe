@@ -39,7 +39,7 @@ FILES = {
 
 
 def ends(found: list[dict]) -> set[tuple]:
-    return {(e["link"], e["type"], e["name"], tuple(e["cites"])) for e in found}
+    return {("/".join(e["verbs"]), e["type"], e["name"], tuple(e["cites"])) for e in found}
 
 
 class ConnectsTest(unittest.TestCase):
@@ -62,11 +62,12 @@ class ConnectsTest(unittest.TestCase):
         found = self.context("app/cbl/ACCTUPD.cbl")
         self.assertEqual(ends(found["in"]), {("starts", "transaction", "AU01", ("app/csd/APP.csd:1",))})
         out = ends(found["out"])
-        self.assertLessEqual({("reads", "file", "ACCTDAT", ("app/cbl/ACCTUPD.cbl:9",)), ("updates", "file", "ACCTDAT", ("app/cbl/ACCTUPD.cbl:11",)),
+        # a file read and updated is one entry, with both verbs and both lines
+        self.assertLessEqual({("reads/updates", "file", "ACCTDAT", ("app/cbl/ACCTUPD.cbl:9", "app/cbl/ACCTUPD.cbl:11")),
                               ("sends", "mapset", "ACCTUPM", ("app/cbl/ACCTUPD.cbl:12",)), ("call", "program", "DATEVAL", ("app/cbl/ACCTUPD.cbl:13",)),
                               ("uses", "table", "ACCOUNT", ("app/cbl/ACCTUPD.cbl:14",)), ("copies", "copybook", "ACCTREC", ("app/cbl/ACCTUPD.cbl:6",))}, out)
         # the XCTL's name is a variable, resolved through its VALUE as the flow resolves it
-        xctl = next(e for e in found["out"] if e["link"] == "xctl")
+        xctl = next(e for e in found["out"] if "/".join(e["verbs"]) == "xctl")
         self.assertEqual((xctl["name"], xctl["path"]), ("ACCTMENU", "app/cbl/ACCTMENU.cbl"))
         cics = next(e for e in found["out"] if e["name"] == "ACCTDAT")
         self.assertEqual((cics["dataset"], cics["defined"]), (["PROD.ACCT.KSDS"], ["app/csd/APP.csd:2"]))
@@ -78,7 +79,7 @@ class ConnectsTest(unittest.TestCase):
         self.assertEqual(ends(found["in"]), {("runs", "job", "app/jcl/ACCTRPT.jcl", ("app/jcl/ACCTRPT.jcl:3",)),
                                              ("starts", "transaction", "IBRPT", ("app/ims/STAGE1.ims:2",))})  # IMS's own definition
         files = {e["name"]: e for e in found["out"] if e["type"] == "dd"}
-        self.assertEqual({k: (e["link"], e["dataset"]) for k, e in files.items()},
+        self.assertEqual({k: ("/".join(e["verbs"]), e["dataset"]) for k, e in files.items()},
                          {"ACCTIN": ("reads", ["PROD.ACCT.KSDS"]), "RPTOUT": ("writes", ["PROD.ACCT.REPORT"])})  # DSN on a continuation line too
         self.assertEqual(files["ACCTIN"]["defined"], ["app/jcl/ACCTRPT.jcl:5"])
         self.assertNotIn("ACCTDAT", {e["name"] for e in found["out"]})  # a DD is not the CICS file of another name
@@ -86,11 +87,11 @@ class ConnectsTest(unittest.TestCase):
     def test_the_other_end_sees_the_link_too(self):
         self.assertEqual(ends(self.context("app/jcl/ACCTRPT.jcl")["out"]), {("runs", "program", "ACCTRPT", ("app/jcl/ACCTRPT.jcl:3",))})
         self.assertEqual({e["name"] for e in self.context("app/cpy/ACCTREC.cpy")["in"]}, {"ACCTUPD"})
-        self.assertEqual({(e["link"], e["name"]) for e in self.context("app/bms/ACCTUPM.bms")["in"]}, {("sends", "ACCTUPD")})
-        self.assertEqual({(e["link"], e["name"]) for e in self.context("app/ddl/ACCOUNT.sql")["in"]}, {("uses", "ACCTUPD")})
+        self.assertEqual({("/".join(e["verbs"]), e["name"]) for e in self.context("app/bms/ACCTUPM.bms")["in"]}, {("sends", "ACCTUPD")})
+        self.assertEqual({("/".join(e["verbs"]), e["name"]) for e in self.context("app/ddl/ACCOUNT.sql")["in"]}, {("uses", "ACCTUPD")})
         csd = self.context("app/csd/APP.csd")
-        self.assertIn(("starts", "program", "ACCTUPD"), {(e["link"], e["type"], e["name"]) for e in csd["out"]})
-        self.assertEqual({(e["link"], e["name"]) for e in self.context("app/cbl/DATEVAL.cbl")["in"]}, {("call", "ACCTUPD")})
+        self.assertIn(("starts", "program", "ACCTUPD"), {("/".join(e["verbs"]), e["type"], e["name"]) for e in csd["out"]})
+        self.assertEqual({("/".join(e["verbs"]), e["name"]) for e in self.context("app/cbl/DATEVAL.cbl")["in"]}, {("call", "ACCTUPD")})
 
     def test_a_reader_that_fails_is_named_and_the_others_still_run(self):
         from unittest import mock

@@ -15,6 +15,12 @@ the whole source.
 Each page also shows what the file connects to (RV-02, `connects.py`): what starts a program, what it calls and what
 calls it, its screens, files, Db2 tables and copybooks, and for a job, copybook, mapset or table, who uses it; each link
 cites its line, and a graph draws them one step out each way.
+
+When the run has AWS Transform's results, its own analysis is on the pages too (RV-03, `aws_analysis.py`): its
+dependency graph joins Reframe's readers (each link says who found it: both, AWS Transform only or Reframe only), and a
+page shows the file's lines of code and complexity, how much of a program AWS Transform's rules cover with the lines
+they do not, and the business functions its catalog puts the program in. The index lists what the code names but the
+snapshot lacks.
 """
 
 from __future__ import annotations
@@ -37,7 +43,7 @@ MAX_BYTES = 2_000_000
 CODE_EXT = {".java": "Java", ".js": "JavaScript", ".mjs": "JavaScript", ".ts": "TypeScript", ".jsx": "JavaScript", ".tsx": "TypeScript",
             ".html": "HTML", ".htm": "HTML", ".css": "CSS", ".py": "Python", ".cs": "C#", ".vb": "Visual Basic", ".j2": "Jinja template",
             ".sh": "Shell", ".groovy": "Groovy", ".kt": "Kotlin", ".go": "Go", ".rb": "Ruby", ".php": "PHP", ".xml": "XML", ".yaml": "YAML",
-            ".yml": "YAML", ".properties": "Properties", ".json": "JSON", ".aspx": "ASP.NET", ".cshtml": "Razor", ".jsp": "JSP", ".sql": "SQL"}
+            ".yml": "YAML", ".controlm": "Control-M schedule", ".properties": "Properties", ".json": "JSON", ".aspx": "ASP.NET", ".cshtml": "Razor", ".jsp": "JSP", ".sql": "SQL"}
 CITE = re.compile(r"^(?P<path>.+?):(?P<start>\d+)(?:-(?P<end>\d+))?$")
 # Where each review is, from the code folder: as Reframe writes them in a run, and as `reframe publish` copies them
 REVIEWS_LOCAL = {"reconciled": "../reconcile/index.html", "claude": "../claude/report/index.html", "aws": "../report/index.html"}
@@ -223,8 +229,9 @@ def pages(folder: RunFolder, reviews: dict[str, str]) -> dict[str, str]:
     with source_tree(folder) as root:
         if root is None:
             return {}
-        from reframe.report import connects
-        graph = connects.read(root)  # RV-02: what each file connects to
+        from reframe.report import aws_analysis, connects
+        aws = aws_analysis.load(folder) or {}  # RV-03: AWS Transform's own analysis, when the run has it
+        graph = connects.read(root, aws)  # RV-02: what each file connects to
         if graph.skipped:
             folder.event("code_links_skipped", readers="; ".join(graph.skipped))
         files: dict[str, tuple[str, list[str], str | None]] = {}
@@ -253,12 +260,16 @@ def pages(folder: RunFolder, reviews: dict[str, str]) -> dict[str, str]:
             data = {"path": rel, "kind": name, "cobol": kind == "cobol", "lines": lines, "outline": outline(kind, lines), "copies": copies(kind, lines, books),
                     "rules": marked, "named": named, "which": which, "coverage": {"code": len(doing), "cited": covered},
                     "context": connects.context(graph, rel, kind, lines), "skipped": graph.skipped,
+                    "aws": {k: v for k, v in (("metrics", (aws.get("assets") or {}).get(rel)), ("coverage", (aws.get("coverage") or {}).get(rel)),
+                                              ("catalog", (aws.get("catalog") or {}).get(rel))) if v},
                     "up": "../" * rel.count("/"), "reviews": reviews, "project": folder.state.get("project") or "",
                     "commit": str(snapshot.get("commit") or "")[:12], "github": (browse["url"] + rel) if browse else None}
             out[f"{rel}.html"] = render(data, f"{PurePosixPath(rel).name} · source")
             listed.append({"path": rel, "kind": name, "lines": len(lines), "rules": len(marked) + len(named), "code": len(doing), "cited": covered,
-                           "cobol": kind == "cobol"})
+                           "cobol": kind == "cobol", "complexity": ((aws.get("assets") or {}).get(rel) or {}).get("complexity"),
+                           "aws_pct": ((aws.get("coverage") or {}).get(rel) or {}).get("pct")})
     index = {"index": True, "files": listed, "which": which, "up": "", "reviews": reviews, "project": folder.state.get("project") or "",
+             "missing": aws.get("missing") or [], "aws": bool(aws),
              "commit": str(snapshot.get("commit") or "")[:12], "source": PurePosixPath(str(snapshot.get("source") or "")).name}
     out["index.html"] = render(index, f"Source code: {index['project'] or 'run'}")
     return out
