@@ -19,6 +19,7 @@ import yaml
 
 from reframe.claude.retrieve import BRIEF
 from reframe.core.runfolder import RunFolder, iso
+from reframe.report import sources
 from reframe.transform import documents
 from reframe.transform.traceability import load as load_traceability
 
@@ -160,7 +161,7 @@ def collect(folder: RunFolder) -> dict[str, Any]:
     issues = next((_json(p) for p in sorted(results.glob("codebase_issues_*.json"))), None) or []
     state = folder.state
     snapshot = folder.load("snapshot.json") or {}
-    return {
+    return sources.linked(folder, snapshot, {
         "generated_at": iso(),
         "run": folder.root.name,
         "project": state.get("project"),
@@ -182,7 +183,7 @@ def collect(folder: RunFolder) -> dict[str, Any]:
         "decisions": folder.load("decisions.json", []),
         "links": {"coverage": _link(outputs / "requirements" / "spec" / "coverage-summary" / "coverage-report.html", outputs),
                   "catalog": _link(outputs / "catalog" / "index.html", outputs)},
-    }
+    })
 
 
 def _link(path: Path, outputs: Path) -> str | None:
@@ -424,7 +425,7 @@ def collect_claude(folder: RunFolder) -> dict[str, Any]:
     if (model.get("links") or {}).get(BRIEF):
         pages.append(["The plugin's brief", up + model["links"][BRIEF], BRIEF])
     decisions = [d for d in folder.load("decisions.json", []) if str(d.get("question", "")).startswith("claude")]
-    return {
+    return sources.linked(folder, snapshot, {
         "generated_at": iso(), "run": folder.root.name, "project": project, "tool": CLAUDE,
         "source": {"form": snapshot.get("form"), "commit": snapshot.get("commit"), "files": snapshot.get("files"), "sha256": snapshot.get("sha256"),
                    "name": Path(str(snapshot.get("source") or "")).name or snapshot.get("source"), "package": _package(folder), "stack": _stack(folder)},
@@ -435,7 +436,7 @@ def collect_claude(folder: RunFolder) -> dict[str, Any]:
         "nav": ([] if folder.state.get("tools") == "claude" else  # a Claude-only run has no AWS review and no comparison
                 [["AWS Transform's review", "../../report/index.html"], ["AWS Transform and Claude compared", "../../comparison/index.html"]])
                + ([["Reconciled review", "../../reconcile/index.html"]] if folder.exists("outputs/reconcile/index.html") else []),
-    }
+    })
 
 
 def build_claude(folder: RunFolder) -> Path:

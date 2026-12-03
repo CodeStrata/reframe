@@ -16,17 +16,19 @@ LIMIT = limits.LimitReached("Claude's usage limit was reached during extract-rul
 
 
 class Clock:
-    """A clock that a try moves forward by `took` minutes and a sleep by its own length."""
+    """A clock that a try moves forward by `took` minutes and a sleep by its own length. `lid` seconds pass during the first
+    sleep as well: a laptop closed then, whose sleep counts only the time it is awake."""
 
-    def __init__(self, took=1):
-        self.t, self.took, self.slept = 1_764_571_200.0, took, []  # 1 December 2026, 06:40 UTC
+    def __init__(self, took=1, lid=0):
+        self.t, self.took, self.slept, self.lid = 1_764_571_200.0, took, [], lid  # 1 December 2026, 06:40 UTC
 
     def now(self):
         return self.t
 
     def sleep(self, seconds):
         self.slept.append(seconds)
-        self.t += seconds
+        self.t += seconds + self.lid
+        self.lid = 0
 
     def work(self, *results):
         tries = list(results)
@@ -58,7 +60,8 @@ class UntilResetTest(unittest.TestCase):
         clock = Clock()
         value, waited, folder = self.wait(clock, LIMIT, LIMIT, Outcome.DONE)
         self.assertEqual(value, Outcome.DONE)
-        self.assertEqual(clock.slept, [limits.WAIT_MINUTES * 60] * 2)
+        self.assertEqual(sum(clock.slept), limits.WAIT_MINUTES * 60 * 2)
+        self.assertLessEqual(max(clock.slept), limits.STEP_SECONDS)  # in short sleeps, each followed by a look at the clock
         self.assertEqual(waited[0].outcome, Outcome.WAITING_HUMAN)
         self.assertIn("reached during extract-rules. Reframe waits for the limit to reset and tries again by itself at 07:11 UTC",
                       waited[0].message)
@@ -74,13 +77,20 @@ class UntilResetTest(unittest.TestCase):
         self.assertIn("tried again every 30 minutes for 6 hours", raised.exception.message)
         self.assertIn("run reframe resume", raised.exception.message)
         self.assertLessEqual(sum(clock.slept), limits.WAIT_HOURS * 3600)
-        self.assertEqual(len(clock.slept), 11)  # a try (1 minute) and a wait (30 minutes), until the next would pass 6 hours
+        self.assertEqual(sum(clock.slept), 11 * limits.WAIT_MINUTES * 60)  # a try (1 minute) and a wait (30 minutes), until the next would pass 6 hours
 
     def test_a_try_that_made_progress_starts_the_clock_again(self):
         clock = Clock(took=limits.PROGRESS_MINUTES + 50)  # each try works an hour before the limit stops it again
         value, waited, _ = self.wait(clock, *[LIMIT] * 8, Outcome.DONE)
         self.assertEqual(value, Outcome.DONE)
         self.assertEqual(len(waited), 8)
+
+    def test_a_computer_that_slept_through_the_retry_time_tries_again_soon_after_waking(self):
+        clock = Clock(lid=2 * 3600)  # the lid closed for two hours during the first sleep, as on 2 December 2026
+        value, waited, folder = self.wait(clock, LIMIT, Outcome.DONE)
+        self.assertEqual(value, Outcome.DONE)
+        self.assertEqual(clock.slept, [limits.STEP_SECONDS])  # not a further 29 minutes after waking
+        self.assertEqual([name for name, _ in folder.events], ["claude_limit_wait", "claude_limit_retry"])
 
     def test_any_other_stop_is_not_waited_on(self):
         for stop in (Stop(Outcome.WAITING_HUMAN, "waiting for reframe answer"), Stop(Outcome.WAITING_SIGNIN, "sign in")):
@@ -114,6 +124,9 @@ class WorkersTest(CommandsTest):
         timing.start()
         self.addCleanup(timing.stop)
 
+    def slept(self):
+        return sum(call.args[0] for call in self.sleep.call_args_list)
+
     def worker(self, folder, task):
         return self.call(commands.worker, ns(folder=str(folder.root), task=task))
 
@@ -129,7 +142,7 @@ class WorkersTest(CommandsTest):
             return Outcome.DONE
         with mock.patch("reframe.claude.pipeline.work", side_effect=work):
             self.assertEqual(self.worker(folder, "claude"), 0)
-        self.sleep.assert_called_once_with(limits.WAIT_MINUTES * 60)
+        self.assertEqual(self.slept(), limits.WAIT_MINUTES * 60)
         self.assertEqual(seen[1]["status"], Outcome.WAITING_HUMAN.value)  # what reframe status showed during the wait
         self.assertIn("tries again by itself", seen[1]["message"])
         self.assertIn("claude_limit_wait", [e["event"] for e in folder.events()])
@@ -145,7 +158,7 @@ class WorkersTest(CommandsTest):
                 mock.patch("reframe.core.commands.designing._summary"):
             self.assertEqual(self.call(commands.design_work, folder), 0)
         self.assertEqual(run.call_count, 2)
-        self.assertEqual(self.sleep.call_count, 2)
+        self.assertEqual(self.slept(), 2 * limits.WAIT_MINUTES * 60)
         self.assertEqual(find_run(folder.root.name).state["design"]["outcome"], Outcome.WAITING_HUMAN.value)  # recorded during the wait
 
     def test_after_the_wait_the_stop_is_recorded_as_before(self):
@@ -155,7 +168,7 @@ class WorkersTest(CommandsTest):
         claude = find_run(folder.root.name).state["claude"]
         self.assertEqual(claude["status"], Outcome.WAITING_HUMAN.value)
         self.assertIn("for 6 hours", claude["message"])
-        self.assertEqual(self.sleep.call_count, 12)
+        self.assertEqual(self.slept(), 12 * limits.WAIT_MINUTES * 60)
 
 
 if __name__ == "__main__":
