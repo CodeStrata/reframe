@@ -413,6 +413,8 @@ reframe design --plan        # what a round would redo, and why, with no Claude 
 reframe design --open        # run a round, then open the design page
 ```
 
+On a run with no design yet, the plan says the round runs every stage in full.
+
 A round runs every stage in order and keeps what has not changed:
 
 | Stage | What it makes | Claude |

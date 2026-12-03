@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- `reframe design --plan` works on a run with no design yet: it says a round runs every stage in full, where before it refused and asked for the screen inventory and flow, which only a round makes. A stage whose input a stopped round has not made yet is planned the same way.
 - The reviews show where each requirement and rule comes from without opening anything: a requirement names its programs and the source lines behind it, a rule its program and cited lines, and the reconciliation shows each rule's quoted code on the rule itself. When the run read a Git URL on GitHub or GitLab, programs and citations link to the file at the run's commit, with the lines marked (#568).
 - `reframe run --reuse <run>` reuses another run's AWS Transform workspace and connector, source bucket, Neptune graph and network, and makes only its own AWS Transform job, with its source under a key of its own in the shared bucket; its teardown deletes only its job and its own objects, and the other run is not torn down while it is in use (P1-31, #561, #563). Tested live on CardDemo on 2 December 2026: AWS Transform took a second job on the shared connector and kept its results apart, and the reusing run's teardown removed only its own resources, in 2 minutes.
 - A Terraform plan that changes only outputs is applied, so a run whose project makes no resources (a `--reuse` run) still gets its outputs, such as the bucket, instead of stopping with `KeyError: 'bucket'` (P1-31, #564).

@@ -238,6 +238,13 @@ class ReconcileAndDesignTest(CommandsTest):
         check.assert_not_called()
         self.assertIsNone(run.call_args.args[1])
 
+    def test_the_plan_shows_a_stage_with_nothing_made_yet(self):
+        self.claude_run()
+        value = {"stages": {"journeys": {"redone": [], "kept": [], "not_made": True}}, "note": "This run has no design yet", "round": 1}
+        with mock.patch("reframe.design.pipeline.run", return_value=value):
+            self.assertEqual(self.design(plan=True), 0)
+        self.assertIn("all of it (nothing made yet)", self.out.getvalue())
+
     def test_a_round_needs_claude_to_be_ready(self):
         self.claude_run()
         report = mock.Mock(ok=False, problems=lambda: "Claude Code is not signed in")

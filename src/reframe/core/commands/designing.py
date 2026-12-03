@@ -103,7 +103,8 @@ def _failed(folder, stop: Stop) -> None:
 def _summary(folder, value, plan: bool = False, open_page: bool = False) -> None:
     from reframe.core import ui
     ui.section(f"Run {folder.root.name} · the design" + (" · plan" if plan else f" · round {value['round']}"))
-    ui.table(["Stage", "Redone", "Kept"], [[k, ", ".join(x["name"] or "No domain" for x in v["redone"]) or "–", str(len(v["kept"]))]
+    ui.table(["Stage", "Redone", "Kept"], [[k, "all of it (nothing made yet)" if v.get("not_made") else
+                                             ", ".join(x["name"] or "No domain" for x in v["redone"]) or "–", str(len(v["kept"]))]
                                             for k, v in value["stages"].items()])
     if plan:
         ui.hint(value["note"])
