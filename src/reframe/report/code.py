@@ -11,6 +11,10 @@ Claude's rules, each with the lines it cites, and AWS Transform's, which name a 
 that program's page. Every page is built from the snapshot with no model. The reviews link each program and citation
 here (`source.code` in their data). `reframe publish` leaves the pages out unless asked with --with-source: they copy
 the whole source.
+
+Each page also shows what the file connects to (RV-02, `connects.py`): what starts a program, what it calls and what
+calls it, its screens, files, Db2 tables and copybooks, and for a job, copybook, mapset or table, who uses it; each link
+cites its line, and a graph draws them one step out each way.
 """
 
 from __future__ import annotations
@@ -219,6 +223,10 @@ def pages(folder: RunFolder, reviews: dict[str, str]) -> dict[str, str]:
     with source_tree(folder) as root:
         if root is None:
             return {}
+        from reframe.report import connects
+        graph = connects.read(root)  # RV-02: what each file connects to
+        if graph.skipped:
+            folder.event("code_links_skipped", readers="; ".join(graph.skipped))
         files: dict[str, tuple[str, list[str], str | None]] = {}
         for path in sorted(p for p in root.rglob("*") if p.is_file()):
             rel = path.relative_to(root).as_posix()
@@ -244,6 +252,7 @@ def pages(folder: RunFolder, reviews: dict[str, str]) -> dict[str, str]:
             covered = sum(1 for n in doing if n in cited)
             data = {"path": rel, "kind": name, "cobol": kind == "cobol", "lines": lines, "outline": outline(kind, lines), "copies": copies(kind, lines, books),
                     "rules": marked, "named": named, "which": which, "coverage": {"code": len(doing), "cited": covered},
+                    "context": connects.context(graph, rel, kind, lines), "skipped": graph.skipped,
                     "up": "../" * rel.count("/"), "reviews": reviews, "project": folder.state.get("project") or "",
                     "commit": str(snapshot.get("commit") or "")[:12], "github": (browse["url"] + rel) if browse else None}
             out[f"{rel}.html"] = render(data, f"{PurePosixPath(rel).name} · source")
