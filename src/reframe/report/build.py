@@ -279,6 +279,7 @@ def build(folder: RunFolder) -> Path:
         data["nav"] = [["Claude's review", "../claude/report/index.html"], ["AWS Transform and Claude compared", "../comparison/index.html"]]
     if folder.exists("outputs/reconcile/index.html"):
         data.setdefault("nav", []).append(["Reconciled review", "../reconcile/index.html"])
+    _with_code(folder, data, "../code/")
     target = folder.path("outputs/report/index.html")
     target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     payload = json.dumps(data, default=str).replace("</", "<\\/")
@@ -439,8 +440,19 @@ def collect_claude(folder: RunFolder) -> dict[str, Any]:
     })
 
 
+def _with_code(folder: RunFolder, data: dict[str, Any], base: str, reconciled: bool = False) -> None:
+    """The run's code pages (RV-01), written again unless the reconciled review writes them, and the review's links to them."""
+    from reframe.report import code
+    if reconciled or not folder.exists("outputs/reconcile/rules.json") or not folder.exists(code.FOLDER + "/index.html"):
+        code.build_code(folder)
+    if folder.exists(code.FOLDER + "/index.html"):
+        data["source"]["code"] = base
+        data.setdefault("nav", []).append(["Source code", base + "index.html"])
+
+
 def build_claude(folder: RunFolder) -> Path:
     data = collect_claude(folder)
+    _with_code(folder, data, "../../code/")
     target = folder.path("outputs/claude/report/index.html")
     target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     payload = json.dumps(data, default=str).replace("</", "<\\/")

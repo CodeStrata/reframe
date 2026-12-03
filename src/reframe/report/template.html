@@ -198,16 +198,18 @@ const DECISION = {agreed: 'Agreed by both tools', merged: 'Merged from both tool
   rewritten: 'Rewritten from the code', kept: 'Kept: the code supports it', rejected: 'Rejected: the code does not support it', needs_sme: 'Waiting for an SME'};
 // The source behind a rule: a citation or a program links to its file at the run's commit when the source is on a public
 // code host (D.source.browse); otherwise it stays plain text and the quoted lines are the evidence.
-const BROWSE = D.source.browse || null, PROGRAM_FILES = D.source.programs || {};
+const BROWSE = D.source.browse || null, PROGRAM_FILES = D.source.programs || {}, CODE = D.source.code || '';
 const CITE = /^(.+?):(\d+)(?:-(\d+))?$/;
+// A citation opens the file's own page in the run's code pages (RV-01) when the review has them, else the code host.
 function sourceHref(path, start, end){
+  if (CODE) return CODE + path.split('/').map(encodeURIComponent).join('/') + '.html' + (start ? '#L' + start + (end && end !== start ? '-L' + end : '') : '');
   if (!BROWSE) return '';
   const to = end && end !== start ? (BROWSE.style === 'gitlab' ? '-' : '-L') + end : '';
   return BROWSE.url + path.split('/').map(encodeURIComponent).join('/') + (start ? '#L' + start + to : '');
 }
 function citeLink(cite){
   const m = CITE.exec(String(cite).trim()), href = m ? sourceHref(m[1], m[2], m[3]) : '';
-  return href ? '<a class="cite" href="' + esc(href) + '" target="_blank" rel="noopener" title="Open the file at the commit this run read"><code>' + esc(cite) + '</code></a>' : '<code>' + esc(cite) + '</code>';
+  return href ? '<a class="cite" href="' + esc(href) + '" target="_blank" rel="noopener" title="Open the whole file at these lines"><code>' + esc(cite) + '</code></a>' : '<code>' + esc(cite) + '</code>';
 }
 function programLink(p){
   const path = PROGRAM_FILES[String(p || '').toUpperCase()], href = path ? sourceHref(path) : '';

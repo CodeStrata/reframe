@@ -2,7 +2,9 @@
 
 The copy holds AWS Transform's review (aws/) and its own catalog and coverage report (aws/transform/), Claude's review
 (claude/) and the plugin's own report and map, with its brief when asked for (claude/plugin/), the comparison
-(comparison/), the reconciled review (reconciled/), the design and the prototype (design/), and an index page. The
+(comparison/), the reconciled review (reconciled/), the design and the prototype (design/), and an index page. With
+--with-source it also holds every source file's page with the rules marked on it (code/, RV-01); without, the reviews'
+citations link to the code host, if any, since the pages copy the whole source. The
 Reframe pages are rendered again from their data with links that work inside the copy, and every page gets a bar that
 says where it is and links to the other parts. Every file is then cleaned of the run's identifiers, and the whole copy is checked
 for each kind; if any is left, nothing is written and the file is named.
@@ -217,7 +219,8 @@ PARTS = (("index.html", "Overview", True), ("aws/index.html", "AWS Transform's r
          ("claude/index.html", "Claude's review", True), ("claude/plugin/REPORT.html", "The plugin's report", True),
          ("claude/plugin/TOPOLOGY.html", "The plugin's map", False), ("comparison/index.html", "Compared", True),
          ("reconciled/index.html", "Reconciled review", True), ("design/index.html", "The design", True),
-         ("design/legacy/index.html", "Legacy screens", False), ("design/prototype/index.html", "Prototype", True))
+         ("design/legacy/index.html", "Legacy screens", False), ("design/prototype/index.html", "Prototype", True),
+         ("code/index.html", "Source code", True))
 BAR = ('<nav class="rf-crumbs" aria-label="Where you are" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;'
        "font:13px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;padding:7px 16px;border-bottom:1px solid rgba(128,128,128,.35)\">"
        '<span>{trail}</span><span>{links}</span></nav>')
@@ -255,9 +258,9 @@ def breadcrumb(name: str, text: str, names: Iterable[str]) -> str:
     return re.sub(r"<body[^>]*>", lambda m: m.group(0) + BAR.format(trail=trail, links=links), text, count=1)
 
 
-def publish(folder: RunFolder, target: Path) -> dict[str, Any]:
+def publish(folder: RunFolder, target: Path, with_source: bool = False) -> dict[str, Any]:
     from reframe.claude.workspace import paths
-    from reframe.report import build, compare
+    from reframe.report import build, code, compare
     state = folder.state
     alone = state.get("tools") == "claude"  # a Claude-only run (docs/release-1.md, section 2): no AWS review, no comparison
     claude = folder.exists("outputs/claude/model.json") and folder.exists("outputs/claude/requirements.json")
@@ -271,13 +274,20 @@ def publish(folder: RunFolder, target: Path) -> dict[str, Any]:
     to_reconciled = [["Reconciled review", "../reconciled/index.html"]] if reconciled else []
     cleaner = Cleaner(folder)
     pages: dict[str, str] = {}
+    source_pages = {f"code/{name}": text for name, text in code.pages(folder, code.REVIEWS_PUBLISHED).items()} if with_source else {}
+    to_code = [["Source code", "../code/index.html"]] if source_pages else []
+
+    def coded(data: dict[str, Any]) -> dict[str, Any]:
+        data["source"]["code"] = "../code/" if source_pages else None
+        data["nav"] = data.get("nav", []) + to_code
+        return data
     if not alone:
         aws = build.collect(folder)
         aws["nav"] = ([["Claude's review", "../claude/index.html"], ["AWS Transform and Claude compared", "../comparison/index.html"]] if both else []) + to_reconciled
         own = _aws_pages(folder)
         pages.update(own)
         aws["links"] = {key: href for key, href in AWS_LINKS.items() if f"aws/{href}" in own}  # AWS's own pages, in the copy
-        pages["aws/index.html"] = _render(build.TEMPLATE, aws, f"Business review: {aws['project']}")
+        pages["aws/index.html"] = _render(build.TEMPLATE, coded(aws), f"Business review: {aws['project']}")
     if claude:
         data = build.collect_claude(folder)
         data["nav"] = ([] if alone else [["AWS Transform's review", "../aws/index.html"]]) + ([["AWS Transform and Claude compared", "../comparison/index.html"]] if both else []) + to_reconciled
@@ -285,7 +295,7 @@ def publish(folder: RunFolder, target: Path) -> dict[str, Any]:
         data["links"] = {"pages": [["The plugin's own report", "plugin/REPORT.html", "REPORT.html"], ["The plugin's interactive map", "plugin/TOPOLOGY.html", "TOPOLOGY.html"]]
                          # the plugin's brief, when it was asked for (P2-16): Markdown as the plugin wrote it, beside its pages
                          + ([["The plugin's brief", f"plugin/{BRIEF}", BRIEF]] if (analysis / BRIEF).exists() else [])}
-        pages["claude/index.html"] = _render(build.TEMPLATE, data, f"Business review (Claude): {data['project']}")
+        pages["claude/index.html"] = _render(build.TEMPLATE, coded(data), f"Business review (Claude): {data['project']}")
         for name in PLUGIN_PAGES:
             if (analysis / name).exists():
                 pages[f"claude/plugin/{name}"] = (analysis / name).read_text(errors="replace")
@@ -297,9 +307,10 @@ def publish(folder: RunFolder, target: Path) -> dict[str, Any]:
     if reconciled:
         from reframe.report import reconciled as reconciled_page
         data = _retarget(reconciled_page.collect_reconciled(folder), {"../claude/report/index.html": "../claude/index.html", "../report/index.html": "../aws/index.html"})
-        pages["reconciled/index.html"] = _render(build.TEMPLATE, data, f"Reconciled review: {data['project']}")
+        pages["reconciled/index.html"] = _render(build.TEMPLATE, coded(data), f"Reconciled review: {data['project']}")
     designed = _design_pages(folder)
     pages.update(designed)
+    pages.update(source_pages)
     snapshot = folder.load("snapshot.json") or {}
     plugin = (state.get("claude") or {}).get("plugin") or {}
     cards = [] if alone else [("aws/index.html", "AWS Transform's business review", "Business domains, functions, capabilities, requirements and business rules, from overview down to each requirement.")]
@@ -317,6 +328,9 @@ def publish(folder: RunFolder, target: Path) -> dict[str, Any]:
     if designed:
         cards.append(("design/index.html", "The design", "The modernized application: legacy and modern screens, journeys, the clickable prototype, a final "
                       "specification for every capability, and the AI-DLC package in Kiro, Claude Code and Spec Kit form."))
+    if source_pages:
+        cards.append(("code/index.html", "Source code", "Every source file in full, with the rules that cite it marked on the lines they cite, "
+                      "and how much of each program's logic the rules explain."))
     rows = [("Source", snapshot.get("source") if str(snapshot.get("source", "")).startswith("http") else Path(str(snapshot.get("source") or "")).name),
             ("Commit", snapshot.get("commit") or "–"), ("Snapshot SHA-256", snapshot.get("sha256")), ("Files", snapshot.get("files")),
             *([] if alone else [("AWS Transform results", state.get("retrieved_at"))]), ("Claude assessment", (state.get("claude") or {}).get("finished_at") or "–"),
@@ -344,7 +358,7 @@ def publish(folder: RunFolder, target: Path) -> dict[str, Any]:
         manifest = {"published_at": iso(), "run": folder.root.name, "project": state.get("project"), "source_sha256": snapshot.get("sha256"),
                     "commit": snapshot.get("commit"), "files": sorted(cleaned)}
         (staged / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
-        for old in ("aws", "claude", "comparison", "reconciled", "design", "index.html", "manifest.json"):
+        for old in ("aws", "claude", "comparison", "reconciled", "design", "code", "index.html", "manifest.json"):
             existing = target / old
             if existing.is_dir():
                 shutil.rmtree(existing)

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<style>
+:root{--bg:#f6f6f3;--panel:#fff;--ink:#1d1d1b;--muted:#5f5f5a;--line:#e1e0da;--accent:#2f5d8a;--accent-soft:#e7eef6;--code:#f0efea;
+  --mark:#e3ecf6;--mark-edge:#2f5d8a;--hl:#fff1c2;--gap:#fbe9e6;--gap-edge:#c0584a;--agree:#2f7a4b}
+@media (prefers-color-scheme:dark){:root{--bg:#151514;--panel:#1e1e1c;--ink:#ecebe6;--muted:#a5a49e;--line:#33332f;--accent:#8db6df;--accent-soft:#223040;--code:#2a2a27;
+  --mark:#1f2b39;--mark-edge:#8db6df;--hl:#3d3517;--gap:#3a2220;--gap-edge:#e8897b;--agree:#7cc79a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--accent)}button{font:inherit;cursor:pointer}
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+.bar{max-width:1500px;margin:0 auto;padding:12px 20px}
+.crumbs{font-size:13px;color:var(--muted)}.crumbs a{text-decoration:none}.crumbs span{margin:0 6px}
+h1{font-size:20px;margin:2px 0 4px;word-break:break-all}
+.meta{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:12px}
+.tag.grey{background:var(--code);color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:4px 10px;border-radius:8px;font-size:13px}
+.btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+main{max-width:1500px;margin:0 auto;padding:14px 20px 80px}
+.layout{display:grid;grid-template-columns:210px minmax(0,1fr) 340px;gap:14px;align-items:start}
+.side{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.side h2{font-size:14px;margin:4px 0 8px}
+.outline a{display:block;text-decoration:none;color:var(--ink);padding:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.outline a.l1{padding-left:10px}.outline a.l2{padding-left:20px;color:var(--muted)}.outline a:hover{color:var(--accent)}
+.src{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:auto;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.l{display:flex;min-width:max-content;border-left:3px solid transparent}
+.l .n{flex:0 0 52px;text-align:right;padding-right:10px;color:var(--muted);text-decoration:none;user-select:none}
+.l .c{flex:0 0 92px;display:flex;gap:2px;align-items:center;overflow:hidden}
+.l .c button{border:0;background:var(--accent);color:#fff;border-radius:6px;font-size:10px;line-height:1.4;padding:0 4px}
+.l code{white-space:pre;padding-right:16px;font:inherit}
+.l.m{background:var(--mark);border-left-color:var(--mark-edge)}
+.gaps .l.g{background:var(--gap);border-left-color:var(--gap-edge)}
+.l.hl{background:var(--hl)!important}
+.rule{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.rule.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.rule .h{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-bottom:3px}
+.rule b{font-size:13px}.rule p{margin:3px 0;color:var(--ink)}.rule .links{font-size:12px;display:flex;gap:10px;flex-wrap:wrap}
+.muted{color:var(--muted)}.small{font-size:13px}
+table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-size:14px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;white-space:nowrap}
+.meter{display:inline-block;width:70px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;margin-right:6px;overflow:hidden}.meter b{display:block;height:100%;background:var(--agree)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.tools input,.tools select{padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit}
+.tools input{flex:1;min-width:200px}
+details.mobile{display:none;position:static;max-height:none}
+@media (max-width:1150px){.layout{grid-template-columns:minmax(0,1fr) 300px}.layout>.outline{display:none}details.mobile{display:block;margin-bottom:10px}}
+@media (max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:none}main,.bar{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header><div class="bar" id="head"></div></header>
+<main id="main"></main>
+<script>
+const D = /*DATA*/;
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const pageOf = path => D.up + path.split('/').map(encodeURIComponent).join('/') + '.html';
+const REVIEW = {reconciled: 'the reconciled review', claude: "Claude's review", aws: "AWS Transform's review"};
+const reviewLink = r => r.hash && D.reviews[r.review] ? D.up + D.reviews[r.review] + r.hash : '';
+function crumbs(here){
+  return '<div class="crumbs">' + (D.reviews[D.which] ? '<a href="' + esc(D.up + D.reviews[D.which]) + '">' + esc(REVIEW[D.which].replace(/^the /, '').replace(/^./, c => c.toUpperCase())) + '</a><span>›</span>' : '') +
+    (here ? '<a href="' + esc(D.up + 'index.html') + '">Source code</a><span>›</span><b>' + esc(here) + '</b>' : '<b>Source code</b>') + '</div>';
+}
+function pct(cited, code){ return code ? Math.round(100 * cited / code) : 0; }
+
+if (D.index) {
+  // ---- the list of files ----------------------------------------------------------------------------
+  $('head').innerHTML = crumbs('') + '<h1>Source code' + (D.source ? ': ' + esc(D.source) : '') + '</h1><div class="meta">' +
+    (D.commit ? '<span>Commit ' + esc(D.commit) + '</span>' : '') + '<span>' + D.files.length + ' files</span>' +
+    (D.which ? '<span>Rules from ' + esc(REVIEW[D.which]) + '</span>' : '') + '</div>';
+  const kinds = [...new Set(D.files.map(f => f.kind))].sort();
+  $('main').innerHTML = '<p class="muted small">Every source file, in full, with the rules that cite it marked on the lines they cite. For a COBOL program, ' +
+    '<b>Cited</b> is how many of its PROCEDURE DIVISION\'s lines of code a rule cites: the rest is logic no rule describes yet.</p>' +
+    '<div class="tools"><input id="q" type="search" placeholder="Filter by path"><select id="k"><option value="">Every kind</option>' +
+    kinds.map(k => '<option>' + esc(k) + '</option>').join('') + '</select><select id="s"><option value="path">By path</option><option value="rules">Most rules first</option>' +
+    '<option value="gap">Least cited first</option><option value="lines">Longest first</option></select></div><div id="list"></div>';
+  const draw = () => {
+    const q = $('q').value.toLowerCase(), k = $('k').value, s = $('s').value;
+    const rows = D.files.filter(f => (!q || f.path.toLowerCase().includes(q)) && (!k || f.kind === k)).sort((a, b) =>
+      s === 'rules' ? b.rules - a.rules || a.path.localeCompare(b.path) : s === 'lines' ? b.lines - a.lines :
+      s === 'gap' ? (a.cobol ? pct(a.cited, a.code) : 101) - (b.cobol ? pct(b.cited, b.code) : 101) || b.code - a.code : a.path.localeCompare(b.path));
+    $('list').innerHTML = '<table><thead><tr><th>File</th><th>Kind</th><th class="num">Lines</th><th class="num">Rules</th><th class="num">Cited</th></tr></thead><tbody>' +
+      rows.map(f => '<tr><td><a href="' + esc(pageOf(f.path)) + '">' + esc(f.path) + '</a></td><td>' + esc(f.kind) + '</td><td class="num">' + f.lines +
+        '</td><td class="num">' + (f.rules || '<span class="muted">0</span>') + '</td><td class="num">' + (f.cobol && f.code ? '<span class="meter"><b style="width:' +
+        pct(f.cited, f.code) + '%"></b></span>' + pct(f.cited, f.code) + '%' : f.cited ? f.cited + ' lines' : '<span class="muted">–</span>') + '</td></tr>').join('') + '</tbody></table>';
+  };
+  ['q', 'k', 's'].forEach(id => $(id).addEventListener('input', draw));
+  draw();
+} else {
+  // ---- one file -------------------------------------------------------------------------------------
+  const at = {};  // line -> rule numbers that cite it
+  D.rules.forEach((r, i) => r.ranges.forEach(([s, e]) => { for (let n = s; n <= e; n++) (at[n] = at[n] || []).push(i); }));
+  const starts = {};
+  D.rules.forEach((r, i) => r.ranges.forEach(([s]) => (starts[s] = starts[s] || []).push(i)));
+  const copyAt = {};
+  D.copies.forEach(c => (copyAt[c.line] = copyAt[c.line] || []).push(c));
+  const cov = D.coverage;
+  $('head').innerHTML = crumbs(D.path) + '<h1>' + esc(D.path) + '</h1><div class="meta"><span class="tag grey">' + esc(D.kind) + '</span><span>' + D.lines.length + ' lines</span>' +
+    '<span>' + (D.rules.length ? D.rules.length + (D.rules.length > 1 ? ' rules cite' : ' rule cites') + ' this file' : 'No rule cites a line of this file') + '</span>' +
+    (D.cobol && cov.code ? '<span title="Lines of code in the PROCEDURE DIVISION, without comments or blank lines">' + pct(cov.cited, cov.code) + '% of the PROCEDURE DIVISION\'s ' +
+      cov.code + ' lines of code cited</span><button class="btn" id="gaps" title="Tint the lines of code no rule cites">Show lines no rule cites</button>' : '') +
+    (D.commit ? '<span>Commit ' + esc(D.commit) + '</span>' : '') + (D.github ? '<a href="' + esc(D.github) + '" target="_blank" rel="noopener">Open on GitHub ↗</a>' : '') + '</div>';
+  const lineHtml = (text, n) => {
+    let t = esc(text);
+    for (const c of copyAt[n] || []) t = t.replace(new RegExp('\\b' + c.name.replace(/[$#@-]/g, '\\$&') + '\\b', 'i'), m => '<a href="' + esc(pageOf(c.path)) + '" title="' + esc(c.path) + '">' + m + '</a>');
+    return t;
+  };
+  const gapLines = new Set();
+  if (D.cobol) {  // the PROCEDURE DIVISION's lines of code, as the coverage counts them
+    let proc = false;
+    D.lines.forEach((l, i) => { const t = l.slice(7, 72), c = '*/'.includes(l.charAt(6)) && l.charAt(6) !== '';
+      if (c || !t.trim()) return; const m = /^\s*([A-Za-z][A-Za-z0-9-]*)\s+DIVISION\b/i.exec(t);
+      if (m) { proc = m[1].toUpperCase() === 'PROCEDURE'; return; } if (proc && !at[i + 1]) gapLines.add(i + 1); });
+  }
+  // at most three marks on a line, then one that opens the next rule and says how many more start there
+  const chips = ks => ks.slice(0, 3).map(k => '<button data-r="' + k + '" title="' + esc(D.rules[k].name) + '">R' + (k + 1) + '</button>').join('') +
+    (ks.length > 3 ? '<button data-r="' + ks[3] + '" title="' + (ks.length - 3) + ' more rules start on this line">+' + (ks.length - 3) + '</button>' : '');
+  const src = D.lines.map((text, i) => { const n = i + 1;
+    return '<div class="l' + (at[n] ? ' m' : '') + (gapLines.has(n) ? ' g' : '') + '" id="L' + n + '"><a class="n" href="#L' + n + '">' + n + '</a><span class="c">' +
+      chips(starts[n] || []) + '</span><code>' + lineHtml(text, n) + '</code></div>'; }).join('');
+  const outlineHtml = D.outline.length ? '<h2>Outline</h2>' + D.outline.map(o => '<a class="l' + o.level + '" href="#L' + o.line + '" title="Line ' + o.line + '">' + esc(o.name) + '</a>').join('') :
+    '<h2>Outline</h2><p class="muted">Nothing to outline in this file.</p>';
+  const ruleHtml = (r, i) => '<div class="rule"' + (i >= 0 ? ' id="R' + (i + 1) + '"' : '') + '><div class="h">' + (i >= 0 ? '<b style="color:var(--accent)">R' + (i + 1) + '</b>' : '') +
+    (r.ranges ? r.ranges.map(([s, e]) => '<a href="#L' + s + (e > s ? '-L' + e : '') + '">' + (e > s ? 'lines ' + s + '–' + e : 'line ' + s) + '</a>').join(', ') : '') +
+    (r.decision ? '<span class="tag">' + esc(r.decision) + '</span>' : '') + (r.id ? '<code>' + esc(r.id) + '</code>' : '') + '</div><b>' + esc(r.name) + '</b><p>' + esc(r.text) + '</p>' +
+    '<div class="links">' + (r.requirements.length ? '<span class="muted">Backs ' + r.requirements.map(esc).join(', ') + '</span>' : '') +
+    (reviewLink(r) ? '<a href="' + esc(reviewLink(r)) + '" target="_blank" rel="noopener">Open in ' + esc(REVIEW[r.review]) + ' ↗</a>' : '') + '</div></div>';
+  const rulesHtml = '<h2>' + (D.rules.length ? 'Rules that cite this file, in source order' : 'Rules') + '</h2>' +
+    (D.rules.length ? D.rules.map(ruleHtml).join('') : '<p class="muted">No rule cites a line of this file.</p>') +
+    (D.named.length ? '<h2 style="margin-top:14px">' + D.named.length + ' more ' + (D.named.length > 1 ? 'rules name' : 'rule names') + ' this program</h2><p class="muted">' +
+      esc(REVIEW[D.named[0].review].replace(/^./, c => c.toUpperCase())) + ' gives no lines for these.</p>' + D.named.map(r => ruleHtml(r, -1)).join('') : '');
+  $('main').innerHTML = '<details class="mobile side"><summary>Outline</summary><div class="outline">' + outlineHtml + '</div></details>' +
+    '<div class="layout"><nav class="side outline">' + outlineHtml + '</nav><div class="src" id="src">' + src + '</div><aside class="side" id="rules">' + rulesHtml + '</aside></div>';
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button[data-r]'); if (!b) return;
+    const card = $('R' + (+b.dataset.r + 1));
+    document.querySelectorAll('.rule.on').forEach(x => x.classList.remove('on'));
+    card.classList.add('on'); card.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  });
+  if ($('gaps')) $('gaps').addEventListener('click', () => { $('gaps').classList.toggle('on'); $('src').classList.toggle('gaps'); });
+  const jump = () => {
+    document.querySelectorAll('.l.hl').forEach(x => x.classList.remove('hl'));
+    const m = /^#L(\d+)(?:-L?(\d+))?$/.exec(location.hash); if (!m) return;
+    const s = +m[1], e = Math.max(s, +(m[2] || m[1]));
+    for (let n = s; n <= e; n++) { const el = $('L' + n); if (el) el.classList.add('hl'); }
+    const first = $('L' + s); if (first) first.scrollIntoView({block: 'center'});
+  };
+  window.addEventListener('hashchange', jump);
+  jump();
+}
+</script>
+</body>
+</html>
