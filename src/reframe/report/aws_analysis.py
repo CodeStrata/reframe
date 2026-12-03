@@ -9,8 +9,9 @@ AWS call.
 | How much of each program its rules cover | `outputs/aws/results/slicing_outputs.zip`: `json/<path>/stage8_statistics.json` |
 | Business functions and data paths per program | `outputs/catalog/`: `business_function.csv` and `app/data/program/*.js` |
 
-Each part is optional: a run that lacks one (a Claude-only run lacks all) still gets the others. `load` returns None
-when there is nothing.
+Each part is optional: a run that lacks one (a Claude-only run lacks all) still gets the others, and a part that cannot
+be read (a truncated zip, a cut JSON file) is named in `skipped` while the others are read. `load` returns None when there
+is nothing.
 """
 
 from __future__ import annotations
@@ -104,13 +105,25 @@ def _catalog(base: Path) -> dict[str, dict[str, Any]]:
 def load(folder: RunFolder) -> dict[str, Any] | None:
     results = folder.path("outputs/aws/results")
     found: dict[str, Any] = {}
+    skipped: list[str] = []
+
+    def part(label: str, read: Any) -> Any:
+        try:
+            return read()
+        except (zipfile.BadZipFile, ValueError, KeyError, TypeError, OSError) as error:  # one bad file costs only its own part
+            skipped.append(f"{label}: {type(error).__name__}: {str(error)[:160]}")
+            return None
     analyze = sorted(results.glob("analyze_code_results*.zip")) if results.is_dir() else []
     if analyze:
-        found.update(_analyze(analyze[-1]))
+        found.update(part("AWS Transform's code analysis", lambda: _analyze(analyze[-1])) or {})
     slicing = sorted(results.glob("slicing_outputs*.zip")) if results.is_dir() else []
     if slicing:
-        found["coverage"] = _coverage(slicing[-1])
-    catalog = _catalog(folder.path("outputs/catalog"))
+        coverage = part("AWS Transform's coverage", lambda: _coverage(slicing[-1]))
+        if coverage:
+            found["coverage"] = coverage
+    catalog = part("AWS Transform's catalog", lambda: _catalog(folder.path("outputs/catalog")))
     if catalog:
         found["catalog"] = catalog
+    if skipped:
+        found["skipped"] = skipped
     return found or None

@@ -195,8 +195,8 @@ def build_reconciled(folder: RunFolder) -> Path:
     _with_code(folder, data, "../code/", reconciled=True)
     target = folder.path(PAGE)
     target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    payload = json.dumps(data, default=str).replace("</", "<\\/")
-    target.write_text(TEMPLATE.replace("/*DATA*/", payload).replace("{{title}}", html.escape(f"Reconciled review: {data['project'] or 'run'}")))
+    payload = json.dumps(data, default=str).replace("<", "\\u003c")
+    target.write_text(TEMPLATE.replace("{{title}}", html.escape(f"Reconciled review: {data['project'] or 'run'}")).replace("/*DATA*/", payload))
     target.chmod(0o600)
     folder.event("reconcile_page_built", rules=len(data["rules"]), requirements=len(data["requirements"]), questions=len(data["sme"]))
     return target

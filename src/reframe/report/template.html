@@ -199,10 +199,11 @@ const DECISION = {agreed: 'Agreed by both tools', merged: 'Merged from both tool
 // The source behind a rule: a citation or a program links to its file at the run's commit when the source is on a public
 // code host (D.source.browse); otherwise it stays plain text and the quoted lines are the evidence.
 const BROWSE = D.source.browse || null, PROGRAM_FILES = D.source.programs || {}, CODE = D.source.code || '';
+const CODE_FILES = new Set(D.source.code_files || []);  // the files that have a code page: a citation of any other uses the code host
 const CITE = /^(.+?):(\d+)(?:-(\d+))?$/;
 // A citation opens the file's own page in the run's code pages (RV-01) when the review has them, else the code host.
 function sourceHref(path, start, end){
-  if (CODE) return CODE + path.split('/').map(encodeURIComponent).join('/') + '.html' + (start ? '#L' + start + (end && end !== start ? '-L' + end : '') : '');
+  if (CODE && CODE_FILES.has(path)) return CODE + path.split('/').map(encodeURIComponent).join('/') + '.html' + (start ? '#L' + start + (end && end !== start ? '-L' + end : '') : '');
   if (!BROWSE) return '';
   const to = end && end !== start ? (BROWSE.style === 'gitlab' ? '-' : '-L') + end : '';
   return BROWSE.url + path.split('/').map(encodeURIComponent).join('/') + (start ? '#L' + start + to : '');
