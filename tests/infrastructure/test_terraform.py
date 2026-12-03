@@ -208,6 +208,17 @@ class ApplyTest(unittest.TestCase):
         self.assertEqual([[x for x in argv if x.startswith("-target=")] for argv in plans], [[], ["-target=a"]])
         self.assertEqual(len(fake.ran("terraform", f"-chdir={tf.base / 'project'}", "apply")), 1)
 
+    def test_a_destroy_that_left_resources_is_planned_again_next_time(self):
+        self.folder.save("terraform/project/created.json", ["a"])
+        # the second destroy first settles the earlier attempt against the state (one plan), then plans and destroys
+        fake = self.fake([plan(("a", ["delete"]), ("b", ["delete"])), plan(("a", ["delete"])), plan(("b", ["delete"])), plan(("b", ["delete"]))])
+        tf = terraform.Terraform(self.folder, Aws("p", "us-east-1", fake), "terraform", fake)
+        tf.install()
+        changes = Changes(self.folder, "t")
+        self.assertEqual(tf.destroy("project", changes)["left"], ["b"])
+        self.folder.save("terraform/project/created.json", ["a", "b"])  # b recorded since
+        self.assertEqual(tf.destroy("project", changes), {"deleted": ["b"], "left": []})
+
     def test_a_targeted_destroy_that_reaches_anything_unrecorded_is_refused(self):
         self.folder.save("terraform/project/created.json", ["a"])
         # destroying "a" would also destroy "b", which depends on it and which the run did not record

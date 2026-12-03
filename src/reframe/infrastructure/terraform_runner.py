@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from reframe.core.errors import NotSent, Outcome, Stop, Uncertain
-from reframe.core.runfolder import Changes, RunFolder, home
+from reframe.core.runfolder import Changes, RunFolder, home, iso
 from reframe.core.shell import Aws, Runner, base_environment, run_subprocess
 
 ROOTS = ("bootstrap", "project")
@@ -188,8 +188,11 @@ class Terraform:
         the apply), only the recorded ones are destroyed, by a destroy targeted at them, which is checked the same way; the
         rest are returned in `left` for the person to see. A destroy that would reach anything unrecorded is still refused."""
         step = step or f"terraform-{root}-destroy"
-        if changes.receipt(step) is not None:
-            return changes.receipt(step)
+        prior = changes.receipt(step)
+        if prior is not None and not prior.get("left"):
+            return prior
+        if prior is not None:  # it left resources: a later teardown plans again, for what is recorded by then
+            self.folder.rename(f"changes/{step}.receipt.json", f"changes/{step}.left-{len(prior['left'])}-{iso().replace(':', '')}.json")
         created = set(self.folder.load(f"terraform/{root}/created.json") or [])
         self.init(root, backend)
 

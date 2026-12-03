@@ -309,7 +309,7 @@ Two things you may see at the end:
 
 - The AWS Transform connector may be left over. Some roles are not allowed to call DeleteConnector, and AWS often removes the connector itself a little later. Its IAM role is deleted, so it can reach nothing.
 - AWS's tag index can list deleted resources for a while. Reframe checks each one in its own service and reports only what still exists.
-- A run from before 3 December 2026 whose first apply stopped part way (for example at the region's VPC limit) may hold resources it has no record of making. Teardown deletes everything it recorded and names the rest as left; it never deletes those by name. Delete them in the AWS console, or ask for them to be added to the run's record from its own Terraform state.
+- A run from before 3 December 2026 whose first apply stopped part way (for example at the region's VPC limit) may hold resources it has no record of making. Teardown deletes everything it recorded and names the rest as left; it never deletes those by name. It then keeps the run's Terraform state bucket, which holds the state of what was left, so the run can be torn down again once they are recorded; a later teardown plans the destroy again. Delete them in the AWS console, or ask for them to be added to the run's record from its own Terraform state.
 
 If the list changes between your `yes` and the deletion, Reframe stops and asks again. An existing Neptune cluster you chose is never in the list.
 
