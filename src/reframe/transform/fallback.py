@@ -10,10 +10,13 @@ The step reads AWS's message, the recent chat, the job's plan and the run's fixe
 only, proceed, never cancel or delete). It has no tools, and it answers in a fixed form: one intent from a small allowed
 set, each a reply Reframe already sends in a recorded case, or one of the options AWS itself listed, or "wait". Reframe
 checks the answer before anything is sent:
-- "proceed" is never sent to a question that speaks of cancelling, stopping or dropping something;
-- an option must be one AWS listed, word for word, and must not cancel, restart with a different selection or drop part
-  of the source;
+- when any part of the question speaks of cancelling, stopping, dropping or narrowing something, only the "status" reply
+  (continue what is running) or "english" is sent; a yes, a selection or an option waits for the person;
+- an option must be one AWS listed: a whole item of its list (or the item's bold label, or its words before a dash), and
+  must not cancel, restart with a different selection or drop part of the source;
 - "wait", an answer the step is not sure of, or one that fails a check, goes to the person, with the step's suggestion.
+Asking AWS to cancel and start the reimagine again is not the step's to choose: the driver's own recovery sends it once,
+on the shape it recognises, and a second time waits for the person (release review, 3 December 2026).
 """
 
 from __future__ import annotations
@@ -23,17 +26,18 @@ import re
 from pathlib import Path
 from typing import Any, Callable
 
-from reframe.transform.answers import Answer, Question, closing_line, plain
+from reframe.transform.answers import Answer, Question, plain
 
 INTENT = ("This run assesses a legacy codebase with AWS Transform's plan \"Assess and reimagine\" in autonomous mode. Its intent is "
           "fixed: assess the whole source (every business domain, the business functions in no domain, and the programs in no "
           "business function), English only, no collaborators, and keep the job going. It never cancels, stops, deletes or "
           "narrows the selection.")
-# The replies the step may choose, by intent; "selection" and "recover" are filled in by the driver from the run itself.
+# The replies the step may choose, by intent; "selection" is filled in by the driver from the run itself.
 FIXED = {"proceed": "Yes, proceed.",
          "status": "Please continue the workflow that is already in progress; this is not a new request. What is its status?",
          "english": "English only, no translations."}
-INTENTS = ("proceed", "status", "english", "selection", "recover", "option", "wait")
+INTENTS = ("proceed", "status", "english", "selection", "option", "wait")
+SAFE_WHEN_RISKY = ("status", "english")  # replies that agree to nothing AWS proposes
 RISKY = re.compile(r"\b(cancel\w*|stop\w*|delet\w*|remov\w*|drop\w*|exclud\w*|skip\w*|abort\w*|start over|different selection|"
                    r"fewer|narrow\w*|only (?:the|one|some))\b", re.I)
 SCHEMA = {"type": "object", "required": ["intent", "reason", "sure"], "properties": {
@@ -62,7 +66,6 @@ Choose the one intent that keeps the job going toward that intent:
 - "status": AWS asks what to do about a workflow it says is already running. Reply that it should continue, and ask its status.
 - "english": AWS asks about output languages. Reply "English only."
 - "selection": AWS asks again which business functions to reimagine. Reframe resends the run's own selection.
-- "recover": AWS says the workflow is in progress, but its plan shows no reimagine steps and nothing is running.
 - "option": AWS lists options, and one of them keeps the whole source and the job going. Put that option in "option", copied word for word from AWS's message.
 - "wait": anything else, anything that would cancel, stop, delete, restart with a different selection or leave part of the source out, or when you are not sure.
 Set "sure" to false unless the question clearly fits the intent you chose. Give the reason in one sentence."""
@@ -72,6 +75,22 @@ def _words(text: str) -> str:
     return re.sub(r"\s+", " ", plain(text)).strip().casefold()
 
 
+def listed(text: str) -> set[str]:
+    """The options AWS listed, as items of a list (-, *, a number): each item whole, its bold label, and its words before a
+    dash or colon, so "**Check status** – I can get you an update" offers "Check status"."""
+    found = set()
+    for line in text.splitlines():
+        m = re.match(r"\s*(?:[-*\u2022]|\d+[.)])\s+(.+)", line)
+        if not m:
+            continue
+        item = m[1].strip()
+        found.add(_words(item))
+        found |= {_words(b) for b in re.findall(r"\*\*(.+?)\*\*", item)}
+        head = re.split(r"\s+[\u2013\u2014-]\s+|:\s", plain(item), maxsplit=1)[0]
+        found.add(_words(head))
+    return {f for f in found if f}
+
+
 def check(reply: dict[str, Any], question: Question, texts: dict[str, str]) -> tuple[Answer | None, str]:
     """The reply to send, or None with why it waits for the person. `texts` holds the reply for each intent."""
     intent, reason = str(reply.get("intent") or ""), str(reply.get("reason") or "").strip()
@@ -79,15 +98,15 @@ def check(reply: dict[str, Any], question: Question, texts: dict[str, str]) -> t
         return None, f"the step chose to wait: {reason or 'no reason given'}"
     if reply.get("sure") is not True:
         return None, f"the step was not sure ({intent}): {reason}"
+    if intent not in SAFE_WHEN_RISKY and RISKY.search(plain(question.text)):
+        return None, f"the question speaks of cancelling, stopping or leaving something out, so {intent!r} is not sent"
     if intent == "option":
         option = str(reply.get("option") or "").strip().strip("*").strip()
-        if not option or _words(option) not in _words(question.text):
+        if not option or _words(option) not in listed(question.text):
             return None, f"the option it chose is not one AWS listed: {option[:120]!r}"
         if RISKY.search(option):
             return None, f"the option it chose would cancel, stop or leave something out: {option[:120]!r}"
         return Answer(option, f"AWS's chat question had no recorded shape; Reframe's fallback chose AWS's option: {reason}"), ""
-    if intent == "proceed" and RISKY.search(closing_line(question.text) or question.text):
-        return None, "the question speaks of cancelling, stopping or dropping something, so a plain yes is not sent"
     text = texts.get(intent) or ""
     if not text:
         return None, f"the run has no reply for {intent!r} yet"

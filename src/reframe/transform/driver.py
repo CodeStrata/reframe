@@ -404,7 +404,7 @@ class Driver:
             return None, ""  # asked once per message; a second look does not spend another step
         self.state["fallback_tried"].append(question.id)
         same = self._same_selection()
-        texts = {**fallback_texts(), "selection": same.text if same is not None else "", "recover": RECOVERY}
+        texts = {**fallback_texts(), "selection": same.text if same is not None else ""}
         plan = (self.folder.load("snapshots/latest.json") or {}).get("plan")
         if self.fallback is None:
             return None, ""

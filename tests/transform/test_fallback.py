@@ -16,7 +16,7 @@ from tests.transform.test_driver import DriverTest, snapshot, system
 STATUS_ASKED = ("You've submitted this same request again. What would you like to do?\n\n- **Check status** – I can get you an "
                 "update on the current workflow\n- **Continue waiting** – The system is working on extracting requirements\n\n"
                 "What would be most helpful?")
-TEXTS = {**fallback.FIXED, "selection": 'Reimagine business domain "Payments", and unassigned programs', "recover": "Which is running?"}
+TEXTS = {**fallback.FIXED, "selection": 'Reimagine business domain "Payments", and unassigned programs'}
 
 
 def question(text, qid="m-9"):
@@ -41,10 +41,20 @@ class CheckTest(unittest.TestCase):
             "wait": ({"intent": "wait", "reason": "unclear", "sure": True}, STATUS_ASKED, "chose to wait"),
             "not sure": ({"intent": "proceed", "reason": "maybe", "sure": False}, STATUS_ASKED, "not sure"),
             "yes to a cancel": ({"intent": "proceed", "reason": "confirm", "sure": True}, cancel.text, "cancelling"),
+            # the risk is before the closing line: "proceed" would drop source (release review, 3 December 2026)
+            "yes to a drop above the question": ({"intent": "proceed", "reason": "confirm", "sure": True},
+                                                 "I will leave out the 14 programs that failed to parse and skip them.\n\nDo you want to proceed?",
+                                                 "cancelling, stopping or leaving"),
+            "a harmless option of a cancel question": ({"intent": "option", "option": "Yes", "reason": "x", "sure": True},
+                                                       "Should I cancel it and restart with a smaller selection?\n- Yes\n- No, keep waiting",
+                                                       "cancelling, stopping or leaving"),
+            "words that are only part of an item": ({"intent": "option", "option": "status", "reason": "x", "sure": True},
+                                                    STATUS_ASKED, "not one AWS listed"),
+            "recover is not the step's": ({"intent": "recover", "reason": "x", "sure": True}, STATUS_ASKED, "chose to wait"),
             "an option AWS did not list": ({"intent": "option", "option": "Reimagine everything twice", "reason": "x", "sure": True},
                                            STATUS_ASKED, "not one AWS listed"),
             "a risky option": ({"intent": "option", "option": "Cancel and restart", "reason": "x", "sure": True},
-                               "Options:\n- **Cancel and restart** the reimagine\n- **Check status**", "cancel, stop or leave"),
+                               "Options:\n- **Cancel and restart** the reimagine\n- **Check status**", "cancel"),
             "an unknown intent": ({"intent": "delete_job", "reason": "x", "sure": True}, STATUS_ASKED, "chose to wait"),
             "no selection yet": ({"intent": "selection", "reason": "x", "sure": True}, "Which ones?", "no reply for 'selection'"),
         }
@@ -81,7 +91,7 @@ class DriverFallbackTest(DriverTest):
         calls = []
 
         def chosen(q, messages, plan, texts):
-            calls.append((q.id, texts["recover"]))
+            calls.append((q.id, sorted(texts)))
             return fallback.check(reply, q, texts)
         d = self.driver(mode)
         d.fallback = chosen
@@ -97,7 +107,7 @@ class DriverFallbackTest(DriverTest):
         shown = self.folder.state["aws_fallback"]
         self.assertEqual((shown["message"], shown["replied"]), ("m9", fallback.FIXED["status"]))
         self.assertTrue(any("fallback chose 'status'" in str(x.get("reason") or x.get("why")) for x in self.folder.load("decisions.json")))
-        self.assertTrue(calls[0][1].startswith("Which reimagine workflow is in progress"))  # the run's own recovery message
+        self.assertNotIn("recover", calls[0][1])  # asking AWS to cancel and restart is the driver's own recovery, sent once
 
     def test_a_reply_it_will_not_send_waits_for_the_person_with_why(self):
         d, waiting, calls = self.waiting_with({"intent": "wait", "reason": "this could cancel the job", "sure": True})
