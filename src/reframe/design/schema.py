@@ -156,15 +156,16 @@ def tables(text: str, rel: str, types: dict[str, Any]) -> list[dict[str, Any]]:
             if not clause:
                 continue
             line = text[:base + offset + len(part) - len(part.lstrip())].count("\n") + 1
-            pk = re.match(r"(?:CONSTRAINT\s+\w+\s+)?PRIMARY\s+KEY\s*\(([^)]*)\)", clause, re.I)
-            fk = re.match(r"(?:CONSTRAINT\s+\w+\s+)?FOREIGN\s+KEY\s*\(([^)]*)\)\s*REFERENCES\s+([\w.\"`]+)\s*\(([^)]*)\)", clause, re.I)
+            # Db2 lets a key name itself after KEY ("FOREIGN KEY TRC_TYPE_CODE (TRC_TYPE_CODE) REFERENCES ..."), as CardDemo does
+            pk = re.match(r"(?:CONSTRAINT\s+\w+\s+)?PRIMARY\s+KEY\s*(?:\w+\s*)?\(([^)]*)\)", clause, re.I)
+            fk = re.match(r"(?:CONSTRAINT\s+\w+\s+)?FOREIGN\s+KEY\s*(?:\w+\s*)?\(([^)]*)\)\s*REFERENCES\s+([\w.\"`]+)\s*\(([^)]*)\)", clause, re.I)
             if pk:
                 primary |= {c.strip().strip('"`').upper() for c in pk.group(1).split(",")}
                 continue
             if fk:
                 foreign[fk.group(1).strip().strip('"`').upper()] = f"{fk.group(2).strip(chr(34) + '`')}({fk.group(3).strip()})"
                 continue
-            if re.match(r"(CONSTRAINT|UNIQUE|CHECK|INDEX|KEY)\b", clause, re.I):
+            if re.match(r"(CONSTRAINT|UNIQUE|CHECK|INDEX|KEY|PRIMARY\s+KEY|FOREIGN\s+KEY)\b", clause, re.I):  # never a column
                 continue
             col = re.match(r"([\w\"`\[\]]+)\s+(.+)", clause)
             if not col:

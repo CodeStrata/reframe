@@ -95,7 +95,8 @@ def uses(legacy: Path) -> dict[str, dict[str, str]]:
         text = path.read_text(errors="replace")
         mine = copied(text)
         found[program] = {b: role(text, b, names[b]) for b in mine if b in books}
-        named = tables_named(" ".join(SQL_BLOCK.findall(code_only(text))))
+        # each block on its own: joined with a space, one block's FROM list ran into the next (release review, 3 December 2026)
+        named = set().union(*(tables_named(block) for block in SQL_BLOCK.findall(code_only(text))))
         for table, key in keys.items():
             if any(declares.get(b) == table for b in mine) or table in named:
                 found[program][key] = "table"
@@ -115,7 +116,9 @@ FROM_LIST = re.compile(r"\bFROM\s+(.+?)(?=\b(?:WHERE|GROUP|ORDER|FETCH|FOR|UNION
 
 
 def tables_named(sql: str) -> set[str]:
-    """The tables an SQL text names, by their own name (no schema), upper case."""
+    """The tables an SQL text names, by their own name (no schema), upper case. A FROM inside a function's parentheses
+    (EXTRACT(YEAR FROM OPEN_DATE), TRIM(LEADING '0' FROM X)) names a column, not a table."""
+    sql = re.sub(r"\b(?:EXTRACT|SUBSTRING|TRIM|POSITION|OVERLAY)\s*\([^()]*\)", " ", sql, flags=re.I)
     names = [m.group(1) for m in NAMED.finditer(sql)]
     for m in FROM_LIST.finditer(sql):
         for item in m.group(1).split(","):
@@ -160,18 +163,20 @@ def db2_tables(legacy: Path, types: dict[str, Any]) -> dict[str, dict[str, Any]]
     """Every table a CREATE TABLE defines, by its name (upper case): the first definition, naming the other files that
     define it again."""
     from reframe.design import schema
+    from reframe.source import kinds
     found: dict[str, dict[str, Any]] = {}
     for p in ddl_files(legacy):
         text = p.read_text(errors="replace")
         if not re.search(r"\bCREATE\s+TABLE\b", text, re.I):
             continue
         rel = p.relative_to(legacy).as_posix()
-        for c in schema.tables(_sql(text, jcl=p.suffix.lower() not in (".sql", ".ddl")), rel, types):
+        jcl = kinds.kind_of(p) in ("jcl", "proc") or p.suffix.lower() not in (".sql", ".ddl", ".ctl", ".inc")  # a control card is not JCL
+        for c in schema.tables(_sql(text, jcl=jcl), rel, types):
             name = c["records"][0]["name"].upper()
             if name in found:
                 found[name].setdefault("also_in", []).append(rel)
                 continue
-            found[name] = {**c, "how": "Db2 DDL" + (" in JCL" if p.suffix.lower() not in (".sql", ".ddl") else "") + ", read with no model"}
+            found[name] = {**c, "how": "Db2 DDL" + (" in JCL" if jcl else "") + ", read with no model"}
     return found
 
 

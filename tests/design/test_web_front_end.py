@@ -196,6 +196,40 @@ class ReviewFixesTest(unittest.TestCase):
         self.assertEqual([c["url"] for c in users["open"]], ["/bankz/v1/users/${id}"])
 
 
+class ClientShapesTest(unittest.TestCase):  # release review, 3 December 2026
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.legacy = Path(self.tmp.name)
+        front_end(self.legacy)
+
+    def page(self, client: str, script: str) -> dict:
+        (self.legacy / "web/js/other.js").write_text(client)
+        (self.legacy / "web/other.html").write_text("<html><body><form></form><script type=\"module\">\nimport api from './js/other.js';\n" + script + "\n</script></body></html>\n")
+        return web.calls(self.legacy, ["web/other.html"])["web/other.html"]
+
+    def test_a_name_the_client_defines_twice_is_open_not_guessed(self):
+        client = ("const accounts = {\n  get(id) { return request(`/bankz/v1/accounts/${id}`); },\n};\n"
+                  "const customers = {\n  get(id) { return request(`/bankz/v1/customers/${id}`); },\n};\nexport default { accounts, customers };\n")
+        found = self.page(client, "api.accounts.get(1);")
+        self.assertEqual(found["calls"], [])
+        self.assertEqual([(c["call"], c["method"]) for c in found["open"]], [("get", "?")])
+        self.assertEqual(len(found["open"][0]["lines"]), 3)  # the call and both definitions
+
+    def test_concise_arrows_and_function_declarations_are_read(self):
+        client = ("export const account = (accountId) => request(`/bankz/v1/accounts/${accountId}`);\n"
+                  "export async function deposit(accountId) {\n  return request(`/bankz/v1/accounts/${accountId}/deposit`, { method: 'POST' });\n}\n")
+        found = self.page(client, "api.account(1);\napi.deposit(1);")
+        self.assertEqual(sorted((c["call"], c["method"], c["program"]) for c in found["calls"]),
+                         [("account", "GET", "ACCTV00C"), ("deposit", "POST", "ACCTV00C")])
+
+    def test_a_method_chosen_at_run_time_and_an_unknown_call_stay_open(self):
+        client = ("export function save(accountId, isNew) {\n  return request(`/bankz/v1/accounts/${accountId}`, { method: isNew ? 'POST' : 'PUT' });\n}\n")
+        found = self.page(client, "api.save(1, true);\napi.nothing(2);")
+        self.assertEqual(found["calls"], [])
+        self.assertEqual(sorted((c["call"], c["method"]) for c in found["open"]), [("nothing", "?"), ("save", "?")])
+
+
 class WebDesignTest(SpecsTest):
     def test_the_plan_names_the_web_pages_it_will_read(self):  # P4-17 (#543)
         legacy = self.folder.root / "claude" / "legacy" / "demo"
@@ -242,4 +276,5 @@ def load_tests(loader, tests, pattern):
     suite = unittest.TestSuite(CallsTest(n) for n in vars(CallsTest) if n.startswith("test_"))
     suite.addTests(ReviewFixesTest(n) for n in vars(ReviewFixesTest) if n.startswith("test_"))
     suite.addTests(WebDesignTest(n) for n in vars(WebDesignTest) if n.startswith("test_"))
+    suite.addTests(ClientShapesTest(n) for n in vars(ClientShapesTest) if n.startswith("test_"))
     return suite
