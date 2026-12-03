@@ -4,6 +4,8 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- A run can read its source from S3: `--source s3://<bucket>/<key>.zip` for a ZIP object, or `s3://<bucket>/<prefix>/` for a folder of files, with the run's AWS sign-in; Reframe never writes to that bucket. The guided run offers it (P1-34).
+- The reviews and code pages no longer link to GitHub or GitLab; citations open the run's own code pages, or stay plain text (P1-34).
 - Claude's suggested reply to an AWS question stays on offer in `reframe answer` on every poll; it was shown on the first poll and dropped on the next (P1-29).
 - The 10-hour limit on an AWS Transform job counts only AWS's working time: time while a question waits for you, and hours when no worker is running, no longer count, so a run that waited overnight can be resumed (P1-33).
 - The fallback for AWS Transform's questions can answer "all of them" when AWS asks which of several readings or parts to include (the reply is built from AWS's own list, so it never narrows), and a reply it was not sure of is offered in `reframe answer` as option 1 for one-step acceptance. The "unassigned programs" question is recognised in AWS's newer wording too (P1-29, P1-28).

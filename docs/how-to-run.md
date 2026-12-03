@@ -50,7 +50,7 @@ Run every `reframe` command from the same folder: your workspace. Reframe keeps 
 reframe run
 ```
 
-The guided run first asks: *AWS Transform and Claude, or Claude only?* Then it asks for the source (a folder, a ZIP file or a GitHub URL) and a project name, plus your AWS profile when both tools are used. The assessments run on one snapshot, in the background:
+The guided run first asks: *AWS Transform and Claude, or Claude only?* Then it asks for the source (a folder, a ZIP file, an S3 location or a GitHub URL) and a project name, plus your AWS profile when both tools are used. The assessments run on one snapshot, in the background:
 - Claude's code-modernization plugin takes about two hours;
 - AWS Transform takes about an hour, alongside it.
 

@@ -192,7 +192,7 @@ reframe setup
 reframe run
 ```
 
-The guided run asks for the profile, the source (a folder, a ZIP file or a GitHub URL) and a project name, then runs both assessments in the background. `reframe status` says where a run is and what to do next. When both are done:
+The guided run asks for the profile, the source (a folder, a ZIP file, an S3 location or a GitHub URL) and a project name, then runs both assessments in the background. `reframe status` says where a run is and what to do next. When both are done:
 
 ```bash
 reframe compare --open

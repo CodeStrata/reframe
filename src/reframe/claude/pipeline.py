@@ -140,7 +140,7 @@ def work(ctx: Context) -> Outcome:
         if not ctx.folder.exists("snapshot.json"):
             stage(ctx, "snapshot")
             from reframe.source import snapshot
-            snapshot.take(ctx.folder, run["source"], run.get("ref"))
+            snapshot.take(ctx.folder, run["source"], run.get("ref"), aws=ctx.aws if run.get("profile") else None)
     if not ready(ctx):
         raise Stop(Outcome.REFUSED, "the AWS Transform assessment has not made the run's snapshot and AWS resources yet; the Claude assessment starts when it has")
     if run.get("torn_down"):

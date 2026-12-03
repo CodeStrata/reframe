@@ -6,7 +6,7 @@ Status: draft for the owner's agreement. Stories are built from it; the owner te
 
 From mainframe source code and an AWS sign-in, the Reframe CLI:
 
-1. takes the source as a local folder, a local ZIP file or a GitHub repository, and copies it to S3;
+1. takes the source as a local folder, a local ZIP file, an S3 location or a GitHub repository, and copies it to the run's S3 bucket;
 2. creates every AWS resource the assessment needs with Terraform, using a new Neptune graph or one already in the account, as the person chooses;
 3. creates the AWS Transform workspace, connector and job, and starts the job;
 4. answers every question AWS asks, so the job runs to the end with no visit to the AWS console or web app;
@@ -21,7 +21,7 @@ This flow was proven by hand on CardDemo on 21 November 2026 (spike 1). Section 
 
 In scope:
 
-- one source per run: a local folder, a local ZIP file, or a GitHub repository at a branch, tag or commit;
+- one source per run: a local folder, a local ZIP file, an S3 location (a ZIP object or a prefix, read with the run's AWS sign-in), or a GitHub repository at a branch, tag or commit;
 - the AWS Transform mainframe plan "assess and reimagine", run over the full source: every business domain AWS finds, and the programs it leaves unassigned;
 - a new Neptune graph per run, or an existing cluster in the account;
 - two modes, autonomous and interactive (section 5);
@@ -54,7 +54,7 @@ Region defaults to `us-east-1` (`--region` to change it). `--run <id>` picks a r
    - Terraform is installed by Reframe itself when the person agrees: the pinned official HashiCorp release for the operating system and processor, checked against HashiCorp's published SHA-256 sums, in `~/.reframe/tools`. Reframe records its path and uses it, so no shell file or PATH is changed, and an older Terraform elsewhere on the PATH does not matter.
    - The MCP server is fetched once with `uvx`, so a run can start it offline.
 2. **AWS sign-in.** The profiles from `aws configure list-profiles` are listed to choose from, then the region (default `us-east-1`). Reframe checks the profile is signed in. If it is not, it offers to run `aws sso login --profile <profile>`, where the person signs in in their browser; with no profiles, it offers `aws configure sso`. Reframe never reads or asks for credentials.
-3. **Source.** A GitHub or Git URL, a local folder or a local ZIP file, checked as it is entered; for Git, the branch, tag or commit.
+3. **Source.** A GitHub or Git URL, a local folder, a local ZIP file or an S3 location, checked as it is entered; for Git, the branch, tag or commit.
 4. **Choices.** The mode (autonomous by default), the project name (from the source's name), and the Neptune choice of section 4, stage 2.
 5. **Summary and start.** What will be created and that the Neptune graph is billed until `reframe teardown`, then one yes to start.
 
@@ -92,6 +92,8 @@ Checks, before any change, and reports every problem together with its fix:
 | A local folder that is not a Git checkout | A ZIP of every file under it, in name order with fixed timestamps, so the same files give the same bytes; `.git`, `.DS_Store` and similar are left out |
 | A local ZIP file | The file itself, after checking it opens, has no unsafe paths (absolute, `..`, links) and is not larger than 2 GB unpacked |
 | A GitHub URL | Cloned into the run folder at `--ref` (default branch when not given), then `git archive` of that commit |
+| `s3://<bucket>/<key>.zip` | The object, read with the run's AWS sign-in (the bucket may be in another account), then checked like any ZIP; nothing is written to that bucket |
+| `s3://<bucket>/<prefix>/` | Every object under the prefix, read with the run's AWS sign-in, then zipped as a plain folder is |
 
 Reframe records the source, the commit when there is one, the number of files, and the archive's SHA-256.
 
