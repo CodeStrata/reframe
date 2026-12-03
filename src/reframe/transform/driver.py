@@ -409,7 +409,10 @@ class Driver:
     def _fall_back(self, question: Question, messages: list[dict[str, Any]]) -> tuple[Answer | None, str, str]:
         """P1-29: the checked Claude step's reply, or None and why (the question then waits for the person)."""
         if question.id in self.state.setdefault("fallback_tried", []):
-            return None, "", ""  # asked once per message; a second look does not spend another step
+            # asked once per message; a later poll shows the same reading, so its suggestion stays on offer (3 December 2026:
+            # the option was written on the first poll and dropped on the next)
+            seen = (self.state.get("fallback_seen") or {}).get(question.id) or {}
+            return None, seen.get("why", ""), seen.get("suggested", "")
         self.state["fallback_tried"].append(question.id)
         same = self._same_selection()
         texts = {**fallback_texts(), "selection": same.text if same is not None else ""}
@@ -421,6 +424,8 @@ class Driver:
         reason = answer.reason if answer else why
         record = {"at": iso(self.clock()), "asked": answers.closing_line(question.text) or question.text[:200], "message": question.id,
                   "replied": answer.text if answer else None, "why": reason, **({"suggested": suggested} if suggested else {})}
+        if not answer:
+            self.state.setdefault("fallback_seen", {})[question.id] = {"why": why, "suggested": suggested}
         self.folder.update(aws_fallback=record)
         self.folder.event("fallback_answered" if answer else "fallback_waited", message=question.id, why=reason[:300])
         self._save()

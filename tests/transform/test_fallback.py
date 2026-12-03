@@ -155,6 +155,10 @@ class DriverFallbackTest(DriverTest):
         self.assertEqual(pending["options"][0], "Send Claude's suggestion: " + fallback.FIXED["status"])
         self.assertEqual(pending["replies"][0], fallback.FIXED["status"])  # reframe answer 1 sends it
         self.assertEqual(self.folder.state["aws_fallback"]["suggested"], fallback.FIXED["status"])
+        self.step(d, waiting)  # the next poll: the fallback is not asked again, and its suggestion stays on offer
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(self.folder.load("question.json")["options"][0], "Send Claude's suggestion: " + fallback.FIXED["status"])
+        self.assertIn("not sure", self.folder.load("question.json")["text"])
 
     def test_interactive_mode_never_uses_it(self):
         d, waiting, calls = self.waiting_with({"intent": "status", "reason": "r", "sure": True}, mode="interactive")
