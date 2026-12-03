@@ -402,6 +402,9 @@ def requirements_md(s: dict[str, Any]) -> str:
         if q.get("needs"):
             out += [f"**Business need ({', '.join(s['need_ids'][n] for n in q['needs'])}):** " + " ".join(md(needs[n]["text"]) for n in q["needs"]), "",
                     f"**As built today:** {md(q['text'])}", ""]
+        if q.get("exempt"):  # the old screen's key or cursor handling: nothing to test in the modern application
+            out += ["#### Acceptance criteria", "", f"None: {md(q['exempt'])}.", ""]
+            continue
         out += ["#### Acceptance criteria", "", f"1. {md(q['text'])} (rules {', '.join(s['rule_ids'].get(k, k) for k in q['rules'])})"]
         mine = [x for x in s["acceptance"] if q["code"] in x["requirements"]]
         out += [f"{n}. {criterion(s, x)}" for n, x in enumerate(mine, 2)]

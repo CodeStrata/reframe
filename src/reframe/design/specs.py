@@ -96,7 +96,7 @@ For each capability listed, write the parts of its final specification that need
 - "summary": two or three sentences for the team building the new application: what the capability does, for whom, and what it must never get wrong. Plain words; name programs or files only where the business does.
 - "needs": the business needs the capability's requirements serve, for the reimagined application, not a copy of the legacy one. Each is one sentence a business owner would sign ("The system shall ..."), saying what the business must get, not how the legacy system does it: no data sets, record layouts, byte positions or program names, and without the mainframe mechanics (VSAM, CICS, JCL, COMMAREA), unless the business itself names them. Keep the values the rules give (limits, messages, codes) and invent nothing they do not state. Each need names the "requirements" (codes) it restates; every requirement of the capability is named by at least one need. Requirements that say the same thing for the business share one need. A requirement only about how the legacy system moves its data still gets the need it serves: for a sort by card number before statements, "Each card's statement lists only that card's transactions, in transaction order".
 - "folds_into": only when every requirement of the capability just moves or prepares data for another capability listed here (a sort, a copy, a file load, an extract) and nothing in it would be asked for on its own: that capability's key. It is then built as part of that one. Otherwise leave it out.
-- "acceptance": a Given/When/Then acceptance criterion for each requirement listed under "needs_criteria" (at least one each), each naming the "requirement" (its code) and the "rules" (keys) it checks, taken from that requirement's own rules. Make them testable, with the concrete values the rule text gives (messages word for word, limits, codes); do not invent behaviour the rules do not state. The other requirements already have criteria from the rules' worked examples.
+- "acceptance": a Given/When/Then acceptance criterion for each requirement listed under "needs_criteria" (at least one each), each naming the "requirement" (its code) and the "rules" (keys) it checks, taken from that requirement's own rules. Make them testable, with the concrete values the rule text gives (messages word for word, limits, codes); do not invent behaviour the rules do not state. Where a requirement's rules are the old screen's mechanics (rules listed with "mechanics": paging, an exit key, re-entry), write the criterion against what the modern screen does instead (a Next or Back control, a kept or reloaded state), not the key or the terminal. The other requirements already have criteria from the rules' worked examples.
 - "design_notes": one note for each rule listed under "technical_rules", naming the "rule" key: what the new application needs from that technical step (a keyed lookup, a sorted extract, a scheduled job, a message to another system), without the mainframe mechanics (VSAM, CICS, JCL, COMMAREA) unless there is no other way to say it.
 - "placement": only for a capability that lists "shared_examples" (worked examples whose rule is behind more than one requirement): for each one, its "example" id and the "requirements" (codes, from that example's own list) whose case its given and then actually show. A rule with two branches, say kept on success and discarded on failure, has an example that tests one branch only. If that leaves a requirement of "shared_examples" with no criterion (not placed, and not under "example_covered"), write one for it under "acceptance".
 
@@ -139,6 +139,23 @@ def class_for(rule: dict[str, Any]) -> str:
     if kind != "technical" and mechanics_of(rule):
         return LEGACY
     return class_of(kind)
+
+
+# The mechanics that carry no business meaning at all: a criterion for them would test a key or the cursor (release review,
+# 3 December 2026). A requirement only about these is exempt from acceptance criteria, with the reason recorded. Every other
+# legacy interaction (paging, an exit key, re-entry and session handling) can hide behaviour the business needs, so it gets
+# a criterion written against what the modern screen does instead.
+PURE = ("an unsupported key", "cursor placement")
+PURE_WORDS = {"an unsupported key": "handling of unsupported keys", "cursor placement": "cursor placement"}
+
+
+def exempt(rules: list[dict[str, Any]]) -> str:
+    """Why a requirement has no acceptance criterion, or "" when it needs one."""
+    legacy = [r for r in rules if class_for(r) == LEGACY]
+    if requirement_class(rules) != LEGACY or not legacy or any(set(mechanics_of(r)) - set(PURE) for r in legacy):
+        return ""
+    found = sorted({PURE_WORDS[m] for r in legacy for m in mechanics_of(r)})
+    return f"it is only about the old screen's {' and '.join(found)}, which the modern screen replaces, so it has no acceptance criterion"
 
 
 def requirement_class(rules: list[dict[str, Any]]) -> str:
@@ -361,14 +378,14 @@ def assemble(folder, legacy: Path | None, signoffs: list[dict[str, Any]] | None 
                 "status": "final" if signed.get(page) else "draft", "signed_off": signed.get(page) or [],
                 "runs_as": runs_as(mine, online, jobs, routes),
                 "requirements": [{"key": f"{page}/{q['code']}", "code": q["code"], "kind": q.get("kind", ""), "pattern": q.get("pattern", ""), "text": q["text"],
-                                  "rules": q.get("rules") or [], "class": requirement_class([rules[k] for k in q.get("rules") or [] if k in rules])} for q in reqs],
+                                  "rules": q.get("rules") or [], "class": requirement_class([rules[k] for k in q.get("rules") or [] if k in rules]),
+                                  **({"exempt": why} if (why := exempt([rules[k] for k in q.get("rules") or [] if k in rules])) else {})} for q in reqs],
                 "rules": [{"key": r["key"], "name": r.get("name", ""), "kind": r.get("kind", ""), "class": class_for(r),
                            **({"mechanics": mechanics_of(r)} if class_for(r) == LEGACY else {}),
                            "confidence": r.get("confidence", ""), "decision": r.get("decision", ""), "program": r.get("program", ""), "text": r["text"],
                            "examples": r.get("examples") or [], "evidence": r.get("evidence") or []} for r in mine],
                 "acceptance": criteria,
-                "needs_criteria": [q["code"] for q in reqs if q["code"] not in covered
-                                   and requirement_class([rules[k] for k in q.get("rules") or [] if k in rules]) != LEGACY],
+                "needs_criteria": [q["code"] for q in reqs if q["code"] not in covered and not exempt([rules[k] for k in q.get("rules") or [] if k in rules])],
                 "technical_rules": [r["key"] for r in mine if r.get("kind") == "technical"],
                 **placing,
                 "screens": screens, "journeys": journey_ids, "context_screens": context, "screen_titles": titles,
@@ -572,7 +589,7 @@ def check(spec: dict[str, Any], source: dict[str, Any], rules: dict[str, Any], s
     found += [f"{key}: requirement {c} is not in the specification" for c in sorted(wanted - have)]
     for q in spec["requirements"]:
         found += [f"{key}: {q['code']} cites rule {k}, which does not exist" for k in q["rules"] if k not in rules]
-        if not q["criteria"]:
+        if not q["criteria"] and not q.get("exempt"):
             found.append(f"{key}: {q['code']} has no acceptance criterion")
     for x in spec["acceptance"]:
         found += [f"{key}: {x['id']} cites rule {k}, which does not exist" for k in x["rules"] if k not in rules]

@@ -118,8 +118,35 @@ class Db2TablesTest(unittest.TestCase):
         self.assertNotIn("OLDACCT", tables)
         field = tables["PROCTRAN"]["records"][0]["fields"][0]
         self.assertEqual((field["name"], field["line"]), ("PROCTRAN_NUMBER", 7))  # lines kept through the comment
-        # in JCL a line starting /* ends the in-stream data, and is not the start of a comment
         self.assertEqual(sorted(contracts.db2_tables(self.legacy, {})), ["ACCOUNT", "PROCTRAN"])
+
+    def test_in_jcl_a_line_starting_slash_star_ends_the_data_and_is_not_a_comment(self):  # release review, 3 December 2026
+        (self.legacy / "jcl").mkdir(exist_ok=True)
+        (self.legacy / "jcl/TWO.jcl").write_text("//TWO JOB 'DB2',CLASS=A\n//SYSIN DD *\nCREATE TABLE FIRSTT (\n  A CHAR(1)\n);\n/*\n"
+                                                 "//STEP2 EXEC PGM=X\n//SYSIN DD *\nCREATE TABLE SECONDT (\n  B CHAR(1)\n);\n/*\n")
+        tables = contracts.db2_tables(self.legacy, {})
+        self.assertIn("FIRSTT", tables)
+        self.assertIn("SECONDT", tables)  # a /* comment would have hidden it
+        self.assertIn("in JCL", tables["SECONDT"]["how"])
+
+    def test_a_control_card_is_not_jcl_and_a_named_foreign_key_is_not_a_column(self):  # release review, 3 December 2026
+        (self.legacy / "ctl").mkdir(exist_ok=True)
+        (self.legacy / "ctl/DB2CREAT.ctl").write_text(
+            "/* the category table\n   with a foreign key */\nCREATE TABLE CATG (\n  TRC_TYPE_CODE CHAR(2) NOT NULL,\n"
+            "  PRIMARY KEY (TRC_TYPE_CODE),\n  FOREIGN KEY TRC_TYPE_CODE (TRC_TYPE_CODE) REFERENCES CARDDEMO.TRANSACTION_TYPE (TR_TYPE)\n);\n")
+        table = contracts.db2_tables(self.legacy, {})["CATG"]
+        self.assertNotIn("in JCL", table["how"])
+        fields = {f["name"]: f for f in table["records"][0]["fields"]}
+        self.assertEqual(list(fields), ["TRC_TYPE_CODE"])  # no column called FOREIGN
+        self.assertEqual(fields["TRC_TYPE_CODE"]["key"], "primary")
+
+    def test_each_sql_block_is_read_on_its_own(self):  # release review, 3 December 2026
+        self.assertEqual(contracts.tables_named("SELECT EXTRACT(YEAR FROM OPEN_DATE) FROM ACCT"), {"ACCT"})
+        (self.legacy / "src/cobol/TWOSQL.cbl").write_text(cobol(
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. TWOSQL.", "DATA DIVISION.", "PROCEDURE DIVISION.",
+            "    EXEC SQL SELECT A INTO :X FROM PROCTRAN END-EXEC.",
+            "    EXEC SQL UPDATE PROCTRAN SET A = 1, ACCOUNT = :Y END-EXEC."))
+        self.assertNotIn("ACCOUNT-TABLE", contracts.uses(self.legacy)["TWOSQL"])  # ACCOUNT is a column here
 
     def test_a_table_is_used_where_sql_names_a_table_not_a_column(self):  # P4-17 (#543)
         named = contracts.tables_named("SELECT ACCOUNT, PROCTRAN_NUMBER INTO :HV-X FROM BANKZ.PROCTRAN P, \"LOG\" L "

@@ -131,7 +131,11 @@ def operations(legacy: Path) -> list[dict[str, Any]]:
 # ---- the pages' calls ----------------------------------------------------------------------------------------------------
 
 URL = re.compile(r"`([^`]*/[^`]*)`|'(/[^'\s]*)'|\"(/[^\"\s]*)\"")
-METHOD_DEF = re.compile(r"^\s*(?:async\s+)?(\w+)\s*\([^)]*\)\s*\{|^\s*(\w+)\s*[:=]\s*(?:async\s+)?(?:function\b[^(]*)?\([^)]*\)\s*(?:=>\s*)?\{", re.M)
+METHOD_DEF = re.compile(r"^\s*(?:async\s+)?(\w+)\s*\([^)]*\)\s*\{|^\s*(\w+)\s*[:=]\s*(?:async\s+)?(?:function\b[^(]*)?\([^)]*\)\s*(?:=>\s*)?\{"
+                        r"|^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+(\w+)\s*\([^)]*\)\s*\{", re.M)
+# a method whose body is one expression: list: (id) => request(`/accounts/${id}`)
+ARROW_DEF = re.compile(r"^\s*(?:(?:export\s+)?(?:const|let|var)\s+)?(\w+)\s*[:=]\s*(?:async\s+)?(?:\([^)]*\)|\w+)\s*=>\s*(?!\{)", re.M)
+DYNAMIC_VERB = re.compile(r"\bmethod\s*:\s*(?!['\"])", re.I)
 CALL = re.compile(r"\bapi(?:\.\w+)*\.(\w+)\s*\(")
 FETCH = re.compile(r"\bfetch\s*\(\s*(`[^`]*`|'[^']*'|\"[^\"]*\")")
 VERB = re.compile(r"\bmethod\s*:\s*['\"](\w+)['\"]", re.I)
@@ -161,7 +165,8 @@ def urls_in(text: str, rel: str, base: int = 0, offset_text: str | None = None, 
     """The URLs a piece of script builds, with the HTTP method it names (GET when it names none), or the one given."""
     whole = offset_text if offset_text is not None else text
     named = VERB.search(text)
-    verb = verb or (named.group(1).upper() if named else "GET")
+    # a method chosen at run time (method: isNew ? 'POST' : 'PUT') is not known, so the call stays open, never GET
+    verb = verb or (named.group(1).upper() if named else "?" if DYNAMIC_VERB.search(text) else "GET")
     found = []
     for m in URL.finditer(text):
         raw = next(g for g in m.groups() if g is not None)
@@ -181,19 +186,37 @@ def _arguments(text: str, start: int) -> str:
     return text[start:]
 
 
+def _expression(text: str, start: int) -> str:
+    """One expression from `start`: to the first comma, semicolon or line end outside brackets."""
+    depth = 0
+    for j in range(start, len(text)):
+        c = text[j]
+        depth += {"(": 1, "[": 1, "{": 1, ")": -1, "]": -1, "}": -1}.get(c, 0)
+        if depth < 0 or (depth == 0 and c in ",;\n"):
+            return text[start:j]
+    return text[start:]
+
+
 def client_methods(legacy: Path, scripts: list[str]) -> dict[str, list[dict[str, Any]]]:
     """Each method of the scripts that builds a URL: its name -> the URLs it builds."""
     found: dict[str, list[dict[str, Any]]] = {}
     for rel in scripts:
         text = _text(legacy / rel)
         for m in METHOD_DEF.finditer(text):
-            name = m.group(1) or m.group(2)
+            name = m.group(1) or m.group(2) or m.group(3)
             if name in KEYWORDS:
                 continue
             body = _body(text, m.end() - 1)  # from the brace that opens the body, past any default value's braces
             urls = urls_in(body, rel, m.end() - 1, text)
             if urls:
-                found.setdefault(name, []).extend({**u, "method_line": f"{rel}:{_line(text, m.start(1) if m.group(1) else m.start(2))}"} for u in urls)
+                start = m.start(1) if m.group(1) else m.start(2) if m.group(2) else m.start(3)
+                found.setdefault(name, []).extend({**u, "method_line": f"{rel}:{_line(text, start)}"} for u in urls)
+        for m in ARROW_DEF.finditer(text):
+            if m.group(1) in KEYWORDS:
+                continue
+            urls = urls_in(_expression(text, m.end()), rel, m.end(), text)
+            if urls:
+                found.setdefault(m.group(1), []).extend({**u, "method_line": f"{rel}:{_line(text, m.start(1))}"} for u in urls)
     return found
 
 
@@ -253,15 +276,24 @@ def calls(legacy: Path, page_rels: list[str]) -> dict[str, dict[str, Any]]:
         methods = client_methods(legacy, scripts)
         text = _text(legacy / page)
         made: list[tuple[str, list[dict[str, Any]], str]] = []
+        unsure: list[dict[str, Any]] = []
         for rel, body in [(page, text)] + [(s, _text(legacy / s)) for s in scripts]:
             for m in CALL.finditer(body):
-                if m.group(1) in methods:
-                    made.append((m.group(1), methods[m.group(1)], f"{rel}:{_line(body, m.start())}"))
+                where = f"{rel}:{_line(body, m.start())}"
+                defined = methods.get(m.group(1)) or []
+                sites = sorted({u["method_line"] for u in defined})
+                if len(sites) == 1:
+                    made.append((m.group(1), defined, where))
+                elif rel != page and not sites:
+                    continue  # a helper's own calls to something that is not the client's: not the page's
+                else:  # a name the client defines twice (accounts.get and customers.get), or not at all: listed, never guessed
+                    unsure.append({"call": m.group(1), "method": "?", "url": ("defined in " + ", ".join(sites)) if sites else "no method of the client builds a URL",
+                                   "lines": [where, *sites]})
             for m in FETCH.finditer(body):  # the method is in the options after the URL: fetch(url, {method: 'POST'})
                 named = VERB.search(_arguments(body, m.end(1)))
                 made.append(("fetch", urls_in(m.group(1), rel, m.start(1), body, named.group(1).upper() if named else "GET"),
                              f"{rel}:{_line(body, m.start())}"))
-        found, left, seen = [], [], set()
+        found, left, seen = [], list(unsure), set()
         for name, urls, where in made:
             for u in urls:
                 targets = reach(u)
