@@ -4,6 +4,8 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- A citation written as several ranges (`a.cbl:136-138,140-143`) is shown once when another range already covers it, instead of as a second, unlinked line.
+- The README, CLI reference, how it works and why Reframe describe the code pages, the S3 source and the fallback's suggestions, with new screenshots of the reconciled review and a program's page.
 - A run can read its source from S3: `--source s3://<bucket>/<key>.zip` for a ZIP object, or `s3://<bucket>/<prefix>/` for a folder of files, with the run's AWS sign-in; Reframe never writes to that bucket. The guided run offers it (P1-34).
 - The reviews and code pages no longer link to GitHub or GitLab; citations open the run's own code pages, or stay plain text (P1-34).
 - Claude's suggested reply to an AWS question stays on offer in `reframe answer` on every poll; it was shown on the first poll and dropped on the next (P1-29).

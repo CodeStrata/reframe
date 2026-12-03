@@ -36,6 +36,7 @@ In the CardDemo accuracy audit (judged independently and settled by a human), **
 Reframe refuses to take a model's word for it:
 - **Citation checks:** Every `file:line` range and every quoted message/code in worked examples must exist in the read-only snapshot.
 - **Reachability checks:** High-confidence rules require a verified execution entry path (transaction, menu item, `CALL`/`XCTL`, or active job step).
+- **The code in full, in the report:** every program and citation opens the file's own page, with the rules marked on their lines, the lines no rule explains, and what the program connects to, read from the source with no model and merged with AWS Transform's own dependency analysis, each link marked by who found it ([the code behind the review](code-pages.md)).
 - **Confidence you can act on:** Rather than trusting model self-confidence, Reframe computes `high` / `medium` / `low` from cross-tool convergence and verified reachability so SMEs inspect risky/dead-code items first.
 
 ### 3. Discovery connects directly into reviewable decisions and incremental rounds

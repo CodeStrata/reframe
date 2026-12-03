@@ -40,7 +40,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/review-dark.png" />
-  <img src="docs/images/readme/review-light.png" alt="The reconciled review of AWS's CardDemo: rules to check first, each with its confidence, worked examples, the evidence behind it, and Agree, Needs change and Question marks for reviewers" width="100%" />
+  <img src="docs/images/readme/review-light.png" alt="The reconciled review of AWS's CardDemo: rules to check first, each with its confidence, worked examples, how it was decided, and the source lines behind it quoted on the rule, linked to that program's page under Source code" width="100%" />
 </picture>
 
 Reframe reads a legacy codebase and tells you, in plain words a business can review, what it does. It assesses the code with Claude's [code-modernization plugin](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/code-modernization), and with AWS Transform as well if you have it, then checks every business rule against the source code itself. From that it designs the modern application, down to a package an AI coding tool can build from.
@@ -77,7 +77,7 @@ Reframe drives both tools — and closes the gap between *raw model output* and 
 | **Do cited rules actually run?** | Models emit dead code (`TYPRUN=SCAN`, unreachable branches) and rate weak rules "high" | Checks every `file:line`, quoted example, and **execution reachability**; sets `high`/`medium`/`low` from facts |
 | **What about non-mainframes & limits?** | AWS Transform writes rules for **mainframe only**; plugin runs can skip phases on 5-hr limits | Detects stack via `stack-profile.json`; `reframe resume` finishes skipped phases without redoing work |
 | **How do teams review & prove parity?** | Separate exports with no SME loop, prototype, or test datasets | HTML review workbooks, deduplicated SME CSV, clickable prototype, **AI-DLC package**, and `golden/` equivalence tests |
-| **Does code stay inside AWS & Claude?** | Yes — though teams still build ad-hoc glue scripts | **Zero SaaS or external telemetry** (`102` Python files, `3` deps: `mcp`, `PyYAML`, `rich`); calls only your local `aws`, `claude` (or `--auth bedrock`), and `terraform` |
+| **Does code stay inside AWS & Claude?** | Yes — though teams still build ad-hoc glue scripts | **Zero SaaS or external telemetry** (`110` Python files, `3` deps: `mcp`, `PyYAML`, `rich`); calls only your local `aws`, `claude` (or `--auth bedrock`), and `terraform` |
 
 Read the full comparison and security FAQ: **[Why Reframe instead of AWS Transform or Claude alone](docs/why-reframe.md)**.
 
@@ -117,6 +117,7 @@ Every legacy field, key and message is mapped to what replaces it, and the proto
 
 - **Business reviews:** domains, business functions, capabilities, requirements, business rules and open questions, from overview down to each rule. Reviewers mark *Agree*, *Needs change* or *Question* and send their marks back.
 - **Rules checked against the code:** each recommended rule cites the source lines that back it. Each has a confidence Reframe sets from what it checked, a kind and worked examples. Possible defects are noted.
+- **The code behind the review:** every source file in full, with the rules that cite it marked on their lines, how much of each program the rules explain, and what it connects to (transactions, jobs, programs, screens, files and Db2 tables), with AWS Transform's own analysis of the code beside Reframe's. Every program and citation in the reviews opens it.
 - **One SME list:** every question the code cannot settle, with the rules it holds up, to answer and feed back into the next round.
 - **The design:** legacy screens and how they connect, user journeys, modern screens with every legacy field mapped, and a clickable prototype beside the legacy screens. A final specification for every capability, with acceptance criteria and data contracts.
 - **An AI-DLC package:** the specifications in Kiro, Claude Code and Spec Kit form, with every ID traced back to the legacy source, a golden dataset per capability for equivalence tests, and a `START-HERE.md` for the team that builds it.
@@ -132,6 +133,19 @@ Every legacy field, key and message is mapped to what replaces it, and the proto
 </picture>
 
 Both tools assess the same snapshot. The comparison shows where they agree and where each found something the other did not; the reconciliation settles every difference against the code.
+
+</details>
+
+<details>
+<summary><b>The code behind the review</b></summary>
+<br />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/code-dark.png" />
+  <img src="docs/images/readme/code-light.png" alt="A program's page: its lines and how many of them the rules cite, AWS Transform's figures for it (lines of code, complexity, how much its rules cover, its business function), and what it connects to, drawn as a graph and listed with the line that shows each link and whether Reframe, AWS Transform or both found it" width="100%" />
+</picture>
+
+Each source file has a page in the report: the file in full, an outline, the rules that cite it marked on their lines, and what no rule explains yet. What a program connects to is read from the source with no model, and AWS Transform's own dependency analysis is merged in, each link marked by who found it. See [the code behind the review](docs/code-pages.md).
 
 </details>
 
