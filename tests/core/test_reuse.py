@@ -63,7 +63,9 @@ class LendTest(CommandsTest):
         cases = {"torn down": ({"torn_down": "2026-12-01T00:00:00Z"}, "torn down"),
                  "itself borrowing": ({"reuse": {"run": "cccccc"}}, "use --reuse cccccc"),
                  "no workspace yet": ({"transform": {}}, "has not made"),
-                 "no connector yet": ({"transform": {"workspace_id": "ws-1"}}, "has not made")}
+                 "no connector yet": ({"transform": {"workspace_id": "ws-1"}}, "has not made"),
+                 "being torn down": ({"teardown": {"status": "running"}}, "being torn down"),
+                 "teardown requested": ({"teardown": {"status": "requested"}}, "being torn down")}
         for name, (state, words) in cases.items():
             with self.assertRaises(Stop, msg=name) as raised:
                 reuse.lender(lending_run(**state).root.name)
@@ -209,6 +211,22 @@ class TeardownTest(CommandsTest):
         self.assertIn(f"run {self.borrower.root.name} reuses this run's", raised.exception.message)
         self.borrower.update(torn_down="2026-12-02T00:00:00Z")
         self.assertIsNotNone(teardown.ask(self.ctx(self.lender), lambda prompt: "yes", lambda text: None))
+
+    def test_a_borrower_that_made_nothing_does_not_hold_the_lender(self):
+        # it recorded the reuse, then stopped before any change: it uses nothing of the lender's
+        idle = new_run("demo")
+        idle.update(project="demo", reuse={"run": self.lender.root.name, "bucket": "reframe-demo-aaaaaa-src"})
+        self.borrower.update(torn_down="2026-12-02T00:00:00Z")
+        self.assertEqual(reuse.borrowers(self.lender), [])
+        idle.save("changes/terraform-bootstrap-apply.receipt.json", {})
+        self.assertEqual(reuse.borrowers(self.lender), [idle.root.name])
+
+    def test_a_run_with_nothing_left_is_marked_torn_down(self):
+        ctx = self.ctx(self.borrower)
+        with mock.patch.object(teardown, "inventory", return_value=[]):
+            self.assertIsNone(teardown.ask(ctx, lambda prompt: "yes", lambda text: None))
+        self.assertTrue(self.borrower.state.get("torn_down"))
+        self.assertEqual(reuse.borrowers(self.lender), [])
 
 
 class RunCommandTest(CommandsTest):

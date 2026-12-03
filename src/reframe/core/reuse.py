@@ -43,6 +43,8 @@ def lender(run: str) -> RunFolder:
     state = folder.state
     if state.get("torn_down"):
         raise Stop(Outcome.REFUSED, f"run {run} is torn down; its AWS resources are gone. Start without --reuse for new ones")
+    if (state.get("teardown") or {}).get("status") in ("requested", "running"):  # its workspace and graph may be going as we start
+        raise Stop(Outcome.REFUSED, f"run {run} is being torn down; its AWS resources are going. Start without --reuse for new ones")
     if state.get("reuse"):
         raise Stop(Outcome.REFUSED, f"run {run} reuses run {state['reuse']['run']}'s resources itself; use --reuse {state['reuse']['run']}")
     applied = folder.load("changes/terraform-project-apply.receipt.json") or {}
@@ -83,10 +85,12 @@ def borrow(source: RunFolder, account: str, region: str, reader, workspaces: lis
 
 
 def borrowers(folder: RunFolder) -> list[str]:
-    """The runs, not torn down, that reuse this run's resources: in the same runs folder (<runs>/<project>/<run>)."""
+    """The runs, not torn down, that reuse this run's resources: in the same runs folder (<runs>/<project>/<run>). A run
+    that recorded the reuse but stopped before it made anything (no receipt of a change) uses nothing, so it does not count."""
     found = []
     for path in sorted(folder.root.parent.parent.glob("*/*/run.json")):
         state = RunFolder(path.parent).state
-        if (state.get("reuse") or {}).get("run") == folder.root.name and not state.get("torn_down"):
+        made = any((path.parent / "changes").glob("*.receipt.json"))
+        if (state.get("reuse") or {}).get("run") == folder.root.name and not state.get("torn_down") and made:
             found.append(path.parent.name)
     return found
