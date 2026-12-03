@@ -24,7 +24,7 @@ Each page shows:
   on that program's page, apart;
 - **what no rule explains**: for a COBOL program, how many of its PROCEDURE DIVISION's lines of code (without comments
   and blank lines) a rule cites, and a button that tints the ones none does;
-- the commit, and a link to the file on GitHub or GitLab when the run read a Git URL there.
+- the commit the run read, when it read one. Nothing links to a code host (the owner's decision, 3 December 2026): a client's code comes as a ZIP, a folder or an S3 location, and these pages are the view of it.
 
 `outputs/code/index.html` lists every file with its kind, length, rules and that coverage, to filter and sort (least
 cited first finds the programs whose logic the review has not covered).
@@ -33,7 +33,7 @@ cited first finds the programs whose logic the review has not covered).
 each review's bar links the list. The pages are written again whenever a review is.
 
 **Publishing.** The pages copy the whole source. `reframe publish` leaves them out unless asked with `--with-source`, and
-without them the reviews' citations link to the code host, if any. On GitHub Pages the confirmation says the site holds
+without them the reviews' citations are plain text, with the quoted lines as the evidence. On GitHub Pages the confirmation says the site holds
 the source. CardDemo is Apache-2.0 and its notice is in the copy, so its published reports include them; Bank-of-Z's
 publish only numbers (the owner's decision), and a client's code is never published unless someone asks for it.
 

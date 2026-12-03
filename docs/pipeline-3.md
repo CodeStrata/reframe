@@ -150,7 +150,7 @@ How it is built: a recommended rule goes to the AWS function of the AWS rules it
 `outputs/reconcile/index.html`, in the review layout:
 
 - **Overview:** how many rules were agreed, merged, decided for each tool, rewritten, kept, rejected and waiting for an SME, the possible defects, and the rounds that decided them;
-- **Each rule:** the recommended text; the AWS and Claude originals side by side; the decision, reason, confidence and evidence (the cited lines shown from the snapshot, open on the rule, each linked to the file at the run's commit when the source is on GitHub or GitLab); the context it used;
+- **Each rule:** the recommended text; the AWS and Claude originals side by side; the decision, reason, confidence and evidence (the cited lines shown from the snapshot, open on the rule, each linked to the file's page in the run's code pages); the context it used;
 - **Requirements**, as in the other reviews;
 - **The SME list**, with what each question holds up;
 - Agree / Needs change / Question marks, and the same CSV and JSON downloads. These are the review marks the next round, or pipeline 4, reads.
