@@ -204,7 +204,7 @@ The run keeps its AWS resources until the person runs `reframe teardown`. Then R
    2. deletes the workspace;
    3. checks account-wide that the run's connector is gone; if it is still listed, calls `DeleteConnector` once and records the result; if AWS refuses, reports the connector by name as left over (its IAM role is removed in step 5, so it can no longer reach anything);
    4. deletes the detached AWS Transform network interfaces in the run's VPC, which block the security group and subnet from being deleted;
-   5. destroys the project Terraform root, then the bootstrap root, each from a saved plan checked to destroy only what the run created; a destroy that stops part way is planned again for what is left and continued;
+   5. destroys the project Terraform root, then the bootstrap root, each from a saved plan checked to destroy only what the run created; a destroy that stops part way is planned again for what is left and continued. What a run created is its record (`terraform/<root>/created.json`), written from each apply's own plan before the apply, so an apply that stops part way is recorded too (P1-32). If the state holds resources the record lacks, only the recorded ones are destroyed, by a destroy targeted at them and checked the same way, and the rest are named as left;
 5. checks, read-only, that nothing tagged with the run remains. AWS's tag index keeps entries for a while after deletion, so each entry it still lists is checked against its own service, and only one that still exists counts.
 
 ## 5. Modes

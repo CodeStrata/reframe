@@ -180,6 +180,12 @@ def ask(ctx: Context, prompt: Callable[[str], str], say: Callable[[str], None]) 
     return items
 
 
+def _left(done: dict[str, Any]) -> str:
+    """What a destroy left because the run has no record of making it: named, never deleted."""
+    left = done.get("left") or []
+    return (f"; left {len(left)} this run has no record of making, so Reframe did not delete them: " + ", ".join(left)) if left else ""
+
+
 def delete(ctx: Context, consented: list[dict[str, Any]], say: Callable[[str], None]) -> dict[str, Any]:
     from reframe.infrastructure import network
     from reframe.core import reuse
@@ -228,16 +234,16 @@ def delete(ctx: Context, consented: list[dict[str, Any]], say: Callable[[str], N
                 if removed:
                     step("network interfaces left by AWS Transform", f"deleted {len(removed)}")
             try:
-                deleted = tf.destroy("project", ctx.changes, ctx.backend())["deleted"]
-                step("project resources (Terraform)", f"destroyed {len(deleted)}")
+                done = tf.destroy("project", ctx.changes, ctx.backend())
+                step("project resources (Terraform)", f"destroyed {len(done['deleted'])}" + _left(done))
                 break
             except Stop as stop:
                 if stop.outcome is not Outcome.UNCERTAIN or attempt == 3:
                     raise
                 step("project resources (Terraform)", f"stopped part way (attempt {attempt}); planning again for what is left")
     if any(i["from"].startswith("Terraform bootstrap") for i in consented):
-        deleted = tf.destroy("bootstrap", ctx.changes)["deleted"]
-        step("state bucket (Terraform)", f"destroyed {len(deleted)}")
+        done = tf.destroy("bootstrap", ctx.changes)
+        step("state bucket (Terraform)", f"destroyed {len(done['deleted'])}" + _left(done))
     left: dict[str, Any]
     try:
         left = network.leftovers(ctx.aws, ctx.folder.root.name, state["project"])

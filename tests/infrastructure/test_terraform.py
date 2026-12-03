@@ -170,6 +170,45 @@ class ApplyTest(unittest.TestCase):
         tf.apply("bootstrap", changes)
         self.assertEqual(tf.destroy("bootstrap", changes)["deleted"], ["a"])
 
+    def test_an_apply_that_fails_part_way_has_already_recorded_its_plan(self):
+        # 1 December 2026: the apply stopped at the region's VPC limit after making the IAM roles and the bucket, and the
+        # retry planned only the rest, so the first ones were never recorded and teardown refused to delete anything
+        fake = self.fake([plan(("module.repo.aws_s3_bucket.source", ["create"]), ("module.neptune_graph[0].aws_vpc.graph", ["create"]))])
+        handler = fake.script[-1][1]
+
+        def stops_at_the_vpc(argv, env, data):
+            if argv[2] == "apply":
+                return Result(1, "", "Error: creating EC2 VPC: VpcLimitExceeded")
+            return handler(argv, env, data)
+        fake.script[-1] = (("terraform",), stops_at_the_vpc)
+        tf = terraform.Terraform(self.folder, Aws("p", "us-east-1", fake), "terraform", fake)
+        tf.install()
+        with self.assertRaises(Stop):
+            tf.apply("project", Changes(self.folder, "t"))
+        self.assertEqual(self.folder.load("terraform/project/created.json"),
+                         ["module.neptune_graph[0].aws_vpc.graph", "module.repo.aws_s3_bucket.source"])
+
+    def test_a_destroy_deletes_only_what_the_run_recorded_and_names_the_rest(self):
+        self.folder.save("terraform/project/created.json", ["a"])
+        fake = self.fake([plan(("a", ["delete"]), ("b", ["delete"])), plan(("a", ["delete"]))])
+        tf = terraform.Terraform(self.folder, Aws("p", "us-east-1", fake), "terraform", fake)
+        tf.install()
+        done = tf.destroy("project", Changes(self.folder, "t"))
+        self.assertEqual((done["deleted"], done["left"]), (["a"], ["b"]))
+        plans = fake.ran("terraform", f"-chdir={tf.base / 'project'}", "plan")
+        self.assertEqual([[x for x in argv if x.startswith("-target=")] for argv in plans], [[], ["-target=a"]])
+        self.assertEqual(len(fake.ran("terraform", f"-chdir={tf.base / 'project'}", "apply")), 1)
+
+    def test_a_targeted_destroy_that_reaches_anything_unrecorded_is_refused(self):
+        self.folder.save("terraform/project/created.json", ["a"])
+        # destroying "a" would also destroy "b", which depends on it and which the run did not record
+        fake = self.fake([plan(("a", ["delete"]), ("b", ["delete"])), plan(("a", ["delete"]), ("b", ["delete"]))])
+        tf = terraform.Terraform(self.folder, Aws("p", "us-east-1", fake), "terraform", fake)
+        tf.install()
+        with self.assertRaises(Stop):
+            tf.destroy("project", Changes(self.folder, "t"))
+        self.assertEqual(fake.ran("terraform", f"-chdir={tf.base / 'project'}", "apply"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

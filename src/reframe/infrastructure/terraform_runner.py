@@ -146,7 +146,12 @@ class Terraform:
     # ---- stage 2 -------------------------------------------------------------------------------
 
     def apply(self, root: str, changes: Changes, backend: dict[str, str] | None = None, step: str | None = None) -> dict[str, Any]:
-        """Plan, check that the plan only creates, apply it, and record what was created and the outputs."""
+        """Plan, check that the plan only creates, record what it will create, apply it, and return the record and outputs.
+
+        The record is written before the apply: an apply that fails part way (a region at its VPC limit, 1 December 2026)
+        has already made some of the plan's resources, and the retry plans only the rest. Recorded after the apply, the
+        first ones were never in the record, and teardown later refused to delete anything. Every address in it is one
+        this run's own plan created; one that never reached AWS is not in the state, so no destroy plan names it."""
         step = step or f"terraform-{root}-apply"
         if changes.receipt(step) is not None:
             return changes.receipt(step)
@@ -155,11 +160,11 @@ class Terraform:
         def check_and_apply() -> dict[str, Any]:
             plan = self.plan(root)
             created = only_creates(plan)
-            if created or outputs_change(plan):  # a plan that changes only outputs is applied too, or they never reach the state
-                self._tf(root, "apply", "-input=false", "-no-color", "apply.tfplan", timeout=3600, changes=True)
             previous = (self.folder.load(f"terraform/{root}/created.json") or [])
             everything = sorted(set(previous) | set(created))
-            self.folder.save(f"terraform/{root}/created.json", everything)
+            self.folder.save(f"terraform/{root}/created.json", everything)  # before the apply, so a part-way apply is recorded
+            if created or outputs_change(plan):  # a plan that changes only outputs is applied too, or they never reach the state
+                self._tf(root, "apply", "-input=false", "-no-color", "apply.tfplan", timeout=3600, changes=True)
             return {"created": everything, "outputs": self.outputs(root)}
 
         def settle():
@@ -177,23 +182,38 @@ class Terraform:
 
     def destroy(self, root: str, changes: Changes, backend: dict[str, str] | None = None, targets: list[str] | None = None,
                 step: str | None = None) -> dict[str, Any]:
-        """Plan a destroy (of the whole root, or only `targets`), check it deletes only what this run created, and apply it."""
+        """Plan a destroy (of the whole root, or only `targets`), check it deletes only what this run created, and apply it.
+
+        When the root's state holds resources the run has no record of (a run from before the record was written ahead of
+        the apply), only the recorded ones are destroyed, by a destroy targeted at them, which is checked the same way; the
+        rest are returned in `left` for the person to see. A destroy that would reach anything unrecorded is still refused."""
         step = step or f"terraform-{root}-destroy"
         if changes.receipt(step) is not None:
             return changes.receipt(step)
         created = set(self.folder.load(f"terraform/{root}/created.json") or [])
         self.init(root, backend)
 
-        def check_and_destroy() -> dict[str, Any]:
+        def unrecorded(plan: dict[str, Any]) -> list[str]:
+            return sorted(c["address"] for c in _managed(plan) if c["change"]["actions"] == ["delete"] and c["address"] not in created)
+
+        def destroy_plan() -> tuple[dict[str, Any], list[str]]:
             plan = self.plan(root, destroy=True, targets=targets)
+            left = unrecorded(plan) if not targets else []
+            if left:  # destroy only what this run recorded; the targeted plan is checked again below
+                recorded = sorted(c["address"] for c in _managed(plan) if c["address"] in created)
+                plan = self.plan(root, destroy=True, targets=recorded) if recorded else {"resource_changes": []}
+            return plan, left
+
+        def check_and_destroy() -> dict[str, Any]:
+            plan, left = destroy_plan()
             deleted = only_deletes(plan, created)
             if deleted:
                 self._tf(root, "apply", "-input=false", "-no-color", "destroy.tfplan", timeout=3600, changes=True)
-            return {"deleted": deleted}
+            return {"deleted": deleted, "left": left}
 
         def settle():
-            plan = self.plan(root, destroy=True, targets=targets)
-            return {"deleted": [], "settled_from": "nothing left to destroy"} if not only_deletes(plan, created) else None
+            plan, left = destroy_plan()
+            return {"deleted": [], "left": left, "settled_from": "nothing left to destroy"} if not only_deletes(plan, created) else None
 
         receipt = changes.apply(step, "terraform destroy", {"root": root}, check_and_destroy, settle)
         self.folder.event("terraform_destroyed", root=root, resources=len(receipt["deleted"]))
