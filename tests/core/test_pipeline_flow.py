@@ -16,6 +16,10 @@ from reframe.core.runfolder import Changes, new_run
 class FakeTerraform:
     def __init__(self, calls):
         self.calls = calls
+        self.state: list[dict] = []  # what the project's Terraform state holds
+
+    def inventory(self, root, backend=None):
+        return self.state if root == "project" else []
 
     def install(self):
         self.calls.append("terraform install")
@@ -77,7 +81,11 @@ class AwsDriverTest(unittest.TestCase):
             pipeline.work(self.ctx)
         self.assertIn("variables project", self.calls)
         self.assertNotIn("apply project", self.calls)  # refused before the apply, not part-way through it
-        self.folder.save("terraform/project/created.json", ["module.neptune_graph[0].aws_vpc_endpoint.s3", "module.neptune_graph[0].aws_vpc.graph"])
+        # a record names the VPC whether or not the apply made it (P1-32), so the state decides
+        self.folder.save("terraform/project/created.json", ["module.neptune_graph[0].aws_vpc.graph"])
+        with self.fakes(driver_class), mock.patch("reframe.infrastructure.network.need_a_vpc", side_effect=full), self.assertRaises(Stop):
+            pipeline.work(self.ctx)
+        self.tf.state = [{"type": "aws_vpc", "id": "vpc-1"}]
         with self.fakes(driver_class), mock.patch("reframe.infrastructure.network.need_a_vpc", side_effect=full) as checked:
             self.assertEqual(pipeline.work(self.ctx), Outcome.DONE)  # the VPC is made already: nothing to check
         checked.assert_not_called()

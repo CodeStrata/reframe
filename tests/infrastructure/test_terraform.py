@@ -32,6 +32,15 @@ class PlanCheckTest(unittest.TestCase):
         with self.assertRaises(Stop):
             terraform.only_deletes(plan(("a", ["update"])), {"a"})
 
+    def test_a_resource_recorded_before_the_moved_blocks_is_still_this_runs(self):
+        moved = {"resource_changes": [{"address": "module.repo[0].aws_s3_bucket.source", "previous_address": "module.repo.aws_s3_bucket.source",
+                                       "mode": "managed", "change": {"actions": ["delete"]}},
+                                      {"address": "module.reimagine_role[0].aws_iam_role.connector", "mode": "managed", "change": {"actions": ["delete"]}}]}
+        old = {"module.repo.aws_s3_bucket.source", "module.reimagine_role.aws_iam_role.connector"}
+        self.assertEqual(terraform.only_deletes(moved, old), ["module.repo[0].aws_s3_bucket.source", "module.reimagine_role[0].aws_iam_role.connector"])
+        with self.assertRaises(Stop):  # another module's [0] is not renamed
+            terraform.only_deletes(plan(("module.neptune_graph[0].aws_vpc.graph", ["delete"])), {"module.neptune_graph.aws_vpc.graph"})
+
     def test_inits_across_runs_wait_for_each_other(self):
         import os
         import threading

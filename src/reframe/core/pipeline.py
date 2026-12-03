@@ -147,7 +147,8 @@ def work(ctx: Context, on_resources: Callable[[], Any] | None = None) -> Outcome
     tf.variables("bootstrap", {"region": state["region"], "project": state["project"], "run": run, "state_bucket": names["state_bucket"]})
     tf.apply("bootstrap", ctx.changes)
     tf.variables("project", {"region": state["region"], "project": state["project"], "run": run, **(state["graph"]["variables"])})
-    if state["graph"].get("kind") == "new" and not any(".aws_vpc." in f".{a}" for a in ctx.folder.load("terraform/project/created.json") or []):
+    # the VPC is looked for in the project's state: the record lists what a plan was to make, made or not (P1-32)
+    if state["graph"].get("kind") == "new" and not any(i["type"] == "aws_vpc" for i in tf.inventory("project", ctx.backend())):
         from reframe.infrastructure import network  # the VPC is not made yet: room for it, before the apply (P1-27)
         network.need_a_vpc(ctx.aws, state["region"])
     outputs = tf.apply("project", ctx.changes, ctx.backend())["outputs"]

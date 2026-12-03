@@ -194,14 +194,14 @@ class Terraform:
         self.init(root, backend)
 
         def unrecorded(plan: dict[str, Any]) -> list[str]:
-            return sorted(c["address"] for c in _managed(plan) if c["change"]["actions"] == ["delete"] and c["address"] not in created)
+            return sorted(c["address"] for c in _managed(plan) if c["change"]["actions"] == ["delete"] and not recorded(c, created))
 
         def destroy_plan() -> tuple[dict[str, Any], list[str]]:
             plan = self.plan(root, destroy=True, targets=targets)
             left = unrecorded(plan) if not targets else []
             if left:  # destroy only what this run recorded; the targeted plan is checked again below
-                recorded = sorted(c["address"] for c in _managed(plan) if c["address"] in created)
-                plan = self.plan(root, destroy=True, targets=recorded) if recorded else {"resource_changes": []}
+                mine = sorted(c["address"] for c in _managed(plan) if recorded(c, created))
+                plan = self.plan(root, destroy=True, targets=mine) if mine else {"resource_changes": []}
             return plan, left
 
         def check_and_destroy() -> dict[str, Any]:
@@ -295,12 +295,25 @@ def outputs_change(plan: dict[str, Any]) -> bool:
     return any((change.get("actions") or ["no-op"]) != ["no-op"] for change in (plan.get("output_changes") or {}).values())
 
 
+# Modules the project root renamed with `moved` blocks (P1-31, 1 December 2026): a run recorded before then holds the old address
+MOVED = ("module.repo", "module.reimagine_role")
+
+
+def recorded(change: dict[str, Any], created: set[str]) -> bool:
+    """Whether a planned change is to a resource this run recorded, under its address now, the address Terraform says it
+    moved from, or the address it had before the `moved` blocks."""
+    names = {change["address"], change.get("previous_address") or ""}
+    for module in MOVED:
+        names |= {n.replace(f"{module}[0].", f"{module}.", 1) for n in list(names) if n.startswith(f"{module}[0].")}
+    return bool(names & created)
+
+
 def only_deletes(plan: dict[str, Any], created: set[str]) -> list[str]:
     """The addresses a destroy plan deletes. Anything else, or anything this run did not create, is refused."""
     deleted, refused = [], []
     for change in _managed(plan):
         actions = change["change"]["actions"]
-        if actions == ["delete"] and change["address"] in created:
+        if actions == ["delete"] and recorded(change, created):
             deleted.append(change["address"])
         elif actions != ["no-op"]:
             refused.append(f"{change['address']} ({'/'.join(actions)})")
