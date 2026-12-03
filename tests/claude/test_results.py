@@ -176,6 +176,18 @@ class NetworkTest(unittest.TestCase):
         self.assertEqual(waited, 90)
         self.assertIn("Name=description,Values=AWS Lambda VPC ENI-reframe-x-kgload*", aws.args)
 
+    def test_a_loader_in_another_runs_network_is_found_by_its_name_alone(self):
+        from reframe.infrastructure import network
+
+        class Aws:
+            def read(self, *args):
+                self.args = args
+                return {"NetworkInterfaces": []}
+        aws = Aws()
+        network.wait_for_lambda_interfaces(aws, None, "reframe-x-kgload", sleep=lambda s: None, clock=lambda: 0)
+        self.assertFalse(any(a.startswith("Name=vpc-id") for a in aws.args))
+        self.assertIn("Name=description,Values=AWS Lambda VPC ENI-reframe-x-kgload*", aws.args)
+
 
 if __name__ == "__main__":
     unittest.main()

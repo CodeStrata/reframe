@@ -71,13 +71,14 @@ def delete_interfaces(aws: Aws, changes: Changes, vpc_id: str) -> list[str]:
     return deleted
 
 
-def wait_for_lambda_interfaces(aws: Aws, vpc_id: str, function: str, timeout: float = 2700, poll: float = 30,
+def wait_for_lambda_interfaces(aws: Aws, vpc_id: str | None, function: str, timeout: float = 2700, poll: float = 30,
                                sleep=time.sleep, clock=time.time) -> int:
     """After the graph loader is deleted, AWS keeps its network interfaces for a while (spike P2-02) and the subnets and
     security groups cannot be deleted until they go. Waits until none is left; returns the seconds waited."""
     started = clock()
     while True:
-        reply = aws.read("ec2", "describe-network-interfaces", "--filters", f"Name=vpc-id,Values={vpc_id}",
+        # a loader in another run's network (P1-31) is found by its function's name alone, which is the run's own
+        reply = aws.read("ec2", "describe-network-interfaces", "--filters", *([f"Name=vpc-id,Values={vpc_id}"] if vpc_id else []),
                          "Name=interface-type,Values=lambda", f"Name=description,Values=AWS Lambda VPC ENI-{function}*")
         if not reply.get("NetworkInterfaces"):
             return int(clock() - started)

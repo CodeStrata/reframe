@@ -160,6 +160,8 @@ def ask(ctx: Context, prompt: Callable[[str], str], say: Callable[[str], None]) 
     ctx.folder.save("teardown/inventory.json", items)
     if not items:
         say("This run has no AWS resources left to delete.\n")
+        if not ctx.state.get("torn_down"):  # nothing of it is left, so another run it reused can be torn down (P1-31)
+            ctx.folder.update(torn_down=iso(), stage="torn down")
         return None
     loaded = ((ctx.state.get("claude") or {}).get("graph") or {})
     existing = (ctx.state.get("graph") or {}).get("kind") == "existing"
@@ -178,6 +180,12 @@ def ask(ctx: Context, prompt: Callable[[str], str], say: Callable[[str], None]) 
     ctx.folder.save("teardown/consents.json", consents)
     ctx.folder.event("teardown_consent", resources=len(items), sha256=consent["sha256"][:16])
     return items
+
+
+def _left(done: dict[str, Any]) -> str:
+    """What a destroy left because the run has no record of making it: named, never deleted."""
+    left = done.get("left") or []
+    return (f"; left {len(left)} this run has no record of making, so Reframe did not delete them: " + ", ".join(left)) if left else ""
 
 
 def delete(ctx: Context, consented: list[dict[str, Any]], say: Callable[[str], None]) -> dict[str, Any]:
@@ -213,8 +221,8 @@ def delete(ctx: Context, consented: list[dict[str, Any]], say: Callable[[str], N
         function = next((i["name"] for i in project_items if i["type"] == "aws_lambda_function"), None)
         deleted = tf.destroy("project", ctx.changes, ctx.backend(), targets=["module.graph_loader"], step="terraform-project-destroy-graph-loader")["deleted"]
         step("Claude's graph loader (Terraform)", f"destroyed {len(deleted)}")
-        vpc = tf.vpc_id(project_items)
-        if vpc and function:
+        vpc = tf.vpc_id(project_items)  # None when the loader ran in another run's network (P1-31): its interfaces are found by name
+        if function:
             waited = network.wait_for_lambda_interfaces(ctx.aws, vpc, function)
             step("graph loader's network interfaces", f"released after {waited // 60} min {waited % 60} s")
     objects = [i["name"] for i in consented if i["from"] == "the run's receipts"]
@@ -228,16 +236,16 @@ def delete(ctx: Context, consented: list[dict[str, Any]], say: Callable[[str], N
                 if removed:
                     step("network interfaces left by AWS Transform", f"deleted {len(removed)}")
             try:
-                deleted = tf.destroy("project", ctx.changes, ctx.backend())["deleted"]
-                step("project resources (Terraform)", f"destroyed {len(deleted)}")
+                done = tf.destroy("project", ctx.changes, ctx.backend())
+                step("project resources (Terraform)", f"destroyed {len(done['deleted'])}" + _left(done))
                 break
             except Stop as stop:
                 if stop.outcome is not Outcome.UNCERTAIN or attempt == 3:
                     raise
                 step("project resources (Terraform)", f"stopped part way (attempt {attempt}); planning again for what is left")
     if any(i["from"].startswith("Terraform bootstrap") for i in consented):
-        deleted = tf.destroy("bootstrap", ctx.changes)["deleted"]
-        step("state bucket (Terraform)", f"destroyed {len(deleted)}")
+        done = tf.destroy("bootstrap", ctx.changes)
+        step("state bucket (Terraform)", f"destroyed {len(done['deleted'])}" + _left(done))
     left: dict[str, Any]
     try:
         left = network.leftovers(ctx.aws, ctx.folder.root.name, state["project"])
