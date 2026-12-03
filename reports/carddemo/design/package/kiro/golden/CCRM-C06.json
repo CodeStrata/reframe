@@ -1,0 +1,817 @@
+{
+ "dataset": "CCRM-C06-GD",
+ "capability": "CCRM-C06",
+ "title": "View a card's details",
+ "status": "draft",
+ "runs_as": "online",
+ "expected_from": "the rules",
+ "note": "The expected outputs come from the reconciled rules and their worked examples, not from running the legacy programs: equivalence is asserted from the rules, not proven against the legacy system (P4-13 may capture real outputs).",
+ "cases": [
+  {
+   "id": "CCRM-C06-GD-01",
+   "capability": "CCRM-C06",
+   "rule": "CCRM-BR-061",
+   "rule_class": "business rule",
+   "from": "worked example 1 of CCRM-BR-061",
+   "program": "COCRDSLC",
+   "source": [
+    "app/cbl/COCRDSLC.cbl:268-299",
+    "app/cbl/COCRDSLC.cbl:304-381",
+    "app/cbl/COCRDSLC.cbl:394-406",
+    "app/cbl/COCRDSLC.cbl:457-497",
+    "app/cbl/COCRDSLC.cbl:502-531",
+    "app/cbl/COCRDSLC.cbl:563-577",
+    "app/cbl/COCRDSLC.cbl:838-848",
+    "app/cbl/COCRDSLC.cbl:126-132",
+    "app/cbl/COCRDLIC.cbl:183-184"
+   ],
+   "input": [
+    {
+     "field": "Coming from",
+     "value": "card list 'COCRDLIC'",
+     "kind": "text"
+    },
+    {
+     "field": "Selected account",
+     "value": "00000012345",
+     "kind": "id"
+    },
+    {
+     "field": "Selected card",
+     "value": "4111111111111111",
+     "kind": "id"
+    }
+   ],
+   "expected": {
+    "outcome": "The card is looked up and its details are shown; the account and card fields cannot be changed.",
+    "literals": [],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-CARD-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "CCRM-C06-AC-01"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "CCRM-C06-GD-02",
+   "capability": "CCRM-C06",
+   "rule": "CCRM-BR-062",
+   "rule_class": "formatting",
+   "from": "worked example 1 of CCRM-BR-062",
+   "program": "COCRDSLC",
+   "source": [
+    "app/cbl/COCRDSLC.cbl:268-299",
+    "app/cbl/COCRDSLC.cbl:304-381",
+    "app/cbl/COCRDSLC.cbl:394-406",
+    "app/cbl/COCRDSLC.cbl:457-497",
+    "app/cbl/COCRDSLC.cbl:502-531",
+    "app/cbl/COCRDSLC.cbl:563-577",
+    "app/cbl/COCRDSLC.cbl:838-848",
+    "app/cbl/COCRDSLC.cbl:126-132",
+    "app/cbl/COCRDLIC.cbl:183-184"
+   ],
+   "input": [
+    {
+     "field": "Coming from",
+     "value": "main menu 'COMEN01C'",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Empty search screen with 'Please enter Account and Card Number'.",
+    "literals": [
+     "Please enter Account and Card Number"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-CARD-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "CCRM-C06-AC-02"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "CCRM-C06-GD-03",
+   "capability": "CCRM-C06",
+   "rule": "CCRM-BR-065",
+   "rule_class": "business rule",
+   "from": "worked example 1 of CCRM-BR-065",
+   "program": "COCRDSLC",
+   "source": [
+    "app/cbl/COCRDSLC.cbl:636-640",
+    "app/cbl/COCRDSLC.cbl:647-661",
+    "app/cbl/COCRDSLC.cbl:691-702",
+    "app/cbl/COCRDSLC.cbl:142-143",
+    "app/cbl/COCRDSLC.cbl:360-363",
+    "app/cbl/COCRDSLC.cbl:541-551"
+   ],
+   "input": [
+    {
+     "field": "Account number",
+     "value": "(blank)",
+     "kind": "id"
+    },
+    {
+     "field": "Card number",
+     "value": "*",
+     "kind": "id"
+    }
+   ],
+   "expected": {
+    "outcome": "No lookup; both fields show '*' in red; message 'No input received'.",
+    "literals": [
+     "*",
+     "No input received"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-CARD-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "CCRM-C06-AC-04"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "CCRM-C06-GD-04",
+   "capability": "CCRM-C06",
+   "rule": "CCRM-BR-065",
+   "rule_class": "business rule",
+   "from": "worked example 2 of CCRM-BR-065",
+   "program": "COCRDSLC",
+   "source": [
+    "app/cbl/COCRDSLC.cbl:636-640",
+    "app/cbl/COCRDSLC.cbl:647-661",
+    "app/cbl/COCRDSLC.cbl:691-702",
+    "app/cbl/COCRDSLC.cbl:142-143",
+    "app/cbl/COCRDSLC.cbl:360-363",
+    "app/cbl/COCRDSLC.cbl:541-551"
+   ],
+   "input": [
+    {
+     "field": "Account number",
+     "value": "00000000000",
+     "kind": "id"
+    },
+    {
+     "field": "Card number",
+     "value": "(blank)",
+     "kind": "id"
+    }
+   ],
+   "expected": {
+    "outcome": "Zero counts as blank: message 'No input received'.",
+    "literals": [
+     "No input received"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-CARD-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "CCRM-C06-AC-05"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "CCRM-C06-GD-05",
+   "capability": "CCRM-C06",
+   "rule": "CCRM-BR-066",
+   "rule_class": "formatting",
+   "from": "worked example 1 of CCRM-BR-066",
+   "program": "COCRDSLC",
+   "source": [
+    "app/cbl/COCRDSLC.cbl:736-773",
+    "app/cbl/COCRDSLC.cbl:97-121",
+    "app/cbl/COCRDSLC.cbl:126-130",
+    "app/cbl/COCRDSLC.cbl:151-154",
+    "app/cbl/COCRDSLC.cbl:339-345",
+    "app/cbl/COCRDSLC.cbl:364-368"
+   ],
+   "input": [
+    {
+     "field": "Card number",
+     "value": "4111111111111111 (on file)",
+     "kind": "id"
+    }
+   ],
+   "expected": {
+    "outcome": "Card details are shown with 'Displaying requested details'.",
+    "literals": [
+     "Displaying requested details"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-CARD-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "CCRM-C06-AC-06"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "CCRM-C06-GD-06",
+   "capability": "CCRM-C06",
+   "rule": "CCRM-BR-067",
+   "rule_class": "business rule",
+   "from": "worked example 1 of CCRM-BR-067",
+   "program": "COCRDSLC",
+   "source": [
+    "app/cbl/COCRDSLC.cbl:736-773",
+    "app/cbl/COCRDSLC.cbl:97-121",
+    "app/cbl/COCRDSLC.cbl:126-130",
+    "app/cbl/COCRDSLC.cbl:151-154",
+    "app/cbl/COCRDSLC.cbl:339-345",
+    "app/cbl/COCRDSLC.cbl:364-368"
+   ],
+   "input": [
+    {
+     "field": "Account number",
+     "value": "00000000001",
+     "kind": "id"
+    },
+    {
+     "field": "Card number",
+     "value": "4999999999999999 (not on file)",
+     "kind": "id"
+    }
+   ],
+   "expected": {
+    "outcome": "Both fields red; message 'Did not find cards for this search condition'.",
+    "literals": [
+     "Did not find cards for this search condition"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-CARD-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "CCRM-C06-AC-07"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "CCRM-C06-GD-07",
+   "capability": "CCRM-C06",
+   "rule": "CCRM-BR-071",
+   "rule_class": "legacy interaction",
+   "from": "decision table 1, row 1",
+   "program": "COCRDSLC",
+   "source": [
+    "app/cbl/COCRDSLC.cbl:283-299",
+    "app/cbl/COCRDSLC.cbl:303-334",
+    "app/cbl/COCRDSLC.cbl:163-186",
+    "app/cpy/CSSTRPFY.cpy:34-35",
+    "app/cpy/CSSTRPFY.cpy:58-59",
+    "app/cpy/COCOM01Y.cpy:27-28"
+   ],
+   "input": [
+    {
+     "field": "Key pressed",
+     "value": "PF3 or PF15",
+     "kind": "status"
+    },
+    {
+     "field": "Session context",
+     "value": "any",
+     "kind": "text"
+    },
+    {
+     "field": "Entered from",
+     "value": "any",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Return to the calling program, or to the main menu 'COMEN01C' when none is recorded",
+    "literals": [
+     "COMEN01C"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-CARD-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "CCRM-C06-GD-08",
+   "capability": "CCRM-C06",
+   "rule": "CCRM-BR-061",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 2",
+   "program": "COCRDSLC",
+   "source": [
+    "app/cbl/COCRDSLC.cbl:268-299",
+    "app/cbl/COCRDSLC.cbl:304-381",
+    "app/cbl/COCRDSLC.cbl:394-406",
+    "app/cbl/COCRDSLC.cbl:457-497",
+    "app/cbl/COCRDSLC.cbl:502-531",
+    "app/cbl/COCRDSLC.cbl:563-577",
+    "app/cbl/COCRDSLC.cbl:838-848",
+    "app/cbl/COCRDSLC.cbl:126-132",
+    "app/cbl/COCRDLIC.cbl:183-184"
+   ],
+   "input": [
+    {
+     "field": "Key pressed",
+     "value": "not PF3",
+     "kind": "status"
+    },
+    {
+     "field": "Session context",
+     "value": "first entry",
+     "kind": "text"
+    },
+    {
+     "field": "Entered from",
+     "value": "card list (COCRDLIC)",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Look up the selected card at once and display its details with account and card fields protected",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-CARD-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "CCRM-C06-GD-09",
+   "capability": "CCRM-C06",
+   "rule": "CCRM-BR-062",
+   "rule_class": "formatting",
+   "from": "decision table 1, row 3",
+   "program": "COCRDSLC",
+   "source": [
+    "app/cbl/COCRDSLC.cbl:268-299",
+    "app/cbl/COCRDSLC.cbl:304-381",
+    "app/cbl/COCRDSLC.cbl:394-406",
+    "app/cbl/COCRDSLC.cbl:457-497",
+    "app/cbl/COCRDSLC.cbl:502-531",
+    "app/cbl/COCRDSLC.cbl:563-577",
+    "app/cbl/COCRDSLC.cbl:838-848",
+    "app/cbl/COCRDSLC.cbl:126-132",
+    "app/cbl/COCRDLIC.cbl:183-184"
+   ],
+   "input": [
+    {
+     "field": "Key pressed",
+     "value": "not PF3",
+     "kind": "status"
+    },
+    {
+     "field": "Session context",
+     "value": "first entry",
+     "kind": "text"
+    },
+    {
+     "field": "Entered from",
+     "value": "anywhere other than the card list",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Display the screen without a lookup, prompting 'Please enter Account and Card Number'",
+    "literals": [
+     "Please enter Account and Card Number"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-CARD-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "CCRM-C06-GD-10",
+   "capability": "CCRM-C06",
+   "rule": "CCRM-BR-063",
+   "rule_class": "legacy interaction",
+   "from": "decision table 1, row 4",
+   "program": "COCRDSLC",
+   "source": [
+    "app/cbl/COCRDSLC.cbl:268-299",
+    "app/cbl/COCRDSLC.cbl:304-381",
+    "app/cbl/COCRDSLC.cbl:394-406",
+    "app/cbl/COCRDSLC.cbl:457-497",
+    "app/cbl/COCRDSLC.cbl:502-531",
+    "app/cbl/COCRDSLC.cbl:563-577",
+    "app/cbl/COCRDSLC.cbl:838-848",
+    "app/cbl/COCRDSLC.cbl:126-132",
+    "app/cbl/COCRDLIC.cbl:183-184"
+   ],
+   "input": [
+    {
+     "field": "Key pressed",
+     "value": "not PF3",
+     "kind": "status"
+    },
+    {
+     "field": "Session context",
+     "value": "re-entry",
+     "kind": "text"
+    },
+    {
+     "field": "Entered from",
+     "value": "any",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Validate the entered account and card number, then look up and display the card or redisplay with the error",
+    "literals": [],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-CARD-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "CCRM-C06-GD-11",
+   "capability": "CCRM-C06",
+   "rule": "CCRM-BR-069",
+   "rule_class": "legacy interaction",
+   "from": "decision table 1, row 5",
+   "program": "COCRDSLC",
+   "source": [
+    "app/cbl/COCRDSLC.cbl:268-299",
+    "app/cbl/COCRDSLC.cbl:304-381",
+    "app/cbl/COCRDSLC.cbl:394-406",
+    "app/cbl/COCRDSLC.cbl:457-497",
+    "app/cbl/COCRDSLC.cbl:502-531",
+    "app/cbl/COCRDSLC.cbl:563-577",
+    "app/cbl/COCRDSLC.cbl:838-848",
+    "app/cbl/COCRDSLC.cbl:126-132",
+    "app/cbl/COCRDLIC.cbl:183-184"
+   ],
+   "input": [
+    {
+     "field": "Key pressed",
+     "value": "not PF3",
+     "kind": "status"
+    },
+    {
+     "field": "Session context",
+     "value": "neither first entry nor re-entry",
+     "kind": "text"
+    },
+    {
+     "field": "Entered from",
+     "value": "any",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Show 'UNEXPECTED DATA SCENARIO' and end the conversation",
+    "literals": [
+     "UNEXPECTED DATA SCENARIO"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-CARD-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "CCRM-C06-GD-12",
+   "capability": "CCRM-C06",
+   "rule": "CCRM-BR-065",
+   "rule_class": "business rule",
+   "from": "decision table 2, row 1",
+   "program": "COCRDSLC",
+   "source": [
+    "app/cbl/COCRDSLC.cbl:636-640",
+    "app/cbl/COCRDSLC.cbl:647-661",
+    "app/cbl/COCRDSLC.cbl:691-702",
+    "app/cbl/COCRDSLC.cbl:142-143",
+    "app/cbl/COCRDSLC.cbl:360-363",
+    "app/cbl/COCRDSLC.cbl:541-551"
+   ],
+   "input": [
+    {
+     "field": "Account and card fields",
+     "value": "both blank, '*' or zero",
+     "kind": "id"
+    },
+    {
+     "field": "Card file read result",
+     "value": "not read",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Reject; '*' in red in both fields; 'No input received'",
+    "literals": [
+     "*",
+     "No input received"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-CARD-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "CCRM-C06-GD-13",
+   "capability": "CCRM-C06",
+   "rule": "CCRM-BR-066",
+   "rule_class": "formatting",
+   "from": "decision table 2, row 2",
+   "program": "COCRDSLC",
+   "source": [
+    "app/cbl/COCRDSLC.cbl:736-773",
+    "app/cbl/COCRDSLC.cbl:97-121",
+    "app/cbl/COCRDSLC.cbl:126-130",
+    "app/cbl/COCRDSLC.cbl:151-154",
+    "app/cbl/COCRDSLC.cbl:339-345",
+    "app/cbl/COCRDSLC.cbl:364-368"
+   ],
+   "input": [
+    {
+     "field": "Account and card fields",
+     "value": "entered",
+     "kind": "id"
+    },
+    {
+     "field": "Card file read result",
+     "value": "card found",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Show details with 'Displaying requested details'",
+    "literals": [
+     "Displaying requested details"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-CARD-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "CCRM-C06-GD-14",
+   "capability": "CCRM-C06",
+   "rule": "CCRM-BR-067",
+   "rule_class": "business rule",
+   "from": "decision table 2, row 3",
+   "program": "COCRDSLC",
+   "source": [
+    "app/cbl/COCRDSLC.cbl:736-773",
+    "app/cbl/COCRDSLC.cbl:97-121",
+    "app/cbl/COCRDSLC.cbl:126-130",
+    "app/cbl/COCRDSLC.cbl:151-154",
+    "app/cbl/COCRDSLC.cbl:339-345",
+    "app/cbl/COCRDSLC.cbl:364-368"
+   ],
+   "input": [
+    {
+     "field": "Account and card fields",
+     "value": "entered",
+     "kind": "id"
+    },
+    {
+     "field": "Card file read result",
+     "value": "not found",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Reject; both fields red; 'Did not find cards for this search condition' unless a message is already set",
+    "literals": [
+     "Did not find cards for this search condition"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-CARD-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "CCRM-C06-GD-15",
+   "capability": "CCRM-C06",
+   "rule": "CCRM-BR-068",
+   "rule_class": "error handling",
+   "from": "decision table 2, row 4",
+   "program": "COCRDSLC",
+   "source": [
+    "app/cbl/COCRDSLC.cbl:736-773",
+    "app/cbl/COCRDSLC.cbl:97-121",
+    "app/cbl/COCRDSLC.cbl:126-130",
+    "app/cbl/COCRDSLC.cbl:151-154",
+    "app/cbl/COCRDSLC.cbl:339-345",
+    "app/cbl/COCRDSLC.cbl:364-368"
+   ],
+   "input": [
+    {
+     "field": "Account and card fields",
+     "value": "entered",
+     "kind": "id"
+    },
+    {
+     "field": "Card file read result",
+     "value": "other read failure",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Reject; account field red; 'File Error: READ on CARDDAT returned RESP <code>,RESP2 <code>'",
+    "literals": [
+     "File Error: READ on CARDDAT returned RESP <code>,RESP2 <code>"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-CARD-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  }
+ ],
+ "uncovered": [
+  {
+   "table": 2,
+   "input": [
+    {
+     "field": "Account and card fields",
+     "value": "only one of account or card blank, '*' or zero",
+     "kind": "id"
+    },
+    {
+     "field": "Card file read result",
+     "value": "not read",
+     "kind": "status"
+    }
+   ],
+   "note": "R7 says the entries are validated, but no rule on the card detail screen says what is shown when only one search field is missing or when a field is not in the expected format."
+  }
+ ],
+ "counts": {
+  "cases": 15,
+  "edge": 9,
+  "from_examples": 6,
+  "from_tables": 9,
+  "uncovered": 1
+ }
+}

@@ -1,0 +1,343 @@
+{
+ "dataset": "UP-C08-GD",
+ "capability": "UP-C08",
+ "title": "Convert dates between YYYYMMDD and YYYY-MM-DD",
+ "status": "draft",
+ "runs_as": "scheduled job",
+ "expected_from": "the rules",
+ "note": "The expected outputs come from the reconciled rules and their worked examples, not from running the legacy programs: equivalence is asserted from the rules, not proven against the legacy system (P4-13 may capture real outputs).",
+ "cases": [
+  {
+   "id": "UP-C08-GD-01",
+   "capability": "UP-C08",
+   "rule": "UP-BR-038",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 1",
+   "program": "COBDATFT",
+   "source": [
+    "app/asm/COBDATFT.asm:30-54",
+    "app/maclib/COCDATFT.mac:17-23",
+    "app/cbl/CBACT01C.cbl:223-233"
+   ],
+   "input": [
+    {
+     "field": "Input type",
+     "value": "'1'",
+     "kind": "status"
+    },
+    {
+     "field": "Output type",
+     "value": "not '2'",
+     "kind": "status"
+    },
+    {
+     "field": "5th position of input date",
+     "value": "not '-'",
+     "kind": "date"
+    }
+   ],
+   "expected": {
+    "outcome": "Return YYYY-MM-DD in first 10 positions",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBDATFT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "UP-C08-GD-02",
+   "capability": "UP-C08",
+   "rule": "UP-BR-040",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 2",
+   "program": "COBDATFT",
+   "source": [
+    "app/asm/COBDATFT.asm:30-39",
+    "app/asm/COBDATFT.asm:46-50",
+    "app/asm/COBDATFT.asm:55-62"
+   ],
+   "input": [
+    {
+     "field": "Input type",
+     "value": "'1'",
+     "kind": "status"
+    },
+    {
+     "field": "Output type",
+     "value": "'2'",
+     "kind": "status"
+    },
+    {
+     "field": "5th position of input date",
+     "value": "any",
+     "kind": "date"
+    }
+   ],
+   "expected": {
+    "outcome": "No conversion; 'INVALID INPUT'; return code 0",
+    "literals": [
+     "INVALID INPUT"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBDATFT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "UP-C08-GD-03",
+   "capability": "UP-C08",
+   "rule": "UP-BR-040",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 3",
+   "program": "COBDATFT",
+   "source": [
+    "app/asm/COBDATFT.asm:30-39",
+    "app/asm/COBDATFT.asm:46-50",
+    "app/asm/COBDATFT.asm:55-62"
+   ],
+   "input": [
+    {
+     "field": "Input type",
+     "value": "'1'",
+     "kind": "status"
+    },
+    {
+     "field": "Output type",
+     "value": "any",
+     "kind": "status"
+    },
+    {
+     "field": "5th position of input date",
+     "value": "'-'",
+     "kind": "date"
+    }
+   ],
+   "expected": {
+    "outcome": "No conversion; 'INVALID INPUT'; return code 0",
+    "literals": [
+     "INVALID INPUT"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBDATFT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "UP-C08-GD-04",
+   "capability": "UP-C08",
+   "rule": "UP-BR-039",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 4",
+   "program": "COBDATFT",
+   "source": [
+    "app/asm/COBDATFT.asm:30-54",
+    "app/maclib/COCDATFT.mac:17-23",
+    "app/cbl/CBACT01C.cbl:223-233"
+   ],
+   "input": [
+    {
+     "field": "Input type",
+     "value": "'2'",
+     "kind": "status"
+    },
+    {
+     "field": "Output type",
+     "value": "not '1'",
+     "kind": "status"
+    },
+    {
+     "field": "5th position of input date",
+     "value": "any",
+     "kind": "date"
+    }
+   ],
+   "expected": {
+    "outcome": "Return YYYYMMDD in first 8 positions",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBDATFT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "UP-C08-GD-05",
+   "capability": "UP-C08",
+   "rule": "UP-BR-041",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 5",
+   "program": "COBDATFT",
+   "source": [
+    "app/asm/COBDATFT.asm:30-39",
+    "app/asm/COBDATFT.asm:46-50",
+    "app/asm/COBDATFT.asm:55-62"
+   ],
+   "input": [
+    {
+     "field": "Input type",
+     "value": "'2'",
+     "kind": "status"
+    },
+    {
+     "field": "Output type",
+     "value": "'1'",
+     "kind": "status"
+    },
+    {
+     "field": "5th position of input date",
+     "value": "any",
+     "kind": "date"
+    }
+   ],
+   "expected": {
+    "outcome": "No conversion; 'INVALID INPUT'; return code 0",
+    "literals": [
+     "INVALID INPUT"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBDATFT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "UP-C08-GD-06",
+   "capability": "UP-C08",
+   "rule": "UP-BR-037",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 6",
+   "program": "COBDATFT",
+   "source": [
+    "app/asm/COBDATFT.asm:30-54",
+    "app/maclib/COCDATFT.mac:17-23",
+    "app/cbl/CBACT01C.cbl:223-233"
+   ],
+   "input": [
+    {
+     "field": "Input type",
+     "value": "other",
+     "kind": "status"
+    },
+    {
+     "field": "Output type",
+     "value": "any",
+     "kind": "status"
+    },
+    {
+     "field": "5th position of input date",
+     "value": "any",
+     "kind": "date"
+    }
+   ],
+   "expected": {
+    "outcome": "Reject with 'INVALID INPUT'; return code 0",
+    "literals": [
+     "INVALID INPUT"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBDATFT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  }
+ ],
+ "uncovered": [
+  {
+   "table": 1,
+   "input": [
+    {
+     "field": "Input type",
+     "value": "'2'",
+     "kind": "status"
+    },
+    {
+     "field": "Output type",
+     "value": "not '1'",
+     "kind": "status"
+    },
+    {
+     "field": "5th position of input date",
+     "value": "not '-'",
+     "kind": "date"
+    }
+   ],
+   "note": "A dashed request whose date has no dashes is still converted because the dash check is commented out; an expert should confirm whether this must be rejected."
+  }
+ ],
+ "counts": {
+  "cases": 6,
+  "edge": 4,
+  "from_examples": 0,
+  "from_tables": 6,
+  "uncovered": 1
+ }
+}

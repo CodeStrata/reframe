@@ -1,0 +1,496 @@
+{
+ "dataset": "TTRDM-C12-GD",
+ "capability": "TTRDM-C12",
+ "title": "Find a transaction type to maintain",
+ "status": "draft",
+ "runs_as": "online",
+ "expected_from": "the rules",
+ "note": "The expected outputs come from the reconciled rules and their worked examples, not from running the legacy programs: equivalence is asserted from the rules, not proven against the legacy system (P4-13 may capture real outputs).",
+ "cases": [
+  {
+   "id": "TTRDM-C12-GD-01",
+   "capability": "TTRDM-C12",
+   "rule": "TTRDM-BR-121",
+   "rule_class": "formatting",
+   "from": "worked example 1 of TTRDM-BR-121",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:366-374",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:405-419",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:429-460",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:465-478",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:548-555",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:298-327",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1060-1066",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1213-1218",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1237-1240",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1276-1295",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1580-1589",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:147-148"
+   ],
+   "input": [
+    {
+     "field": "Coming from",
+     "value": "COADM01C (admin menu option 6)",
+     "kind": "text"
+    }
+   ],
+   "expected": {
+    "outcome": "Empty search screen, only the code field editable, message 'Enter transaction type to be maintained'.",
+    "literals": [
+     "Enter transaction type to be maintained"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL",
+     "S-APP-SHELL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C12-AC-01"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C12-GD-02",
+   "capability": "TTRDM-C12",
+   "rule": "TTRDM-BR-121",
+   "rule_class": "formatting",
+   "from": "worked example 2 of TTRDM-BR-121",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:366-374",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:405-419",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:429-460",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:465-478",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:548-555",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:298-327",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1060-1066",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1213-1218",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1237-1240",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1276-1295",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1580-1589",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:147-148"
+   ],
+   "input": [
+    {
+     "field": "Coming from",
+     "value": "COTRTLIC",
+     "kind": "text"
+    },
+    {
+     "field": "First time in",
+     "value": "yes",
+     "kind": "date"
+    }
+   ],
+   "expected": {
+    "outcome": "Saved context cleared; search screen with 'Enter transaction type to be maintained'.",
+    "literals": [
+     "Enter transaction type to be maintained"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL",
+     "S-APP-SHELL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C12-AC-02"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C12-GD-03",
+   "capability": "TTRDM-C12",
+   "rule": "TTRDM-BR-127",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-127",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:667-684",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:712-737",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:820-842",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:907-976",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:296-301",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:94-97",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1331-1340"
+   ],
+   "input": [
+    {
+     "field": "Transaction type code entered",
+     "value": "'5'",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "The code becomes '05' and transaction type '05' is looked up.",
+    "literals": [
+     "05"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C12-AC-05"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C12-GD-04",
+   "capability": "TTRDM-C12",
+   "rule": "TTRDM-BR-127",
+   "rule_class": "business rule",
+   "from": "worked example 2 of TTRDM-BR-127",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:667-684",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:712-737",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:820-842",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:907-976",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:296-301",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:94-97",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1331-1340"
+   ],
+   "input": [
+    {
+     "field": "Transaction type code entered",
+     "value": "'12'",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "The code stays '12' and transaction type '12' is looked up.",
+    "literals": [
+     "12"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C12-AC-06"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C12-GD-05",
+   "capability": "TTRDM-C12",
+   "rule": "TTRDM-BR-131",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-131",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1447-1530",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:978-997",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:503-508",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:524-533",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1210-1236",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:145-176",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1053-1055"
+   ],
+   "input": [
+    {
+     "field": "Transaction type entered",
+     "value": "42",
+     "kind": "status"
+    },
+    {
+     "field": "Table holds type 42",
+     "value": "no",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Message 'No record found for this key in database' with prompt 'Press F05 to add. F12 to cancel'.",
+    "literals": [
+     "No record found for this key in database",
+     "Press F05 to add. F12 to cancel"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [
+    "TTRDM-C12-AC-08"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C12-GD-06",
+   "capability": "TTRDM-C12",
+   "rule": "TTRDM-BR-124",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 1",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:667-684",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:712-737",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:820-842",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:907-976",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:296-301",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:94-97",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1331-1340"
+   ],
+   "input": [
+    {
+     "field": "Code supplied (not blank or '*')",
+     "value": "No",
+     "kind": "status"
+    },
+    {
+     "field": "Code is numeric",
+     "value": "-",
+     "kind": "status"
+    },
+    {
+     "field": "Code is zero",
+     "value": "-",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Show 'Tran Type code must be supplied.', '*' in red, ask again for a search key",
+    "literals": [
+     "Tran Type code must be supplied.",
+     "*"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C12-GD-07",
+   "capability": "TTRDM-C12",
+   "rule": "TTRDM-BR-125",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 2",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:667-684",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:712-737",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:820-842",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:907-976",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:296-301",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:94-97",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1331-1340"
+   ],
+   "input": [
+    {
+     "field": "Code supplied (not blank or '*')",
+     "value": "Yes",
+     "kind": "status"
+    },
+    {
+     "field": "Code is numeric",
+     "value": "No",
+     "kind": "status"
+    },
+    {
+     "field": "Code is zero",
+     "value": "-",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Show 'Tran Type code must be numeric.', code in red, no lookup",
+    "literals": [
+     "Tran Type code must be numeric."
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C12-GD-08",
+   "capability": "TTRDM-C12",
+   "rule": "TTRDM-BR-126",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 3",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:667-684",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:712-737",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:820-842",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:907-976",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:296-301",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:94-97",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1331-1340"
+   ],
+   "input": [
+    {
+     "field": "Code supplied (not blank or '*')",
+     "value": "Yes",
+     "kind": "status"
+    },
+    {
+     "field": "Code is numeric",
+     "value": "Yes",
+     "kind": "status"
+    },
+    {
+     "field": "Code is zero",
+     "value": "Yes",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Show 'Tran Type code must not be zero.', code in red, no lookup",
+    "literals": [
+     "Tran Type code must not be zero."
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C12-GD-09",
+   "capability": "TTRDM-C12",
+   "rule": "TTRDM-BR-127",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 4",
+   "program": "COTRTUPC",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:667-684",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:712-737",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:820-842",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:907-976",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:296-301",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:94-97",
+    "app/app-transaction-type-db2/cbl/COTRTUPC.cbl:1331-1340"
+   ],
+   "input": [
+    {
+     "field": "Code supplied (not blank or '*')",
+     "value": "Yes",
+     "kind": "status"
+    },
+    {
+     "field": "Code is numeric",
+     "value": "Yes",
+     "kind": "status"
+    },
+    {
+     "field": "Code is zero",
+     "value": "No",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Accept, pad to two digits with a leading zero, look up the type",
+    "literals": [],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "screen",
+    "names": [
+     "S-TRANTYPE-DETAIL"
+    ],
+    "runs_as": "online"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  }
+ ],
+ "uncovered": [],
+ "counts": {
+  "cases": 9,
+  "edge": 4,
+  "from_examples": 5,
+  "from_tables": 4,
+  "uncovered": 0
+ }
+}

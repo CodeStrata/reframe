@@ -1,4801 +1,5325 @@
 # Tasks
 
-Build final capabilities first. Each task names its role and the IDs it implements.
+Build the capabilities in the order of replacement below, from their risk and what they touch (P4-12). Each task names its role and the IDs it implements.
 
-## ASGD-C01 Re-sequence transactions by card number (draft)
+## ABTP-C28 Validate a calendar date against a format mask (draft)
 
-- [ ] ASGD-C01-T1 [business-rules] Implement error handling and messages
+**Order of replacement:** 1 of 144, read-only. Read-only, so first: it touches nothing on the list; low risk.
+
+- [ ] ABTP-C28-T1 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - Ask the owner before carrying the historical artifacts: ABTP-BR-278, ABTP-BR-279, ABTP-BR-280, ABTP-BR-281, ABTP-BR-282, ABTP-BR-283, ABTP-BR-284, ABTP-BR-285.
+  - _Requirements: ABTP-REQ-F-240, ABTP-REQ-F-241, ABTP-REQ-F-242, ABTP-REQ-F-243, ABTP-REQ-F-244, ABTP-REQ-F-246, ABTP-REQ-F-245_
+  - _Rules: ABTP-BR-274, ABTP-BR-275, ABTP-BR-276, ABTP-BR-277, ABTP-BR-278, ABTP-BR-279, ABTP-BR-280, ABTP-BR-281, ABTP-BR-282, ABTP-BR-283, ABTP-BR-284, ABTP-BR-285, ABTP-BR-286_
+- [ ] ABTP-C28-T2 [business-rules] Implement error handling and messages
   - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: ASGD-REQ-F-002, ASGD-REQ-F-003_
-  - _Rules: ASGD-BR-002_
-- [ ] ASGD-C01-T2 [api] Build the scheduled job
-  - ASGD-BR-001: Produce a card-ordered extract of all transactions, sorted ascending by card number (16 characters) and then by transaction ID. Store it as a staging data set or a query or view that later steps read in that order. The new application does not have to copy the card number to the front of each record or use 350-byte fixed records. What matters is the sort order and that every transaction is included.
-  - _Requirements: ASGD-REQ-F-001_
-  - _Rules: ASGD-BR-001_
-  - _After: ASGD-C01-T1_
-- [ ] ASGD-C01-T3 [test-generation] Write a test for every acceptance criterion
-  - 2 acceptance criteria, each a test named by its ID.
-  - _Requirements: ASGD-REQ-F-001, ASGD-REQ-F-002, ASGD-REQ-F-003_
-  - _Criteria: ASGD-C01-AC-01, ASGD-C01-AC-02_
-  - _After: ASGD-C01-T1, ASGD-C01-T2_
-- [ ] ASGD-C01-T4 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: ASGD-REQ-F-001, ASGD-REQ-F-002, ASGD-REQ-F-003_
-  - _After: ASGD-C01-T1, ASGD-C01-T2_
+  - _Requirements: ABTP-REQ-F-238_
+  - _Rules: ABTP-BR-272_
+- [ ] ABTP-C28-T3 [api] Build the services behind the screens
+  - ABTP-BR-269: Provide a date-parsing service that takes a date of up to 10 characters and a format mask of up to 10 characters. It converts the date to a day number, starting from 0, and returns a severity and a message number for any problem. Use the platform's date library in place of the IBM date service, and keep the same message numbers.
+  - ABTP-BR-270: Build a fresh 80-character result on every call to the date check and return it to the caller. Nothing may carry over from the previous call.
+  - ABTP-BR-271: Return a structured result with severity, message number, verdict, tested date and mask. Also provide a formatted text form using the labels 'Mesg Code:', 'TstDate:' and 'Mask used:', for logs and diagnostics.
+  - ABTP-BR-273: Give the severity from the date service back to the caller as the call's status code, so that callers can branch on it without parsing the message.
+  - _Requirements: ABTP-REQ-F-235, ABTP-REQ-F-236, ABTP-REQ-F-237, ABTP-REQ-F-239_
+  - _Rules: ABTP-BR-269, ABTP-BR-270, ABTP-BR-271, ABTP-BR-273_
+  - _After: ABTP-C28-T1, ABTP-C28-T2_
+- [ ] ABTP-C28-T4 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 22 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C28.json: 24 cases, 17 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-235, ABTP-REQ-F-236, ABTP-REQ-F-237, ABTP-REQ-F-238, ABTP-REQ-F-239, ABTP-REQ-F-240, ABTP-REQ-F-241, ABTP-REQ-F-242, ABTP-REQ-F-243, ABTP-REQ-F-244, ABTP-REQ-F-245, ABTP-REQ-F-246_
+  - _Criteria: ABTP-C28-AC-01, ABTP-C28-AC-02, ABTP-C28-AC-03, ABTP-C28-AC-04, ABTP-C28-AC-05, ABTP-C28-AC-06, ABTP-C28-AC-07, ABTP-C28-AC-08, ABTP-C28-AC-09, ABTP-C28-AC-10, ABTP-C28-AC-11, ABTP-C28-AC-12, ABTP-C28-AC-13, ABTP-C28-AC-14, ABTP-C28-AC-15, ABTP-C28-AC-16, ABTP-C28-AC-17, ABTP-C28-AC-18, ABTP-C28-AC-19, ABTP-C28-AC-20, ABTP-C28-AC-21, ABTP-C28-AC-22_
+  - _Golden cases: ABTP-C28-GD-01, ABTP-C28-GD-02, ABTP-C28-GD-03, ABTP-C28-GD-04, ABTP-C28-GD-05, ABTP-C28-GD-06, ABTP-C28-GD-07, ABTP-C28-GD-08, ABTP-C28-GD-09, ABTP-C28-GD-10, ABTP-C28-GD-11, ABTP-C28-GD-12, ABTP-C28-GD-13, ABTP-C28-GD-14, ABTP-C28-GD-15, ABTP-C28-GD-16, ABTP-C28-GD-17, ABTP-C28-GD-18, ABTP-C28-GD-19, ABTP-C28-GD-20, ABTP-C28-GD-21, ABTP-C28-GD-22, ABTP-C28-GD-23, ABTP-C28-GD-24_
+  - _After: ABTP-C28-T1, ABTP-C28-T2, ABTP-C28-T3_
 
-## ASGD-C02 Load and group card-ordered transactions (draft)
+## ASG-C05 Stop the statement run on file errors (draft)
 
-- [ ] ASGD-C02-T1 [data] Model the data the capability reads and writes
+**Order of replacement:** 2 of 144, read-only. Read-only, so first: it touches reporting only; low risk.
+
+- [ ] ASG-C05-T1 [data] Model the data the capability reads and writes
   - Working records it passes or builds: COSTM01, CUSTREC, CVACT01Y, CVACT03Y.
-  - _Requirements: ASGD-REQ-F-004, ASGD-REQ-F-005, ASGD-REQ-N-001_
-- [ ] ASGD-C02-T2 [api] Build the scheduled job
-  - ASGD-BR-003: Make card-ordered transactions available by the composite key (card number, transaction ID). An indexed table or a keyed staging store works. Load it only after every earlier step of the statement job has succeeded. Copy every record, and run the load as a gated step in the scheduled job.
-  - ASGD-BR-004: Group the sorted transactions by card number: a control break opens a new group with a count of 1 when the card number changes and adds to the current group while it stays the same. In the new application this is a group-by on card number that keeps transaction-ID order within each card.
-  - ASGD-BR-005: The legacy program holds at most 51 cards and 10 transactions per card in memory and does not check either limit. The new application should not have these fixed limits. It can stream or query per card, or size its collections dynamically. If a limit has to stay, exceeding it must be reported, not ignored. The business has to confirm whether to keep the legacy truncation.
-  - _Requirements: ASGD-REQ-F-004, ASGD-REQ-F-005, ASGD-REQ-N-001_
-  - _Rules: ASGD-BR-003, ASGD-BR-004, ASGD-BR-005_
-  - _After: ASGD-C02-T1_
-- [ ] ASGD-C02-T3 [test-generation] Write a test for every acceptance criterion
-  - 5 acceptance criteria, each a test named by its ID.
-  - _Requirements: ASGD-REQ-F-004, ASGD-REQ-F-005, ASGD-REQ-N-001_
-  - _Criteria: ASGD-C02-AC-01, ASGD-C02-AC-02, ASGD-C02-AC-03, ASGD-C02-AC-04, ASGD-C02-AC-05_
-  - _After: ASGD-C02-T1, ASGD-C02-T2_
-- [ ] ASGD-C02-T4 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: ASGD-REQ-F-004, ASGD-REQ-F-005, ASGD-REQ-N-001_
-  - _After: ASGD-C02-T1, ASGD-C02-T2_
-
-## ASGD-C03 Produce one statement per card (draft)
-
-- [ ] ASGD-C03-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: COSTM01, CUSTREC, CVACT01Y, CVACT03Y.
-  - _Requirements: ASGD-REQ-F-006, ASGD-REQ-F-007, ASGD-REQ-F-008, ASGD-REQ-F-009, ASGD-REQ-F-010, ASGD-REQ-F-011_
-- [ ] ASGD-C03-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: ASGD-REQ-F-008_
-  - _Rules: ASGD-BR-009_
-  - _After: ASGD-C03-T1_
-- [ ] ASGD-C03-T3 [business-rules] Implement error handling and messages
+  - _Requirements: ASG-REQ-F-025, ASG-REQ-F-026, ASG-REQ-F-027, ASG-REQ-F-028, ASG-REQ-F-029, ASG-REQ-F-030_
+- [ ] ASG-C05-T2 [business-rules] Implement error handling and messages
   - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: ASGD-REQ-F-010, ASGD-REQ-F-011_
-  - _Rules: ASGD-BR-011, ASGD-BR-012_
-  - _After: ASGD-C03-T1_
-- [ ] ASGD-C03-T4 [api] Build the scheduled job
-  - ASGD-BR-006: A scheduled statement job that runs only after the earlier steps succeed. It reads card-ordered transactions, the card cross-reference, accounts and customers, and writes two new outputs per run: a plain-text statement report and an HTML statement report. The 80- and 100-character line widths only matter if the text output must match the legacy layout exactly.
-  - ASGD-BR-007: Fixed order for the run: open both outputs, load the card transactions, open the cross-reference, customer and account sources, build every statement, then release all inputs and close the outputs. In the new application, make the transactions available before statement building starts, and finalise the outputs only after every statement is built.
-  - ASGD-BR-008: Every data source has the lifecycle open, read one or more times, close. The new application can do this with scoped resources such as connections or readers that are always released, including on failure.
-  - ASGD-BR-010: For each cross-reference record, look up the customer by its customer ID and the account by its account ID, then write the header and details, the transactions, the total and the footer. Both lookups use the primary key of their record.
-  - _Requirements: ASGD-REQ-F-006, ASGD-REQ-F-007, ASGD-REQ-F-009_
-  - _Rules: ASGD-BR-006, ASGD-BR-007, ASGD-BR-008, ASGD-BR-010_
-  - _After: ASGD-C03-T1, ASGD-C03-T2, ASGD-C03-T3_
-- [ ] ASGD-C03-T5 [test-generation] Write a test for every acceptance criterion
-  - 9 acceptance criteria, each a test named by its ID.
-  - _Requirements: ASGD-REQ-F-006, ASGD-REQ-F-007, ASGD-REQ-F-008, ASGD-REQ-F-009, ASGD-REQ-F-010, ASGD-REQ-F-011_
-  - _Criteria: ASGD-C03-AC-01, ASGD-C03-AC-02, ASGD-C03-AC-03, ASGD-C03-AC-04, ASGD-C03-AC-05, ASGD-C03-AC-06, ASGD-C03-AC-07, ASGD-C03-AC-08, ASGD-C03-AC-09_
-  - _After: ASGD-C03-T1, ASGD-C03-T2, ASGD-C03-T3, ASGD-C03-T4_
-- [ ] ASGD-C03-T6 [compliance] Review the handling of card data, money, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: ASGD-REQ-F-006, ASGD-REQ-F-007, ASGD-REQ-F-008, ASGD-REQ-F-009, ASGD-REQ-F-010, ASGD-REQ-F-011_
-  - _After: ASGD-C03-T1, ASGD-C03-T2, ASGD-C03-T3, ASGD-C03-T4_
-
-## ASGD-C04 Show statement header and holder details (draft)
-
-- [ ] ASGD-C04-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: COSTM01, CUSTREC, CVACT01Y, CVACT03Y.
-  - _Requirements: ASGD-REQ-F-012, ASGD-REQ-F-013, ASGD-REQ-F-014, ASGD-REQ-F-015, ASGD-REQ-F-016, ASGD-REQ-F-017, ASGD-REQ-F-018_
-- [ ] ASGD-C04-T2 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: ASGD-REQ-F-012, ASGD-REQ-F-013, ASGD-REQ-F-014, ASGD-REQ-F-015, ASGD-REQ-F-016, ASGD-REQ-F-017, ASGD-REQ-F-018_
-  - _Rules: ASGD-BR-013, ASGD-BR-014, ASGD-BR-015, ASGD-BR-016, ASGD-BR-017, ASGD-BR-018, ASGD-BR-019_
-  - _After: ASGD-C04-T1_
-- [ ] ASGD-C04-T3 [api] Build the scheduled job
-  - Expose the rules as the service the screens call.
-  - _Requirements: ASGD-REQ-F-012, ASGD-REQ-F-013, ASGD-REQ-F-014, ASGD-REQ-F-015, ASGD-REQ-F-016, ASGD-REQ-F-017, ASGD-REQ-F-018_
-  - _Rules: ASGD-BR-013, ASGD-BR-014, ASGD-BR-015, ASGD-BR-016, ASGD-BR-017, ASGD-BR-018, ASGD-BR-019_
-  - _After: ASGD-C04-T1, ASGD-C04-T2_
-- [ ] ASGD-C04-T4 [test-generation] Write a test for every acceptance criterion
-  - 6 acceptance criteria, each a test named by its ID.
-  - _Requirements: ASGD-REQ-F-012, ASGD-REQ-F-013, ASGD-REQ-F-014, ASGD-REQ-F-015, ASGD-REQ-F-016, ASGD-REQ-F-017, ASGD-REQ-F-018_
-  - _Criteria: ASGD-C04-AC-01, ASGD-C04-AC-02, ASGD-C04-AC-03, ASGD-C04-AC-04, ASGD-C04-AC-05, ASGD-C04-AC-06_
-  - _After: ASGD-C04-T1, ASGD-C04-T2, ASGD-C04-T3_
-- [ ] ASGD-C04-T5 [compliance] Review the handling of money, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: ASGD-REQ-F-012, ASGD-REQ-F-013, ASGD-REQ-F-014, ASGD-REQ-F-015, ASGD-REQ-F-016, ASGD-REQ-F-017, ASGD-REQ-F-018_
-  - _After: ASGD-C04-T1, ASGD-C04-T2, ASGD-C04-T3_
-
-## ASGD-C05 List card transactions and total (draft)
-
-- [ ] ASGD-C05-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: COSTM01, CUSTREC, CVACT01Y, CVACT03Y.
-  - _Requirements: ASGD-REQ-F-019, ASGD-REQ-F-020, ASGD-REQ-F-021, ASGD-REQ-F-022, ASGD-REQ-F-023, ASGD-REQ-F-024, ASGD-REQ-F-025_
-- [ ] ASGD-C05-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: ASGD-REQ-F-019, ASGD-REQ-F-023_
-  - _Rules: ASGD-BR-020, ASGD-BR-021, ASGD-BR-024_
-  - _After: ASGD-C05-T1_
-- [ ] ASGD-C05-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: ASGD-REQ-F-020, ASGD-REQ-F-021, ASGD-REQ-F-022, ASGD-REQ-F-024, ASGD-REQ-F-025_
-  - _Rules: ASGD-BR-021, ASGD-BR-022, ASGD-BR-023, ASGD-BR-025, ASGD-BR-026_
-  - _After: ASGD-C05-T1_
-- [ ] ASGD-C05-T4 [api] Build the scheduled job
-  - Expose the rules as the service the screens call.
-  - _Requirements: ASGD-REQ-F-019, ASGD-REQ-F-020, ASGD-REQ-F-021, ASGD-REQ-F-022, ASGD-REQ-F-023, ASGD-REQ-F-024, ASGD-REQ-F-025_
-  - _Rules: ASGD-BR-020, ASGD-BR-021, ASGD-BR-022, ASGD-BR-023, ASGD-BR-024, ASGD-BR-025, ASGD-BR-026_
-  - _After: ASGD-C05-T1, ASGD-C05-T2, ASGD-C05-T3_
-- [ ] ASGD-C05-T5 [test-generation] Write a test for every acceptance criterion
-  - 9 acceptance criteria, each a test named by its ID.
-  - _Requirements: ASGD-REQ-F-019, ASGD-REQ-F-020, ASGD-REQ-F-021, ASGD-REQ-F-022, ASGD-REQ-F-023, ASGD-REQ-F-024, ASGD-REQ-F-025_
-  - _Criteria: ASGD-C05-AC-01, ASGD-C05-AC-02, ASGD-C05-AC-03, ASGD-C05-AC-04, ASGD-C05-AC-05, ASGD-C05-AC-06, ASGD-C05-AC-07, ASGD-C05-AC-08, ASGD-C05-AC-09_
-  - _After: ASGD-C05-T1, ASGD-C05-T2, ASGD-C05-T3, ASGD-C05-T4_
-- [ ] ASGD-C05-T6 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: ASGD-REQ-F-019, ASGD-REQ-F-020, ASGD-REQ-F-021, ASGD-REQ-F-022, ASGD-REQ-F-023, ASGD-REQ-F-024, ASGD-REQ-F-025_
-  - _After: ASGD-C05-T1, ASGD-C05-T2, ASGD-C05-T3, ASGD-C05-T4_
-
-## ASGD-C06 Stop the statement run on file errors (draft)
-
-- [ ] ASGD-C06-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: COSTM01, CUSTREC, CVACT01Y, CVACT03Y.
-  - _Requirements: ASGD-REQ-F-026, ASGD-REQ-F-027, ASGD-REQ-F-028, ASGD-REQ-F-029, ASGD-REQ-F-030, ASGD-REQ-F-031, ASGD-REQ-F-032_
-- [ ] ASGD-C06-T2 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: ASGD-REQ-F-026, ASGD-REQ-F-027, ASGD-REQ-F-028, ASGD-REQ-F-029, ASGD-REQ-F-030, ASGD-REQ-F-031, ASGD-REQ-F-032_
-  - _Rules: ASGD-BR-012, ASGD-BR-027, ASGD-BR-028, ASGD-BR-029, ASGD-BR-030, ASGD-BR-031, ASGD-BR-032_
-  - _After: ASGD-C06-T1_
-- [ ] ASGD-C06-T3 [api] Build the scheduled job
-  - Expose the rules as the service the screens call.
-  - _Requirements: ASGD-REQ-F-026, ASGD-REQ-F-027, ASGD-REQ-F-028, ASGD-REQ-F-029, ASGD-REQ-F-030, ASGD-REQ-F-031, ASGD-REQ-F-032_
-  - _Rules: ASGD-BR-012, ASGD-BR-027, ASGD-BR-028, ASGD-BR-029, ASGD-BR-030, ASGD-BR-031, ASGD-BR-032_
-  - _After: ASGD-C06-T1, ASGD-C06-T2_
-- [ ] ASGD-C06-T4 [test-generation] Write a test for every acceptance criterion
+  - _Requirements: ASG-REQ-F-025, ASG-REQ-F-026, ASG-REQ-F-027, ASG-REQ-F-028, ASG-REQ-F-029, ASG-REQ-F-030_
+  - _Rules: ASG-BR-026, ASG-BR-027, ASG-BR-028, ASG-BR-029, ASG-BR-030, ASG-BR-031_
+  - _After: ASG-C05-T1_
+- [ ] ASG-C05-T3 [api] Build the scheduled job
+  - Build the scheduled job: CBSTM03A in the legacy source.
+  - _Requirements: ASG-REQ-F-025, ASG-REQ-F-026, ASG-REQ-F-027, ASG-REQ-F-028, ASG-REQ-F-029, ASG-REQ-F-030_
+  - _Rules: ASG-BR-026, ASG-BR-027, ASG-BR-028, ASG-BR-029, ASG-BR-030, ASG-BR-031_
+  - _After: ASG-C05-T1, ASG-C05-T2_
+- [ ] ASG-C05-T4 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
   - 7 acceptance criteria, each a test named by its ID.
-  - _Requirements: ASGD-REQ-F-026, ASGD-REQ-F-027, ASGD-REQ-F-028, ASGD-REQ-F-029, ASGD-REQ-F-030, ASGD-REQ-F-031, ASGD-REQ-F-032_
-  - _Criteria: ASGD-C06-AC-01, ASGD-C06-AC-02, ASGD-C06-AC-03, ASGD-C06-AC-04, ASGD-C06-AC-05, ASGD-C06-AC-06, ASGD-C06-AC-07_
-  - _After: ASGD-C06-T1, ASGD-C06-T2, ASGD-C06-T3_
-- [ ] ASGD-C06-T5 [compliance] Review the handling of audit
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: ASGD-REQ-F-026, ASGD-REQ-F-027, ASGD-REQ-F-028, ASGD-REQ-F-029, ASGD-REQ-F-030, ASGD-REQ-F-031, ASGD-REQ-F-032_
-  - _After: ASGD-C06-T1, ASGD-C06-T2, ASGD-C06-T3_
+  - Golden dataset golden/ASG-C05.json: 10 cases, 8 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ASG-REQ-F-025, ASG-REQ-F-026, ASG-REQ-F-027, ASG-REQ-F-028, ASG-REQ-F-029, ASG-REQ-F-030_
+  - _Criteria: ASG-C05-AC-01, ASG-C05-AC-02, ASG-C05-AC-03, ASG-C05-AC-04, ASG-C05-AC-05, ASG-C05-AC-06, ASG-C05-AC-07_
+  - _Golden cases: ASG-C05-GD-01, ASG-C05-GD-02, ASG-C05-GD-03, ASG-C05-GD-04, ASG-C05-GD-05, ASG-C05-GD-06, ASG-C05-GD-07, ASG-C05-GD-08, ASG-C05-GD-09, ASG-C05-GD-10_
+  - _After: ASG-C05-T1, ASG-C05-T2, ASG-C05-T3_
 
-## ASGD-C07 Read-only statement data access (draft)
+## ASG-C07 Publish statements as PDF (draft)
 
-- [ ] ASGD-C07-T1 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: ASGD-REQ-F-035_
-  - _Rules: ASGD-BR-035_
-- [ ] ASGD-C07-T2 [api] Build the scheduled job
-  - ASGD-BR-033: Look up a customer directly by primary key (customer ID) and return the record, or a 'not found' result that the caller can tell apart from other failures. The legacy program passes the key length in from the caller. The new application should use a typed customer ID instead.
-  - ASGD-BR-034: Look up an account directly by its 11-digit account ID (primary key) and return the record or a clear 'not found' result. Validate the ID as 11 digits rather than relying on a key length the caller supplies.
-  - ASGD-BR-008: Every data source the statement job uses follows the lifecycle open, read one or more times, close. Use scoped resources that are always released, including when the run fails.
-  - ASGD-BR-036: Transactions must be readable in order of (card number, transaction ID), and the card cross-reference in card-number order. These are ordered sequential reads, such as streams or cursors over a sorted query, with a clear end-of-data signal.
-  - ASGD-BR-037: Customers and accounts are needed only for keyed point lookups. No scans or ordered reads are needed for them.
-  - ASGD-BR-038: The statement job's data access must be read-only. Use read-only connections or a read replica with credentials that cannot write. Expose no write or update operations, even though the legacy routine defines 'W' and 'Z' operation codes.
-  - _Requirements: ASGD-REQ-F-033, ASGD-REQ-F-034, ASGD-REQ-F-036, ASGD-REQ-F-037, ASGD-REQ-F-038, ASGD-REQ-N-002_
-  - _Rules: ASGD-BR-008, ASGD-BR-033, ASGD-BR-034, ASGD-BR-036, ASGD-BR-037, ASGD-BR-038_
-  - _After: ASGD-C07-T1_
-- [ ] ASGD-C07-T3 [test-generation] Write a test for every acceptance criterion
-  - 8 acceptance criteria, each a test named by its ID.
-  - _Requirements: ASGD-REQ-F-033, ASGD-REQ-F-034, ASGD-REQ-F-035, ASGD-REQ-F-036, ASGD-REQ-F-037, ASGD-REQ-F-038, ASGD-REQ-N-002_
-  - _Criteria: ASGD-C07-AC-01, ASGD-C07-AC-02, ASGD-C07-AC-03, ASGD-C07-AC-04, ASGD-C07-AC-05, ASGD-C07-AC-06, ASGD-C07-AC-07, ASGD-C07-AC-08_
-  - _After: ASGD-C07-T1, ASGD-C07-T2_
-- [ ] ASGD-C07-T4 [compliance] Review the handling of card data, money, personal data, security
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: ASGD-REQ-F-033, ASGD-REQ-F-034, ASGD-REQ-F-035, ASGD-REQ-F-036, ASGD-REQ-F-037, ASGD-REQ-F-038, ASGD-REQ-N-002_
-  - _After: ASGD-C07-T1, ASGD-C07-T2_
+**Order of replacement:** 3 of 144, read-only. Read-only, so first: it touches reporting only; low risk.
 
-## ASGD-C08 Publish statements as PDF (draft)
-
-- [ ] ASGD-C08-T1 [api] Build the scheduled job
-  - ASGD-BR-039: A scheduled follow-on step that starts when statement creation completes. It renders the plain-text statement report to PDF and stores the result as the published statement document (legacy name AWS.M2.CARDDEMO.STATEMNT.PS.PDF), for example in document storage. Any text-to-PDF renderer works. The legacy job uses the TXT2PDF utility with BROWSE Y.
-  - _Requirements: ASGD-REQ-F-039_
-  - _Rules: ASGD-BR-039_
-- [ ] ASGD-C08-T2 [test-generation] Write a test for every acceptance criterion
-  - 1 acceptance criteria, each a test named by its ID.
-  - _Requirements: ASGD-REQ-F-039_
-  - _Criteria: ASGD-C08-AC-01_
-  - _After: ASGD-C08-T1_
-- [ ] ASGD-C08-T3 [compliance] Review the handling of money, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: ASGD-REQ-F-039_
-  - _After: ASGD-C08-T1_
-
-## DTPR-C01 Extract account data to output files (final)
-
-- [ ] DTPR-C01-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y (see data-contracts.md).
-  - Working records it passes or builds: CODATECN.
-  - _Requirements: DTPR-REQ-F-001, DTPR-REQ-F-002, DTPR-REQ-F-003, DTPR-REQ-F-004, DTPR-REQ-F-005, DTPR-REQ-F-006, DTPR-REQ-F-007, DTPR-REQ-F-008, DTPR-REQ-F-009, DTPR-REQ-F-010, DTPR-REQ-F-011, DTPR-REQ-F-012_
-- [ ] DTPR-C01-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - Ask the owner before carrying the historical artifacts: DTPR-BR-006.
-  - _Requirements: DTPR-REQ-F-003, DTPR-REQ-F-004, DTPR-REQ-F-005_
-  - _Rules: DTPR-BR-004, DTPR-BR-005, DTPR-BR-006_
-  - _After: DTPR-C01-T1_
-- [ ] DTPR-C01-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: DTPR-REQ-F-009, DTPR-REQ-F-010, DTPR-REQ-F-012_
-  - _Rules: DTPR-BR-010, DTPR-BR-011, DTPR-BR-013_
-  - _After: DTPR-C01-T1_
-- [ ] DTPR-C01-T4 [api] Build the scheduled job
-  - DTPR-BR-001: Map each account straight onto the flat account extract record: ID, active status, current balance, credit limit, cash credit limit, open date, expiration date, current cycle credit and group ID, with no changes to the values. Define the extract layout as a versioned contract that its downstream consumers agree to.
-  - DTPR-BR-002: Parse the reissue date once from its stored YYYY-MM-DD form. Use it both for the YYYYMMDD output date and for the four-digit reissue year in the financial record, so the two can never disagree.
-  - DTPR-BR-003: Use a standard date library to reformat the reissue date from YYYY-MM-DD to YYYYMMDD instead of a separate shared date-conversion routine. Decide and test how an invalid or blank reissue date is handled.
-  - DTPR-BR-007: Produce a fixed 12-character status record per account: the account ID zero-padded to 11 digits, then the one-character active status. Downstream readers depend on the exact width.
-  - DTPR-BR-008: After each account's status record, produce a 39-byte financial record (account ID, current balance, credit limit, reissue year) in the same output stream. Keep the order status-then-financial for each account, and give the numeric fields an agreed fixed encoding.
-  - DTPR-BR-009: Process accounts as a sequential stream over the whole account master. Each account produces exactly one account record, one balance array record and two variable-length records, so the record counts can be reconciled (N, N, 2N) at the end of the run.
-  - DTPR-BR-012: Treat running out of accounts as normal completion: close the source and log the completion message 'END OF EXECUTION OF PROGRAM CBACT01C' (or an agreed equivalent) with a success exit status for the scheduler.
-  - _Requirements: DTPR-REQ-F-001, DTPR-REQ-F-002, DTPR-REQ-F-006, DTPR-REQ-F-007, DTPR-REQ-F-008, DTPR-REQ-F-011_
-  - _Rules: DTPR-BR-001, DTPR-BR-002, DTPR-BR-003, DTPR-BR-007, DTPR-BR-008, DTPR-BR-009, DTPR-BR-012_
-  - _After: DTPR-C01-T1, DTPR-C01-T2, DTPR-C01-T3_
-- [ ] DTPR-C01-T5 [test-generation] Write a test for every acceptance criterion
-  - 15 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-001, DTPR-REQ-F-002, DTPR-REQ-F-003, DTPR-REQ-F-004, DTPR-REQ-F-005, DTPR-REQ-F-006, DTPR-REQ-F-007, DTPR-REQ-F-008, DTPR-REQ-F-009, DTPR-REQ-F-010, DTPR-REQ-F-011, DTPR-REQ-F-012_
-  - _Criteria: DTPR-C01-AC-01, DTPR-C01-AC-02, DTPR-C01-AC-03, DTPR-C01-AC-04, DTPR-C01-AC-05, DTPR-C01-AC-06, DTPR-C01-AC-07, DTPR-C01-AC-08, DTPR-C01-AC-09, DTPR-C01-AC-10, DTPR-C01-AC-11, DTPR-C01-AC-12, DTPR-C01-AC-13, DTPR-C01-AC-14, DTPR-C01-AC-15_
-  - _After: DTPR-C01-T1, DTPR-C01-T2, DTPR-C01-T3, DTPR-C01-T4_
-- [ ] DTPR-C01-T6 [compliance] Review the handling of money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-001, DTPR-REQ-F-002, DTPR-REQ-F-003, DTPR-REQ-F-004, DTPR-REQ-F-005, DTPR-REQ-F-006, DTPR-REQ-F-007, DTPR-REQ-F-008, DTPR-REQ-F-009, DTPR-REQ-F-010, DTPR-REQ-F-011, DTPR-REQ-F-012_
-  - _After: DTPR-C01-T1, DTPR-C01-T2, DTPR-C01-T3, DTPR-C01-T4_
-
-## DTPR-C02 Validate daily transactions (final)
-
-- [ ] DTPR-C02-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT03Y, CVTRA01Y, CVTRA05Y, CVTRA06Y (see data-contracts.md).
-  - _Requirements: DTPR-REQ-F-013, DTPR-REQ-F-014, DTPR-REQ-F-015, DTPR-REQ-F-016, DTPR-REQ-F-017, DTPR-REQ-F-018, DTPR-REQ-F-019_
-- [ ] DTPR-C02-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: DTPR-REQ-F-013, DTPR-REQ-F-014, DTPR-REQ-F-015, DTPR-REQ-F-016, DTPR-REQ-F-017, DTPR-REQ-F-018, DTPR-REQ-F-019_
-  - _Rules: DTPR-BR-014, DTPR-BR-015, DTPR-BR-016, DTPR-BR-017, DTPR-BR-018, DTPR-BR-019, DTPR-BR-020, DTPR-BR-021, DTPR-BR-022, DTPR-BR-023, DTPR-BR-024_
-  - _After: DTPR-C02-T1_
-- [ ] DTPR-C02-T3 [api] Build the scheduled job
-  - Expose the rules as the service the screens call.
-  - _Requirements: DTPR-REQ-F-013, DTPR-REQ-F-014, DTPR-REQ-F-015, DTPR-REQ-F-016, DTPR-REQ-F-017, DTPR-REQ-F-018, DTPR-REQ-F-019_
-  - _Rules: DTPR-BR-014, DTPR-BR-015, DTPR-BR-016, DTPR-BR-017, DTPR-BR-018, DTPR-BR-019, DTPR-BR-020, DTPR-BR-021, DTPR-BR-022, DTPR-BR-023, DTPR-BR-024_
-  - _After: DTPR-C02-T1, DTPR-C02-T2_
-- [ ] DTPR-C02-T4 [test-generation] Write a test for every acceptance criterion
-  - 20 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-013, DTPR-REQ-F-014, DTPR-REQ-F-015, DTPR-REQ-F-016, DTPR-REQ-F-017, DTPR-REQ-F-018, DTPR-REQ-F-019_
-  - _Criteria: DTPR-C02-AC-01, DTPR-C02-AC-02, DTPR-C02-AC-03, DTPR-C02-AC-04, DTPR-C02-AC-05, DTPR-C02-AC-06, DTPR-C02-AC-07, DTPR-C02-AC-08, DTPR-C02-AC-09, DTPR-C02-AC-10, DTPR-C02-AC-11, DTPR-C02-AC-12, DTPR-C02-AC-13, DTPR-C02-AC-14, DTPR-C02-AC-15, DTPR-C02-AC-16, DTPR-C02-AC-17, DTPR-C02-AC-18, DTPR-C02-AC-19, DTPR-C02-AC-20_
-  - _After: DTPR-C02-T1, DTPR-C02-T2, DTPR-C02-T3_
-- [ ] DTPR-C02-T5 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-013, DTPR-REQ-F-014, DTPR-REQ-F-015, DTPR-REQ-F-016, DTPR-REQ-F-017, DTPR-REQ-F-018, DTPR-REQ-F-019_
-  - _After: DTPR-C02-T1, DTPR-C02-T2, DTPR-C02-T3_
-
-## DTPR-C03 Post validated transactions (final)
-
-- [ ] DTPR-C03-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT03Y, CVTRA01Y, CVTRA05Y, CVTRA06Y (see data-contracts.md).
-  - _Requirements: DTPR-REQ-F-020, DTPR-REQ-F-021, DTPR-REQ-F-022, DTPR-REQ-F-023, DTPR-REQ-F-024, DTPR-REQ-F-025, DTPR-REQ-F-026, DTPR-REQ-F-027, DTPR-REQ-F-028, DTPR-REQ-F-029, DTPR-REQ-F-030, DTPR-REQ-F-031, DTPR-REQ-F-032_
-- [ ] DTPR-C03-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - Ask the owner before carrying the historical artifacts: DTPR-BR-035.
-  - _Requirements: DTPR-REQ-F-020, DTPR-REQ-F-022, DTPR-REQ-F-023, DTPR-REQ-F-025, DTPR-REQ-F-026, DTPR-REQ-F-027, DTPR-REQ-F-029_
-  - _Rules: DTPR-BR-025, DTPR-BR-026, DTPR-BR-028, DTPR-BR-029, DTPR-BR-031, DTPR-BR-032, DTPR-BR-033, DTPR-BR-035_
-  - _After: DTPR-C03-T1_
-- [ ] DTPR-C03-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: DTPR-REQ-F-024, DTPR-REQ-F-032_
-  - _Rules: DTPR-BR-025, DTPR-BR-030, DTPR-BR-038_
-  - _After: DTPR-C03-T1_
-- [ ] DTPR-C03-T4 [api] Build the scheduled job
-  - DTPR-BR-027: Look up the category balance by a composite key of account ID, transaction type and transaction category; a unique key or index on these three columns. 'Not found' must be told apart from other errors, because 'not found' leads to creating the record.
-  - DTPR-BR-034: Save the account's new balance and cycle totals before writing the posted transaction. Ideally both happen in one database transaction, so an account is never updated without its transaction record, or the reverse.
-  - DTPR-BR-036: Map the posted transaction field for field from the daily transaction: ID, type, category, source, description, amount, merchant ID, name, city, ZIP, card number and original timestamp. Only the processed timestamp is added by posting.
-  - DTPR-BR-037: Take the processed timestamp from the run's clock and store it as a proper timestamp. Where it is exported or compared with legacy data, render it as YYYY-MM-DD-HH.MM.SS.hh0000 (hundredths of a second followed by '0000').
-  - _Requirements: DTPR-REQ-F-021, DTPR-REQ-F-028, DTPR-REQ-F-030, DTPR-REQ-F-031_
-  - _Rules: DTPR-BR-027, DTPR-BR-034, DTPR-BR-036, DTPR-BR-037_
-  - _After: DTPR-C03-T1, DTPR-C03-T2, DTPR-C03-T3_
-- [ ] DTPR-C03-T5 [test-generation] Write a test for every acceptance criterion
-  - 17 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-020, DTPR-REQ-F-021, DTPR-REQ-F-022, DTPR-REQ-F-023, DTPR-REQ-F-024, DTPR-REQ-F-025, DTPR-REQ-F-026, DTPR-REQ-F-027, DTPR-REQ-F-028, DTPR-REQ-F-029, DTPR-REQ-F-030, DTPR-REQ-F-031, DTPR-REQ-F-032_
-  - _Criteria: DTPR-C03-AC-01, DTPR-C03-AC-02, DTPR-C03-AC-03, DTPR-C03-AC-04, DTPR-C03-AC-05, DTPR-C03-AC-06, DTPR-C03-AC-07, DTPR-C03-AC-08, DTPR-C03-AC-09, DTPR-C03-AC-10, DTPR-C03-AC-11, DTPR-C03-AC-12, DTPR-C03-AC-13, DTPR-C03-AC-14, DTPR-C03-AC-15, DTPR-C03-AC-16, DTPR-C03-AC-17_
-  - _After: DTPR-C03-T1, DTPR-C03-T2, DTPR-C03-T3, DTPR-C03-T4_
-- [ ] DTPR-C03-T6 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-020, DTPR-REQ-F-021, DTPR-REQ-F-022, DTPR-REQ-F-023, DTPR-REQ-F-024, DTPR-REQ-F-025, DTPR-REQ-F-026, DTPR-REQ-F-027, DTPR-REQ-F-028, DTPR-REQ-F-029, DTPR-REQ-F-030, DTPR-REQ-F-031, DTPR-REQ-F-032_
-  - _After: DTPR-C03-T1, DTPR-C03-T2, DTPR-C03-T3, DTPR-C03-T4_
-
-## DTPR-C04 Run daily posting and handle rejects (final)
-
-- [ ] DTPR-C04-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT03Y, CVTRA01Y, CVTRA05Y, CVTRA06Y (see data-contracts.md).
-  - _Requirements: DTPR-REQ-F-033, DTPR-REQ-F-034, DTPR-REQ-F-035, DTPR-REQ-F-036, DTPR-REQ-F-037_
-- [ ] DTPR-C04-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: DTPR-REQ-F-033, DTPR-REQ-F-034_
-  - _Rules: DTPR-BR-039, DTPR-BR-040_
-  - _After: DTPR-C04-T1_
-- [ ] DTPR-C04-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: DTPR-REQ-F-035, DTPR-REQ-F-037, DTPR-REQ-F-036_
-  - _Rules: DTPR-BR-041, DTPR-BR-042, DTPR-BR-043_
-  - _After: DTPR-C04-T1_
-- [ ] DTPR-C04-T4 [api] Build the scheduled job
-  - Expose the rules as the service the screens call.
-  - _Requirements: DTPR-REQ-F-033, DTPR-REQ-F-034, DTPR-REQ-F-035, DTPR-REQ-F-036, DTPR-REQ-F-037_
-  - _Rules: DTPR-BR-039, DTPR-BR-040, DTPR-BR-041, DTPR-BR-042, DTPR-BR-043_
-  - _After: DTPR-C04-T1, DTPR-C04-T2, DTPR-C04-T3_
-- [ ] DTPR-C04-T5 [test-generation] Write a test for every acceptance criterion
-  - 7 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-033, DTPR-REQ-F-034, DTPR-REQ-F-035, DTPR-REQ-F-036, DTPR-REQ-F-037_
-  - _Criteria: DTPR-C04-AC-01, DTPR-C04-AC-02, DTPR-C04-AC-03, DTPR-C04-AC-04, DTPR-C04-AC-05, DTPR-C04-AC-06, DTPR-C04-AC-07_
-  - _After: DTPR-C04-T1, DTPR-C04-T2, DTPR-C04-T3, DTPR-C04-T4_
-- [ ] DTPR-C04-T6 [compliance] Review the handling of audit, card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-033, DTPR-REQ-F-034, DTPR-REQ-F-035, DTPR-REQ-F-036, DTPR-REQ-F-037_
-  - _After: DTPR-C04-T1, DTPR-C04-T2, DTPR-C04-T3, DTPR-C04-T4_
-
-## DTPR-C05 Calculate and post monthly interest (final)
-
-- [ ] DTPR-C05-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT03Y, CVTRA01Y, CVTRA02Y, CVTRA05Y (see data-contracts.md).
-  - _Requirements: DTPR-REQ-F-038, DTPR-REQ-F-039, DTPR-REQ-F-040, DTPR-REQ-F-041, DTPR-REQ-F-042, DTPR-REQ-F-043, DTPR-REQ-F-044, DTPR-REQ-F-045, DTPR-REQ-F-046, DTPR-REQ-F-047, DTPR-REQ-F-048, DTPR-REQ-F-049, DTPR-REQ-F-050, DTPR-REQ-F-051_
-- [ ] DTPR-C05-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - Ask the owner before carrying the historical artifacts: DTPR-BR-051.
-  - _Requirements: DTPR-REQ-F-039, DTPR-REQ-F-040, DTPR-REQ-F-041, DTPR-REQ-F-042, DTPR-REQ-F-043, DTPR-REQ-F-044, DTPR-REQ-F-045, DTPR-REQ-F-047, DTPR-REQ-F-048, DTPR-REQ-F-046_
-  - _Rules: DTPR-BR-045, DTPR-BR-046, DTPR-BR-047, DTPR-BR-048, DTPR-BR-049, DTPR-BR-050, DTPR-BR-051, DTPR-BR-052, DTPR-BR-053_
-  - _After: DTPR-C05-T1_
-- [ ] DTPR-C05-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: DTPR-REQ-F-049, DTPR-REQ-F-050, DTPR-REQ-F-051_
-  - _Rules: DTPR-BR-054, DTPR-BR-055, DTPR-BR-056_
-  - _After: DTPR-C05-T1_
-- [ ] DTPR-C05-T4 [api] Build the scheduled job
-  - DTPR-BR-044: Read all category balances in key order (account ID, then type, then category) as one sorted stream, so each account's balances come together. The per-account interest total and the account rewrite depend on that grouping.
-  - _Requirements: DTPR-REQ-F-038_
-  - _Rules: DTPR-BR-044_
-  - _After: DTPR-C05-T1, DTPR-C05-T2, DTPR-C05-T3_
-- [ ] DTPR-C05-T5 [test-generation] Write a test for every acceptance criterion
-  - 17 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-038, DTPR-REQ-F-039, DTPR-REQ-F-040, DTPR-REQ-F-041, DTPR-REQ-F-042, DTPR-REQ-F-043, DTPR-REQ-F-044, DTPR-REQ-F-045, DTPR-REQ-F-046, DTPR-REQ-F-047, DTPR-REQ-F-048, DTPR-REQ-F-049, DTPR-REQ-F-050, DTPR-REQ-F-051_
-  - _Criteria: DTPR-C05-AC-01, DTPR-C05-AC-02, DTPR-C05-AC-03, DTPR-C05-AC-04, DTPR-C05-AC-05, DTPR-C05-AC-06, DTPR-C05-AC-07, DTPR-C05-AC-08, DTPR-C05-AC-09, DTPR-C05-AC-10, DTPR-C05-AC-11, DTPR-C05-AC-12, DTPR-C05-AC-13, DTPR-C05-AC-14, DTPR-C05-AC-15, DTPR-C05-AC-16, DTPR-C05-AC-17_
-  - _After: DTPR-C05-T1, DTPR-C05-T2, DTPR-C05-T3, DTPR-C05-T4_
-- [ ] DTPR-C05-T6 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-038, DTPR-REQ-F-039, DTPR-REQ-F-040, DTPR-REQ-F-041, DTPR-REQ-F-042, DTPR-REQ-F-043, DTPR-REQ-F-044, DTPR-REQ-F-045, DTPR-REQ-F-046, DTPR-REQ-F-047, DTPR-REQ-F-048, DTPR-REQ-F-049, DTPR-REQ-F-050, DTPR-REQ-F-051_
-  - _After: DTPR-C05-T1, DTPR-C05-T2, DTPR-C05-T3, DTPR-C05-T4_
-
-## DTPR-C06 Produce daily transaction report (final)
-
-- [ ] DTPR-C06-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT03Y, CVTRA03Y, CVTRA04Y, CVTRA05Y (see data-contracts.md).
-  - Working records it passes or builds: CVTRA07Y.
-  - _Requirements: DTPR-REQ-F-052, DTPR-REQ-F-053, DTPR-REQ-F-054, DTPR-REQ-F-055, DTPR-REQ-F-056_
-- [ ] DTPR-C06-T2 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: DTPR-REQ-F-052, DTPR-REQ-F-053, DTPR-REQ-F-056_
-  - _Rules: DTPR-BR-057, DTPR-BR-058, DTPR-BR-060_
-  - _After: DTPR-C06-T1_
-- [ ] DTPR-C06-T3 [api] Build the services and the scheduled job
-  - DTPR-BR-059: For each in-range transaction, look up the card's cross-reference (giving the account) by card number, the type description by type code, and the category description by type and category code. A missing reference record must fail the report run rather than print a blank. The type and category tables are small and can be cached for the run.
-  - _Requirements: DTPR-REQ-F-054, DTPR-REQ-F-055_
-  - _Rules: DTPR-BR-059_
-  - _After: DTPR-C06-T1, DTPR-C06-T2_
-- [ ] DTPR-C06-T4 [test-generation] Write a test for every acceptance criterion
-  - 8 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-052, DTPR-REQ-F-053, DTPR-REQ-F-054, DTPR-REQ-F-055, DTPR-REQ-F-056_
-  - _Criteria: DTPR-C06-AC-01, DTPR-C06-AC-02, DTPR-C06-AC-03, DTPR-C06-AC-04, DTPR-C06-AC-05, DTPR-C06-AC-06, DTPR-C06-AC-07, DTPR-C06-AC-08_
-  - _After: DTPR-C06-T1, DTPR-C06-T2, DTPR-C06-T3_
-- [ ] DTPR-C06-T5 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-052, DTPR-REQ-F-053, DTPR-REQ-F-054, DTPR-REQ-F-055, DTPR-REQ-F-056_
-  - _After: DTPR-C06-T1, DTPR-C06-T2, DTPR-C06-T3_
-
-## DTPR-C07 Post daily transactions and record rejects (final)
-
-- [ ] DTPR-C07-T1 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: DTPR-REQ-F-058, DTPR-REQ-N-001_
-  - _Rules: DTPR-BR-062_
-- [ ] DTPR-C07-T2 [api] Build the scheduled job
-  - DTPR-BR-061: Run a scheduled daily job that reads the day's transaction feed and, for each transaction, uses the card cross-reference and posts to the transaction master, account and category balance tables. The job needs read access to the feed and cross-reference, and write access to transactions, accounts and category balances. Schedule it after the daily feed arrives and before any jobs that read the posted data.
-  - _Requirements: DTPR-REQ-F-057_
-  - _Rules: DTPR-BR-061_
-  - _After: DTPR-C07-T1_
-- [ ] DTPR-C07-T3 [test-generation] Write a test for every acceptance criterion
+- [ ] ASG-C07-T1 [api] Build the scheduled job
+  - ASG-BR-039: Convert the plain-text statement document into a PDF, for example with a text-to-PDF library, and store it next to the text output so it can be viewed. Read the text document without locking out other readers.
+  - ASG-BR-040: Run PDF publication as a scheduled job that depends on the statement creation job, triggered each time that job has finished. Nothing inside the job itself may skip the conversion.
+  - _Requirements: ASG-REQ-F-038, ASG-REQ-F-039_
+  - _Rules: ASG-BR-039, ASG-BR-040_
+- [ ] ASG-C07-T2 [test-generation] Write a test for every acceptance criterion
   - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-057, DTPR-REQ-F-058, DTPR-REQ-N-001_
-  - _Criteria: DTPR-C07-AC-01, DTPR-C07-AC-02, DTPR-C07-AC-03_
-  - _After: DTPR-C07-T1, DTPR-C07-T2_
-- [ ] DTPR-C07-T4 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-057, DTPR-REQ-F-058, DTPR-REQ-N-001_
-  - _After: DTPR-C07-T1, DTPR-C07-T2_
+  - _Requirements: ASG-REQ-F-038, ASG-REQ-F-039_
+  - _Criteria: ASG-C07-AC-01, ASG-C07-AC-02, ASG-C07-AC-03_
+  - _After: ASG-C07-T1_
 
-## DTPR-C08 Calculate monthly interest as system transactions (final)
+## TIRC-C04 Confirm and submit the report job (draft)
 
-- [ ] DTPR-C08-T1 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: DTPR-REQ-F-061_
-  - _Rules: DTPR-BR-065_
-- [ ] DTPR-C08-T2 [api] Build the scheduled job
-  - DTPR-BR-063: Run a scheduled monthly job that takes the processing date as a run parameter (the delivered job used '2022071800') rather than the system clock, so a run can be repeated or backdated. It reads category balances, the card cross-reference by card and by account, accounts and disclosure groups without locking out other readers.
-  - DTPR-BR-064: Write the generated interest transactions as one new, versioned batch output (a new file version or a batch-tagged table load) in the 350-byte transaction layout. Publish it only if the job succeeds and discard it on failure, so the combine step never picks up a partial batch.
-  - _Requirements: DTPR-REQ-F-059, DTPR-REQ-F-060, DTPR-REQ-N-002_
-  - _Rules: DTPR-BR-063, DTPR-BR-064_
-  - _After: DTPR-C08-T1_
-- [ ] DTPR-C08-T3 [test-generation] Write a test for every acceptance criterion
-  - 4 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-059, DTPR-REQ-F-060, DTPR-REQ-N-002, DTPR-REQ-F-061_
-  - _Criteria: DTPR-C08-AC-01, DTPR-C08-AC-02, DTPR-C08-AC-03, DTPR-C08-AC-04_
-  - _After: DTPR-C08-T1, DTPR-C08-T2_
-- [ ] DTPR-C08-T4 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-059, DTPR-REQ-F-060, DTPR-REQ-N-002, DTPR-REQ-F-061_
-  - _After: DTPR-C08-T1, DTPR-C08-T2_
+**Order of replacement:** 4 of 144, read-only. Read-only, so first: it touches reporting only; low risk.
 
-## DTPR-C09 Consolidate transactions into the transaction master (final)
-
-- [ ] DTPR-C09-T1 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: DTPR-REQ-N-003_
-  - _Rules: DTPR-BR-067_
-- [ ] DTPR-C09-T2 [api] Build the scheduled job
-  - DTPR-BR-066: Build a sorted extract that merges the latest transaction backup with the latest system-transaction batch, ordered ascending by the 16-character transaction ID, and publish it as a new version. Make it a scheduled step that depends on the backup and interest jobs, and discard its output if it fails.
-  - DTPR-BR-068: Load every record of the combined, sorted set into the transaction store keyed by transaction ID, as a bulk load or upsert in one step. Decide explicitly what to do with duplicate transaction IDs.
-  - _Requirements: DTPR-REQ-F-062, DTPR-REQ-F-063_
-  - _Rules: DTPR-BR-066, DTPR-BR-068_
-  - _After: DTPR-C09-T1_
-- [ ] DTPR-C09-T3 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-062, DTPR-REQ-N-003, DTPR-REQ-F-063_
-  - _Criteria: DTPR-C09-AC-01, DTPR-C09-AC-02, DTPR-C09-AC-03_
-  - _After: DTPR-C09-T1, DTPR-C09-T2_
-- [ ] DTPR-C09-T4 [compliance] Review the handling of money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-062, DTPR-REQ-N-003, DTPR-REQ-F-063_
-  - _After: DTPR-C09-T1, DTPR-C09-T2_
-
-## DTPR-C10 Back up the transaction master (final)
-
-- [ ] DTPR-C10-T1 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: DTPR-REQ-N-004, DTPR-REQ-N-005_
-  - _Rules: DTPR-BR-069, DTPR-BR-071_
-- [ ] DTPR-C10-T2 [api] Build the scheduled job
-  - DTPR-BR-069: Run a scheduled snapshot job that copies every transaction to a new, versioned backup in the 350-byte layout. Publish the new version only on success and discard it on failure, keeping earlier versions available.
-  - DTPR-BR-070: Take the snapshot with a consistent, non-blocking read (for example a read-only snapshot or export), so other jobs can still read the transaction master during the backup.
-  - _Requirements: DTPR-REQ-F-064_
-  - _Rules: DTPR-BR-069, DTPR-BR-070_
-  - _After: DTPR-C10-T1_
-- [ ] DTPR-C10-T3 [test-generation] Write a test for every acceptance criterion
-  - 5 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-064, DTPR-REQ-N-004, DTPR-REQ-N-005_
-  - _Criteria: DTPR-C10-AC-01, DTPR-C10-AC-02, DTPR-C10-AC-03, DTPR-C10-AC-04, DTPR-C10-AC-05_
-  - _After: DTPR-C10-T1, DTPR-C10-T2_
-- [ ] DTPR-C10-T4 [compliance] Review the handling of money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-064, DTPR-REQ-N-004, DTPR-REQ-N-005_
-  - _After: DTPR-C10-T1, DTPR-C10-T2_
-
-## DTPR-C11 Set up the transaction master and its timestamp index (final)
-
-- [ ] DTPR-C11-T1 [api] Build the scheduled job
-  - DTPR-BR-072: Provide a setup or seeding job that empties the transaction store (drop and recreate, or truncate) and bulk-loads every record from the initial daily transaction file. It is for environment setup only and must never be part of the regular daily schedule.
-  - DTPR-BR-073: Add a secondary, non-unique index on the transaction's processed timestamp, the 26-character value at offset 304 in the legacy record, alongside the primary key on transaction ID. In a relational store this is an ordinary database index kept up to date automatically rather than rebuilt after loading.
-  - _Requirements: DTPR-REQ-F-065, DTPR-REQ-F-066_
-  - _Rules: DTPR-BR-072, DTPR-BR-073_
-- [ ] DTPR-C11-T2 [test-generation] Write a test for every acceptance criterion
-  - 2 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-065, DTPR-REQ-F-066_
-  - _Criteria: DTPR-C11-AC-01, DTPR-C11-AC-02_
-  - _After: DTPR-C11-T1_
-
-## DTPR-C12 Load disclosure group and category balance masters (final)
-
-- [ ] DTPR-C12-T1 [api] Build the scheduled job
-  - DTPR-BR-074: Make the disclosure group load a full replace: clear or recreate the store, keyed on the 16-character key of group ID, type and category over 50-byte records, before loading. Treat an absent previous store as normal, not an error.
-  - DTPR-BR-075: Bulk-load every record of the disclosure group feed into the keyed disclosure group store. Load it as one unit (in a single transaction, or by swapping in a staging table) so the interest job never sees a partly loaded rate table.
-  - DTPR-BR-076: Bulk-load every category balance record from the flat feed into the category balance store, keyed on account ID, type and category. Hold exclusive write access during the load, and schedule it so it never overlaps the posting or interest jobs.
-  - _Requirements: DTPR-REQ-F-067, DTPR-REQ-N-006, DTPR-REQ-F-068, DTPR-REQ-F-069_
-  - _Rules: DTPR-BR-074, DTPR-BR-075, DTPR-BR-076_
-- [ ] DTPR-C12-T2 [test-generation] Write a test for every acceptance criterion
-  - 5 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-067, DTPR-REQ-N-006, DTPR-REQ-F-068, DTPR-REQ-F-069_
-  - _Criteria: DTPR-C12-AC-01, DTPR-C12-AC-02, DTPR-C12-AC-03, DTPR-C12-AC-04, DTPR-C12-AC-05_
-  - _After: DTPR-C12-T1_
-- [ ] DTPR-C12-T3 [compliance] Review the handling of money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-067, DTPR-REQ-N-006, DTPR-REQ-F-068, DTPR-REQ-F-069_
-  - _After: DTPR-C12-T1_
-
-## DTPR-C13 Print the transaction category balance report (final)
-
-- [ ] DTPR-C13-T1 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: DTPR-REQ-N-007, DTPR-REQ-N-008, DTPR-REQ-F-071_
-  - _Rules: DTPR-BR-078, DTPR-BR-079_
-- [ ] DTPR-C13-T2 [api] Build the scheduled job
-  - DTPR-BR-077: Before reporting, remove the previous category balance report and take a complete point-in-time snapshot of all category balance records as a new numbered backup version. The report is then built from that snapshot, not from the live balances, so it reflects one consistent moment.
-  - _Requirements: DTPR-REQ-F-070_
-  - _Rules: DTPR-BR-077_
-  - _After: DTPR-C13-T1_
-- [ ] DTPR-C13-T3 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-070, DTPR-REQ-F-071, DTPR-REQ-N-007, DTPR-REQ-N-008_
-  - _Criteria: DTPR-C13-AC-01, DTPR-C13-AC-02, DTPR-C13-AC-03_
-  - _After: DTPR-C13-T1, DTPR-C13-T2_
-- [ ] DTPR-C13-T4 [compliance] Review the handling of money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-070, DTPR-REQ-F-071, DTPR-REQ-N-007, DTPR-REQ-N-008_
-  - _After: DTPR-C13-T1, DTPR-C13-T2_
-
-## DTPR-C14 Produce account extracts from the account master (final)
-
-- [ ] DTPR-C14-T1 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: DTPR-REQ-F-073_
-  - _Rules: DTPR-BR-081_
-- [ ] DTPR-C14-T2 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: DTPR-REQ-N-009, DTPR-REQ-N-010_
-  - _Rules: DTPR-BR-082_
-- [ ] DTPR-C14-T3 [api] Build the scheduled job
-  - DTPR-BR-080: The extract job must clear out the previous run's account extract, account array extract and variable-record extract before writing, so each run's outputs are regenerated from scratch and never appended to or merged with older data.
-  - _Requirements: DTPR-REQ-F-072_
-  - _Rules: DTPR-BR-080_
-  - _After: DTPR-C14-T1, DTPR-C14-T2_
-- [ ] DTPR-C14-T4 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-072, DTPR-REQ-F-073, DTPR-REQ-N-009, DTPR-REQ-N-010_
-  - _Criteria: DTPR-C14-AC-01, DTPR-C14-AC-02, DTPR-C14-AC-03_
-  - _After: DTPR-C14-T1, DTPR-C14-T2, DTPR-C14-T3_
-- [ ] DTPR-C14-T5 [compliance] Review the handling of money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-072, DTPR-REQ-F-073, DTPR-REQ-N-009, DTPR-REQ-N-010_
-  - _After: DTPR-C14-T1, DTPR-C14-T2, DTPR-C14-T3_
-
-## DTPR-C15 Extract transactions for a reporting period (final)
-
-- [ ] DTPR-C15-T1 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: DTPR-REQ-F-075, DTPR-REQ-F-076, DTPR-REQ-F-077, DTPR-REQ-F-078_
-  - _Rules: DTPR-BR-084, DTPR-BR-085, DTPR-BR-086, DTPR-BR-088_
-- [ ] DTPR-C15-T2 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: DTPR-REQ-N-011_
-  - _Rules: DTPR-BR-087_
-- [ ] DTPR-C15-T3 [api] Build the scheduled job
-  - DTPR-BR-083: Start each reporting run by copying every transaction record into a new numbered backup version, a point-in-time snapshot. Keep the version only if the copy completes, and discard it on failure so later steps never read a partial backup.
-  - DTPR-BR-089: The sort test job needs a sorted extract: the selected transactions, in ascending card number order and with the same record layout as the backup, written as a new numbered version of the daily transaction file. Keep the version when the step succeeds and delete it when the step fails.
-  - _Requirements: DTPR-REQ-F-074, DTPR-REQ-F-079_
-  - _Rules: DTPR-BR-083, DTPR-BR-089_
-  - _After: DTPR-C15-T1, DTPR-C15-T2_
-- [ ] DTPR-C15-T4 [ui-modernization] Build the screen Transaction reports (S-REPORT-REQUEST)
-  - To the prototype: ui-reference/index.html#/S-REPORT-REQUEST.
-  - date "End date": Month, day and year required: 'End Date - Month can NOT be empty...', 'End Date - Day can NOT be empty...', 'End Date - Year can NOT be empty...'; 'End Date - Not a valid Month...'; 'End Date - Not a valid Day...'; 'End Date - Not a valid Year...'; must be a real date: 'End Date - Not a valid date...'.
-  - _Requirements: DTPR-REQ-F-077_
-  - _Rules: DTPR-BR-086_
-  - _After: DTPR-C15-T1, DTPR-C15-T2, DTPR-C15-T3_
-- [ ] DTPR-C15-T5 [test-generation] Write a test for every acceptance criterion
-  - 11 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-074, DTPR-REQ-F-075, DTPR-REQ-F-076, DTPR-REQ-F-077, DTPR-REQ-N-011, DTPR-REQ-F-078, DTPR-REQ-F-079_
-  - _Criteria: DTPR-C15-AC-01, DTPR-C15-AC-02, DTPR-C15-AC-03, DTPR-C15-AC-04, DTPR-C15-AC-05, DTPR-C15-AC-06, DTPR-C15-AC-07, DTPR-C15-AC-08, DTPR-C15-AC-09, DTPR-C15-AC-10, DTPR-C15-AC-11_
-  - _After: DTPR-C15-T1, DTPR-C15-T2, DTPR-C15-T3, DTPR-C15-T4_
-- [ ] DTPR-C15-T6 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-074, DTPR-REQ-F-075, DTPR-REQ-F-076, DTPR-REQ-F-077, DTPR-REQ-N-011, DTPR-REQ-F-078, DTPR-REQ-F-079_
-  - _After: DTPR-C15-T1, DTPR-C15-T2, DTPR-C15-T3, DTPR-C15-T4_
-
-## DTPR-C16 Run the transaction report job (final)
-
-- [ ] DTPR-C16-T1 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: DTPR-REQ-F-081_
-  - _Rules: DTPR-BR-091_
-- [ ] DTPR-C16-T2 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: DTPR-REQ-N-012_
-  - _Rules: DTPR-BR-092_
-- [ ] DTPR-C16-T3 [api] Build the scheduled job
-  - DTPR-BR-090: Run the report as a job step that starts only after the period extract exists. It reads the extract and does keyed lookups on the card cross-reference (card to account), transaction types and transaction categories, plus the report date parameters. It writes a new numbered version of the transaction report as 133-character print lines.
-  - _Requirements: DTPR-REQ-F-080_
-  - _Rules: DTPR-BR-090_
-  - _After: DTPR-C16-T1, DTPR-C16-T2_
-- [ ] DTPR-C16-T4 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-080, DTPR-REQ-F-081, DTPR-REQ-N-012_
-  - _Criteria: DTPR-C16-AC-01, DTPR-C16-AC-02, DTPR-C16-AC-03_
-  - _After: DTPR-C16-T1, DTPR-C16-T2, DTPR-C16-T3_
-- [ ] DTPR-C16-T5 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-080, DTPR-REQ-F-081, DTPR-REQ-N-012_
-  - _After: DTPR-C16-T1, DTPR-C16-T2, DTPR-C16-T3_
-
-## DTPR-C17 Print the daily transaction report with totals (final)
-
-- [ ] DTPR-C17-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT03Y, CVTRA03Y, CVTRA04Y, CVTRA05Y (see data-contracts.md).
-  - Working records it passes or builds: CVTRA07Y.
-  - _Requirements: DTPR-REQ-F-082, DTPR-REQ-F-083, DTPR-REQ-F-084, DTPR-REQ-F-085, DTPR-REQ-F-086, DTPR-REQ-F-087_
-- [ ] DTPR-C17-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: DTPR-REQ-F-082, DTPR-REQ-F-083, DTPR-REQ-F-085, DTPR-REQ-F-086, DTPR-REQ-F-087_
-  - _Rules: DTPR-BR-093, DTPR-BR-094, DTPR-BR-096, DTPR-BR-097, DTPR-BR-098_
-  - _After: DTPR-C17-T1_
-- [ ] DTPR-C17-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: DTPR-REQ-F-084_
-  - _Rules: DTPR-BR-095_
-  - _After: DTPR-C17-T1_
-- [ ] DTPR-C17-T4 [api] Build the scheduled job
-  - Expose the rules as the service the screens call.
-  - _Requirements: DTPR-REQ-F-082, DTPR-REQ-F-083, DTPR-REQ-F-084, DTPR-REQ-F-085, DTPR-REQ-F-086, DTPR-REQ-F-087_
-  - _Rules: DTPR-BR-093, DTPR-BR-094, DTPR-BR-095, DTPR-BR-096, DTPR-BR-097, DTPR-BR-098_
-  - _After: DTPR-C17-T1, DTPR-C17-T2, DTPR-C17-T3_
-- [ ] DTPR-C17-T5 [test-generation] Write a test for every acceptance criterion
-  - 7 acceptance criteria, each a test named by its ID.
-  - _Requirements: DTPR-REQ-F-082, DTPR-REQ-F-083, DTPR-REQ-F-084, DTPR-REQ-F-085, DTPR-REQ-F-086, DTPR-REQ-F-087_
-  - _Criteria: DTPR-C17-AC-01, DTPR-C17-AC-02, DTPR-C17-AC-03, DTPR-C17-AC-04, DTPR-C17-AC-05, DTPR-C17-AC-06, DTPR-C17-AC-07_
-  - _After: DTPR-C17-T1, DTPR-C17-T2, DTPR-C17-T3, DTPR-C17-T4_
-- [ ] DTPR-C17-T6 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: DTPR-REQ-F-082, DTPR-REQ-F-083, DTPR-REQ-F-084, DTPR-REQ-F-085, DTPR-REQ-F-086, DTPR-REQ-F-087_
-  - _After: DTPR-C17-T1, DTPR-C17-T2, DTPR-C17-T3, DTPR-C17-T4_
-
-## OATM-C01 Find the account to update (final)
-
-- [ ] OATM-C01-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-001, OATM-REQ-F-002, OATM-REQ-F-003, OATM-REQ-F-004, OATM-REQ-F-005, OATM-REQ-F-006, OATM-REQ-F-007, OATM-REQ-F-008, OATM-REQ-F-009, OATM-REQ-F-010, OATM-REQ-F-011, OATM-REQ-F-012, OATM-REQ-F-013, OATM-REQ-F-014_
-- [ ] OATM-C01-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - Ask the owner before carrying the historical artifacts: OATM-BR-003.
-  - _Requirements: OATM-REQ-F-005, OATM-REQ-F-003_
-  - _Rules: OATM-BR-003, OATM-BR-005_
-  - _After: OATM-C01-T1_
-- [ ] OATM-C01-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-006, OATM-REQ-F-008, OATM-REQ-F-009, OATM-REQ-F-011, OATM-REQ-F-012, OATM-REQ-F-001, OATM-REQ-F-002_
-  - _Rules: OATM-BR-001, OATM-BR-002, OATM-BR-006, OATM-BR-008, OATM-BR-009, OATM-BR-011, OATM-BR-012_
-  - _After: OATM-C01-T1_
-- [ ] OATM-C01-T4 [api] Build the services behind the screens
-  - OATM-BR-004: Needs a keyed lookup from account id to its card link (customer id and card number), via an index on account id over the card-account-customer cross-reference; the customer id it returns drives the customer read, and the card number is kept in the session.
-  - OATM-BR-007: Needs a read of the account record by its account id primary key; a successful read sets an 'account found' state that the screen uses to decide whether account fields can be shown.
-  - OATM-BR-010: Needs a read of the customer record by the customer id taken from the cross-reference; a successful read sets a 'customer found' state used for showing customer fields.
-  - OATM-BR-013: Keep account id, customer id, customer names, account status and card number in the operator's server-side session (or a signed request token) so they carry over between screen submissions and to the next screen.
-  - OATM-BR-014: Store an immutable snapshot of the fetched account and customer values for the session, with open, expiry, reissue and birth dates held as year, month and day parts; it is the baseline for change detection and for the optimistic check that nobody else changed the record before save (a version or timestamp column can serve the same purpose).
-  - _Requirements: OATM-REQ-F-004, OATM-REQ-F-007, OATM-REQ-F-010, OATM-REQ-F-013, OATM-REQ-F-014_
-  - _Rules: OATM-BR-004, OATM-BR-007, OATM-BR-010, OATM-BR-013, OATM-BR-014_
-  - _After: OATM-C01-T1, OATM-C01-T2, OATM-C01-T3_
-- [ ] OATM-C01-T5 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
-  - search "Account number": Required: 'No input received' when blank; 'Account Number if supplied must be a 11 digit Non-Zero Number' when not numeric or all zeros; 'Account:<number> not found in Cross ref file' when the account has no card cross-reference.
-  - message "Guidance"
-  - _Requirements: OATM-REQ-F-001, OATM-REQ-F-002, OATM-REQ-F-003_
-  - _Rules: OATM-BR-001, OATM-BR-002, OATM-BR-003_
-  - _After: OATM-C01-T2, OATM-C01-T3, OATM-C01-T4_
-- [ ] OATM-C01-T6 [test-generation] Write a test for every acceptance criterion
-  - 15 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-001, OATM-REQ-F-002, OATM-REQ-F-003, OATM-REQ-F-004, OATM-REQ-F-005, OATM-REQ-F-006, OATM-REQ-F-007, OATM-REQ-F-008, OATM-REQ-F-009, OATM-REQ-F-010, OATM-REQ-F-011, OATM-REQ-F-012, OATM-REQ-F-013, OATM-REQ-F-014_
-  - _Criteria: OATM-C01-AC-01, OATM-C01-AC-02, OATM-C01-AC-03, OATM-C01-AC-04, OATM-C01-AC-05, OATM-C01-AC-06, OATM-C01-AC-07, OATM-C01-AC-08, OATM-C01-AC-09, OATM-C01-AC-10, OATM-C01-AC-11, OATM-C01-AC-12, OATM-C01-AC-13, OATM-C01-AC-14, OATM-C01-AC-15_
-  - _After: OATM-C01-T1, OATM-C01-T2, OATM-C01-T3, OATM-C01-T4, OATM-C01-T5_
-- [ ] OATM-C01-T7 [compliance] Review the handling of card data, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-001, OATM-REQ-F-002, OATM-REQ-F-003, OATM-REQ-F-004, OATM-REQ-F-005, OATM-REQ-F-006, OATM-REQ-F-007, OATM-REQ-F-008, OATM-REQ-F-009, OATM-REQ-F-010, OATM-REQ-F-011, OATM-REQ-F-012, OATM-REQ-F-013, OATM-REQ-F-014_
-  - _After: OATM-C01-T1, OATM-C01-T2, OATM-C01-T3, OATM-C01-T4, OATM-C01-T5_
-
-## OATM-C02 View account and customer details for update (final)
-
-- [ ] OATM-C02-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-015, OATM-REQ-F-016, OATM-REQ-F-017, OATM-REQ-F-018, OATM-REQ-F-019, OATM-REQ-F-020, OATM-REQ-F-021, OATM-REQ-F-022, OATM-REQ-F-023, OATM-REQ-N-001, OATM-REQ-N-002, OATM-REQ-F-024_
-- [ ] OATM-C02-T2 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-015, OATM-REQ-F-016, OATM-REQ-F-017, OATM-REQ-F-018, OATM-REQ-F-019, OATM-REQ-F-020, OATM-REQ-F-021, OATM-REQ-F-022, OATM-REQ-F-023, OATM-REQ-N-001, OATM-REQ-N-002, OATM-REQ-F-024_
-  - _Rules: OATM-BR-015, OATM-BR-016, OATM-BR-017, OATM-BR-018, OATM-BR-019, OATM-BR-020, OATM-BR-021, OATM-BR-022, OATM-BR-023, OATM-BR-024, OATM-BR-025_
-  - _After: OATM-C02-T1_
-- [ ] OATM-C02-T3 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
-  - search "Account number": Required: 'No input received' when blank; 'Account Number if supplied must be a 11 digit Non-Zero Number' when not numeric or all zeros; 'Account:<number> not found in Cross ref file' when the account has no card cross-reference.
-  - message "Guidance"
-  - form "Account and customer details": If nothing differs from the fetched values (ignoring case): 'No change detected with respect to values fetched.' and nothing is checked or saved.
-  - display "Customer ID"
-  - display "Country"
-  - dialog "Save these changes?"
-  - _Requirements: OATM-REQ-F-018, OATM-REQ-F-019, OATM-REQ-F-022, OATM-REQ-N-002_
-  - _Rules: OATM-BR-018, OATM-BR-019, OATM-BR-022, OATM-BR-025_
-  - _After: OATM-C02-T2_
-- [ ] OATM-C02-T4 [test-generation] Write a test for every acceptance criterion
-  - 15 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-015, OATM-REQ-F-016, OATM-REQ-F-017, OATM-REQ-F-018, OATM-REQ-F-019, OATM-REQ-F-020, OATM-REQ-F-021, OATM-REQ-F-022, OATM-REQ-F-023, OATM-REQ-N-001, OATM-REQ-N-002, OATM-REQ-F-024_
-  - _Criteria: OATM-C02-AC-01, OATM-C02-AC-02, OATM-C02-AC-03, OATM-C02-AC-04, OATM-C02-AC-05, OATM-C02-AC-06, OATM-C02-AC-07, OATM-C02-AC-08, OATM-C02-AC-09, OATM-C02-AC-10, OATM-C02-AC-11, OATM-C02-AC-12, OATM-C02-AC-13, OATM-C02-AC-14, OATM-C02-AC-15_
-  - _After: OATM-C02-T1, OATM-C02-T2, OATM-C02-T3_
-- [ ] OATM-C02-T5 [compliance] Review the handling of card data, money, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-015, OATM-REQ-F-016, OATM-REQ-F-017, OATM-REQ-F-018, OATM-REQ-F-019, OATM-REQ-F-020, OATM-REQ-F-021, OATM-REQ-F-022, OATM-REQ-F-023, OATM-REQ-N-001, OATM-REQ-N-002, OATM-REQ-F-024_
-  - _After: OATM-C02-T1, OATM-C02-T2, OATM-C02-T3_
-
-## OATM-C03 Capture entered changes (final)
-
-- [ ] OATM-C03-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-025, OATM-REQ-F-026, OATM-REQ-F-027, OATM-REQ-F-028, OATM-REQ-F-029, OATM-REQ-F-030, OATM-REQ-F-031, OATM-REQ-F-032_
-- [ ] OATM-C03-T2 [api] Build the services behind the screens
-  - OATM-BR-026: Input binding for account group: map blank or '*' to an explicit 'not supplied' value (null), otherwise keep the entered text as the proposed group.
-  - OATM-BR-027: Input binding for country code: map blank or '*' to null (not supplied), otherwise keep the entered value as the proposed country code.
-  - OATM-BR-028: Input binding for customer number once details are shown: blank or '*' becomes null; any other value is carried as the proposed value, compared with the snapshot and written to the customer record on save.
-  - OATM-BR-029: Input binding for government-issued ID once details are shown: blank or '*' becomes null; otherwise the entered value is the proposed ID, compared with the snapshot and written to the customer record on save.
-  - OATM-BR-030: Input binding for the five amounts (credit limit, cash credit limit, current balance, current cycle credit, current cycle debit): blank or '*' becomes null (not supplied) so validation can report it as missing.
-  - OATM-BR-031: A currency parser that accepts an optional '$', thousands commas, a sign and decimals, and yields a decimal amount at scale 2 (use a decimal type, not floating point); unparseable text stays as entered for validation to reject.
-  - OATM-BR-032: Input binding for open, expiry and reissue dates as separate year, month and day parts: each part that is blank or '*' becomes null, any other entry is kept exactly as typed for the date checks.
-  - OATM-BR-033: Input binding for date of birth parts (year, month, day): blank or '*' becomes null, otherwise the part is kept as the proposed value.
-  - _Requirements: OATM-REQ-F-025, OATM-REQ-F-026, OATM-REQ-F-027, OATM-REQ-F-028, OATM-REQ-F-029, OATM-REQ-F-030, OATM-REQ-F-031, OATM-REQ-F-032_
-  - _Rules: OATM-BR-026, OATM-BR-027, OATM-BR-028, OATM-BR-029, OATM-BR-030, OATM-BR-031, OATM-BR-032, OATM-BR-033_
-  - _After: OATM-C03-T1_
-- [ ] OATM-C03-T3 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
-  - text "Account group (optional)"
-  - money "Credit limit": Required: 'Credit Limit must be supplied.'; must be a valid amount, for example -1,250.00 or 5000: 'Credit Limit is not valid'; negative and zero amounts are accepted.
-  - money "Cash credit limit": Required: 'Cash Credit Limit must be supplied.'; must be a valid amount, for example -1,250.00 or 5000: 'Cash Credit Limit is not valid'; negative and zero amounts are accepted.
-  - money "Current balance": Required: 'Current Balance must be supplied.'; must be a valid amount, for example -1,250.00 or 5000: 'Current Balance is not valid'; negative and zero amounts are accepted.
-  - money "Current cycle credit": Required: 'Current Cycle Credit Limit must be supplied.'; must be a valid amount, for example -1,250.00 or 5000: 'Current Cycle Credit Limit is not valid'; negative and zero amounts are accepted.
-  - money "Current cycle debit": Required: 'Current Cycle Debit Limit must be supplied.'; must be a valid amount, for example -1,250.00 or 5000: 'Current Cycle Debit Limit is not valid'; negative and zero amounts are accepted.
-  - display "Customer ID"
-  - date "Date of birth": Year, month and day must all be supplied: 'Date of Birth : Year must be supplied.', 'Date of Birth : Month must be supplied.', 'Date of Birth : Day must be supplied.'. The year must be 4 digits: 'Date of Birth must be 4 digit number.', starting 19 or 20: 'Date of Birth : Century is not valid.'. 'Date of Birth: Month must be a number between 1 and 12.'; 'Date of Birth:day must be a number between 1 and 31.'; 'Date of Birth:Cannot have 31 days in this month.'; 'Date of Birth:Cannot have 30 days in this month.'; 'Date of Birth:Not a leap year.Cannot have 29 days in this month.'; the date must be a real calendar date: 'Date of Birth validation error ...'. Must be before today: 'Date of Birth:cannot be in the future '.
-  - display "Country"
-  - text "Government-issued ID reference"
-  - _Requirements: OATM-REQ-F-025, OATM-REQ-F-026, OATM-REQ-F-027, OATM-REQ-F-028, OATM-REQ-F-029, OATM-REQ-F-030, OATM-REQ-F-032_
-  - _Rules: OATM-BR-026, OATM-BR-027, OATM-BR-028, OATM-BR-029, OATM-BR-030, OATM-BR-031, OATM-BR-033_
-  - _After: OATM-C03-T2_
-- [ ] OATM-C03-T4 [test-generation] Write a test for every acceptance criterion
-  - 15 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-025, OATM-REQ-F-026, OATM-REQ-F-027, OATM-REQ-F-028, OATM-REQ-F-029, OATM-REQ-F-030, OATM-REQ-F-031, OATM-REQ-F-032_
-  - _Criteria: OATM-C03-AC-01, OATM-C03-AC-02, OATM-C03-AC-03, OATM-C03-AC-04, OATM-C03-AC-05, OATM-C03-AC-06, OATM-C03-AC-07, OATM-C03-AC-08, OATM-C03-AC-09, OATM-C03-AC-10, OATM-C03-AC-11, OATM-C03-AC-12, OATM-C03-AC-13, OATM-C03-AC-14, OATM-C03-AC-15_
-  - _After: OATM-C03-T1, OATM-C03-T2, OATM-C03-T3_
-- [ ] OATM-C03-T5 [compliance] Review the handling of money, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-025, OATM-REQ-F-026, OATM-REQ-F-027, OATM-REQ-F-028, OATM-REQ-F-029, OATM-REQ-F-030, OATM-REQ-F-031, OATM-REQ-F-032_
-  - _After: OATM-C03-T1, OATM-C03-T2, OATM-C03-T3_
-
-## OATM-C04 Validate changed account and customer fields (final)
-
-- [ ] OATM-C04-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-033, OATM-REQ-F-034, OATM-REQ-F-035, OATM-REQ-F-036, OATM-REQ-F-037, OATM-REQ-F-038, OATM-REQ-F-039, OATM-REQ-F-040, OATM-REQ-F-041, OATM-REQ-F-042, OATM-REQ-F-043, OATM-REQ-N-003, OATM-REQ-F-044_
-- [ ] OATM-C04-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-033, OATM-REQ-F-034, OATM-REQ-F-035, OATM-REQ-F-036, OATM-REQ-F-037, OATM-REQ-F-038, OATM-REQ-F-039, OATM-REQ-F-040, OATM-REQ-F-041, OATM-REQ-F-042, OATM-REQ-F-043, OATM-REQ-N-003, OATM-REQ-F-044_
-  - _Rules: OATM-BR-034, OATM-BR-035, OATM-BR-036, OATM-BR-037, OATM-BR-038, OATM-BR-039, OATM-BR-040, OATM-BR-041, OATM-BR-042, OATM-BR-043_
-  - _After: OATM-C04-T1_
-- [ ] OATM-C04-T3 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
-  - message "Fix these fields"
-  - radio "Account status": Required: 'Account Status must be supplied.'; only Active or Inactive: 'Account Status must be Y or N.'
-  - date "Open date": Year, month and day must all be supplied: 'Open Date : Year must be supplied.', 'Open Date : Month must be supplied.', 'Open Date : Day must be supplied.'. The year must be 4 digits: 'Open Date must be 4 digit number.', starting 19 or 20: 'Open Date : Century is not valid.'. 'Open Date: Month must be a number between 1 and 12.'; 'Open Date:day must be a number between 1 and 31.'; 'Open Date:Cannot have 31 days in this month.'; 'Open Date:Cannot have 30 days in this month.'; 'Open Date:Not a leap year.Cannot have 29 days in this month.'; the date must be a real calendar date: 'Open Date validation error ...'.
-  - date "Expiry date": Year, month and day must all be supplied: 'Expiry Date : Year must be supplied.', 'Expiry Date : Month must be supplied.', 'Expiry Date : Day must be supplied.'. The year must be 4 digits: 'Expiry Date must be 4 digit number.', starting 19 or 20: 'Expiry Date : Century is not valid.'. 'Expiry Date: Month must be a number between 1 and 12.'; 'Expiry Date:day must be a number between 1 and 31.'; 'Expiry Date:Cannot have 31 days in this month.'; 'Expiry Date:Cannot have 30 days in this month.'; 'Expiry Date:Not a leap year.Cannot have 29 days in this month.'; the date must be a real calendar date: 'Expiry Date validation error ...'.
-  - date "Reissue date": Year, month and day must all be supplied: 'Reissue Date : Year must be supplied.', 'Reissue Date : Month must be supplied.', 'Reissue Date : Day must be supplied.'. The year must be 4 digits: 'Reissue Date must be 4 digit number.', starting 19 or 20: 'Reissue Date : Century is not valid.'. 'Reissue Date: Month must be a number between 1 and 12.'; 'Reissue Date:day must be a number between 1 and 31.'; 'Reissue Date:Cannot have 31 days in this month.'; 'Reissue Date:Cannot have 30 days in this month.'; 'Reissue Date:Not a leap year.Cannot have 29 days in this month.'; the date must be a real calendar date: 'Reissue Date validation error ...'.
-  - money "Credit limit": Required: 'Credit Limit must be supplied.'; must be a valid amount, for example -1,250.00 or 5000: 'Credit Limit is not valid'; negative and zero amounts are accepted.
-  - money "Cash credit limit": Required: 'Cash Credit Limit must be supplied.'; must be a valid amount, for example -1,250.00 or 5000: 'Cash Credit Limit is not valid'; negative and zero amounts are accepted.
-  - money "Current balance": Required: 'Current Balance must be supplied.'; must be a valid amount, for example -1,250.00 or 5000: 'Current Balance is not valid'; negative and zero amounts are accepted.
-  - money "Current cycle credit": Required: 'Current Cycle Credit Limit must be supplied.'; must be a valid amount, for example -1,250.00 or 5000: 'Current Cycle Credit Limit is not valid'; negative and zero amounts are accepted.
-  - money "Current cycle debit": Required: 'Current Cycle Debit Limit must be supplied.'; must be a valid amount, for example -1,250.00 or 5000: 'Current Cycle Debit Limit is not valid'; negative and zero amounts are accepted.
-  - text "First name": Required: 'First Name must be supplied.'; letters and spaces only: 'First Name can have alphabets only.'.
-  - text "Middle name (optional)": Optional; letters and spaces only: 'Middle Name can have alphabets only.'.
-  - text "Last name": Required: 'Last Name must be supplied.'; letters and spaces only: 'Last Name can have alphabets only.'.
-  - text "Social Security number": First 3 digits must be supplied, numeric and not zero: 'SSN: First 3 chars must be supplied.' / 'SSN: First 3 chars must be all numeric.' / 'SSN: First 3 chars must not be zero.'; and not 666 or 900-999: 'SSN: First 3 chars: should not be 000, 666, or between 900 and 999'. The 4th-5th digits and the last 4 digits must each be supplied, numeric and not zero (messages 'SSN 4th & 5th chars ...' and 'SSN Last 4 chars ...').
-  - date "Date of birth": Year, month and day must all be supplied: 'Date of Birth : Year must be supplied.', 'Date of Birth : Month must be supplied.', 'Date of Birth : Day must be supplied.'. The year must be 4 digits: 'Date of Birth must be 4 digit number.', starting 19 or 20: 'Date of Birth : Century is not valid.'. 'Date of Birth: Month must be a number between 1 and 12.'; 'Date of Birth:day must be a number between 1 and 31.'; 'Date of Birth:Cannot have 31 days in this month.'; 'Date of Birth:Cannot have 30 days in this month.'; 'Date of Birth:Not a leap year.Cannot have 29 days in this month.'; the date must be a real calendar date: 'Date of Birth validation error ...'. Must be before today: 'Date of Birth:cannot be in the future '.
-  - number "FICO score": Required: 'FICO Score must be supplied.'; 3 digits: 'FICO Score must be all numeric.'; not zero: 'FICO Score must not be zero.'; 300 to 850 inclusive: 'FICO Score: should be between 300 and 850'.
-  - radio "Primary card holder": Required: 'Primary Card Holder must be supplied.'; only Yes or No: 'Primary Card Holder must be Y or N.'
-  - text "City": Required: 'City must be supplied.'; letters and spaces only: 'City can have alphabets only.'.
-  - select "State": Required: 'State must be supplied.'; letters and spaces only: 'State can have alphabets only.'. Must be a US state code: 'State: is not a valid state code'; must match the ZIP code: 'Invalid zip code for state'.
-  - button "Check changes"
-  - _Requirements: OATM-REQ-F-033, OATM-REQ-F-034, OATM-REQ-F-035, OATM-REQ-F-036, OATM-REQ-F-040, OATM-REQ-F-041, OATM-REQ-F-042, OATM-REQ-F-043, OATM-REQ-F-044_
-  - _Rules: OATM-BR-034, OATM-BR-035, OATM-BR-036, OATM-BR-040, OATM-BR-041, OATM-BR-042, OATM-BR-043_
-  - _After: OATM-C04-T2_
-- [ ] OATM-C04-T4 [test-generation] Write a test for every acceptance criterion
-  - 18 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-033, OATM-REQ-F-034, OATM-REQ-F-035, OATM-REQ-F-036, OATM-REQ-F-037, OATM-REQ-F-038, OATM-REQ-F-039, OATM-REQ-F-040, OATM-REQ-F-041, OATM-REQ-F-042, OATM-REQ-F-043, OATM-REQ-N-003, OATM-REQ-F-044_
-  - _Criteria: OATM-C04-AC-01, OATM-C04-AC-02, OATM-C04-AC-03, OATM-C04-AC-04, OATM-C04-AC-05, OATM-C04-AC-06, OATM-C04-AC-07, OATM-C04-AC-08, OATM-C04-AC-09, OATM-C04-AC-10, OATM-C04-AC-11, OATM-C04-AC-12, OATM-C04-AC-13, OATM-C04-AC-14, OATM-C04-AC-15, OATM-C04-AC-16, OATM-C04-AC-17, OATM-C04-AC-18_
-  - _After: OATM-C04-T1, OATM-C04-T2, OATM-C04-T3_
-- [ ] OATM-C04-T5 [compliance] Review the handling of money, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-033, OATM-REQ-F-034, OATM-REQ-F-035, OATM-REQ-F-036, OATM-REQ-F-037, OATM-REQ-F-038, OATM-REQ-F-039, OATM-REQ-F-040, OATM-REQ-F-041, OATM-REQ-F-042, OATM-REQ-F-043, OATM-REQ-N-003, OATM-REQ-F-044_
-  - _After: OATM-C04-T1, OATM-C04-T2, OATM-C04-T3_
-
-## OATM-C05 Validate account and customer dates (final)
-
-- [ ] OATM-C05-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-045, OATM-REQ-F-046, OATM-REQ-F-047, OATM-REQ-F-048, OATM-REQ-F-049, OATM-REQ-F-050, OATM-REQ-F-051, OATM-REQ-F-052, OATM-REQ-F-053, OATM-REQ-F-054, OATM-REQ-F-055, OATM-REQ-F-056, OATM-REQ-F-057, OATM-REQ-F-058_
-- [ ] OATM-C05-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-045, OATM-REQ-F-046, OATM-REQ-F-047, OATM-REQ-F-048, OATM-REQ-F-049, OATM-REQ-F-050, OATM-REQ-F-051, OATM-REQ-F-052, OATM-REQ-F-053, OATM-REQ-F-054, OATM-REQ-F-055, OATM-REQ-F-056, OATM-REQ-F-057_
-  - _Rules: OATM-BR-044, OATM-BR-045, OATM-BR-046, OATM-BR-047, OATM-BR-048, OATM-BR-049, OATM-BR-050, OATM-BR-051, OATM-BR-052, OATM-BR-053, OATM-BR-054, OATM-BR-055, OATM-BR-056_
-  - _After: OATM-C05-T1_
-- [ ] OATM-C05-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-058_
-  - _Rules: OATM-BR-057_
-  - _After: OATM-C05-T1_
-- [ ] OATM-C05-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
-  - date "Open date": Year, month and day must all be supplied: 'Open Date : Year must be supplied.', 'Open Date : Month must be supplied.', 'Open Date : Day must be supplied.'. The year must be 4 digits: 'Open Date must be 4 digit number.', starting 19 or 20: 'Open Date : Century is not valid.'. 'Open Date: Month must be a number between 1 and 12.'; 'Open Date:day must be a number between 1 and 31.'; 'Open Date:Cannot have 31 days in this month.'; 'Open Date:Cannot have 30 days in this month.'; 'Open Date:Not a leap year.Cannot have 29 days in this month.'; the date must be a real calendar date: 'Open Date validation error ...'.
-  - date "Expiry date": Year, month and day must all be supplied: 'Expiry Date : Year must be supplied.', 'Expiry Date : Month must be supplied.', 'Expiry Date : Day must be supplied.'. The year must be 4 digits: 'Expiry Date must be 4 digit number.', starting 19 or 20: 'Expiry Date : Century is not valid.'. 'Expiry Date: Month must be a number between 1 and 12.'; 'Expiry Date:day must be a number between 1 and 31.'; 'Expiry Date:Cannot have 31 days in this month.'; 'Expiry Date:Cannot have 30 days in this month.'; 'Expiry Date:Not a leap year.Cannot have 29 days in this month.'; the date must be a real calendar date: 'Expiry Date validation error ...'.
-  - date "Reissue date": Year, month and day must all be supplied: 'Reissue Date : Year must be supplied.', 'Reissue Date : Month must be supplied.', 'Reissue Date : Day must be supplied.'. The year must be 4 digits: 'Reissue Date must be 4 digit number.', starting 19 or 20: 'Reissue Date : Century is not valid.'. 'Reissue Date: Month must be a number between 1 and 12.'; 'Reissue Date:day must be a number between 1 and 31.'; 'Reissue Date:Cannot have 31 days in this month.'; 'Reissue Date:Cannot have 30 days in this month.'; 'Reissue Date:Not a leap year.Cannot have 29 days in this month.'; the date must be a real calendar date: 'Reissue Date validation error ...'.
-  - date "Date of birth": Year, month and day must all be supplied: 'Date of Birth : Year must be supplied.', 'Date of Birth : Month must be supplied.', 'Date of Birth : Day must be supplied.'. The year must be 4 digits: 'Date of Birth must be 4 digit number.', starting 19 or 20: 'Date of Birth : Century is not valid.'. 'Date of Birth: Month must be a number between 1 and 12.'; 'Date of Birth:day must be a number between 1 and 31.'; 'Date of Birth:Cannot have 31 days in this month.'; 'Date of Birth:Cannot have 30 days in this month.'; 'Date of Birth:Not a leap year.Cannot have 29 days in this month.'; the date must be a real calendar date: 'Date of Birth validation error ...'. Must be before today: 'Date of Birth:cannot be in the future '.
-  - _Requirements: OATM-REQ-F-045, OATM-REQ-F-046_
-  - _Rules: OATM-BR-044, OATM-BR-045_
-  - _After: OATM-C05-T2, OATM-C05-T3_
-- [ ] OATM-C05-T5 [test-generation] Write a test for every acceptance criterion
-  - 18 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-045, OATM-REQ-F-046, OATM-REQ-F-047, OATM-REQ-F-048, OATM-REQ-F-049, OATM-REQ-F-050, OATM-REQ-F-051, OATM-REQ-F-052, OATM-REQ-F-053, OATM-REQ-F-054, OATM-REQ-F-055, OATM-REQ-F-056, OATM-REQ-F-057, OATM-REQ-F-058_
-  - _Criteria: OATM-C05-AC-01, OATM-C05-AC-02, OATM-C05-AC-03, OATM-C05-AC-04, OATM-C05-AC-05, OATM-C05-AC-06, OATM-C05-AC-07, OATM-C05-AC-08, OATM-C05-AC-09, OATM-C05-AC-10, OATM-C05-AC-11, OATM-C05-AC-12, OATM-C05-AC-13, OATM-C05-AC-14, OATM-C05-AC-15, OATM-C05-AC-16, OATM-C05-AC-17, OATM-C05-AC-18_
-  - _After: OATM-C05-T1, OATM-C05-T2, OATM-C05-T3, OATM-C05-T4_
-- [ ] OATM-C05-T6 [compliance] Review the handling of personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-045, OATM-REQ-F-046, OATM-REQ-F-047, OATM-REQ-F-048, OATM-REQ-F-049, OATM-REQ-F-050, OATM-REQ-F-051, OATM-REQ-F-052, OATM-REQ-F-053, OATM-REQ-F-054, OATM-REQ-F-055, OATM-REQ-F-056, OATM-REQ-F-057, OATM-REQ-F-058_
-  - _After: OATM-C05-T1, OATM-C05-T2, OATM-C05-T3, OATM-C05-T4_
-
-## OATM-C06 Confirm and save the account update (final)
-
-- [ ] OATM-C06-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-059, OATM-REQ-F-060, OATM-REQ-F-061_
-- [ ] OATM-C06-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-059_
-  - _Rules: OATM-BR-058_
-  - _After: OATM-C06-T1_
-- [ ] OATM-C06-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-060_
-  - _Rules: OATM-BR-059_
-  - _After: OATM-C06-T1_
-- [ ] OATM-C06-T4 [api] Build the services behind the screens
-  - OATM-BR-060: The legacy save writes the account from a layout without a ZIP field, so the entered group lands in the stored ZIP position (offsets 103-112) and the group field gets unset filler. The new account store should have distinct group and ZIP columns; whether to reproduce this shift for data compatibility (e.g. while the legacy file is still read by other jobs) or correct it is a decision to record, and any migration must account for existing records with the group in the ZIP position.
-  - _Requirements: OATM-REQ-F-061_
-  - _Rules: OATM-BR-060_
-  - _After: OATM-C06-T1, OATM-C06-T2, OATM-C06-T3_
-- [ ] OATM-C06-T5 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
-  - dialog "Save these changes?"
-  - button "Save changes": If the stored record changed since it was fetched: 'Record changed by some one else. Please review' and nothing is saved.
-  - _Requirements: OATM-REQ-F-059, OATM-REQ-F-060_
-  - _Rules: OATM-BR-058, OATM-BR-059_
-  - _After: OATM-C06-T2, OATM-C06-T3, OATM-C06-T4_
-- [ ] OATM-C06-T6 [test-generation] Write a test for every acceptance criterion
-  - 7 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-059, OATM-REQ-F-060, OATM-REQ-F-061_
-  - _Criteria: OATM-C06-AC-01, OATM-C06-AC-02, OATM-C06-AC-03, OATM-C06-AC-04, OATM-C06-AC-05, OATM-C06-AC-06, OATM-C06-AC-07_
-  - _After: OATM-C06-T1, OATM-C06-T2, OATM-C06-T3, OATM-C06-T4, OATM-C06-T5_
-- [ ] OATM-C06-T7 [compliance] Review the handling of money, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-059, OATM-REQ-F-060, OATM-REQ-F-061_
-  - _After: OATM-C06-T1, OATM-C06-T2, OATM-C06-T3, OATM-C06-T4, OATM-C06-T5_
-
-## OATM-C07 Select an account to update (final)
-
-- [ ] OATM-C07-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-062, OATM-REQ-F-063, OATM-REQ-F-064, OATM-REQ-F-065, OATM-REQ-F-066, OATM-REQ-F-067_
-- [ ] OATM-C07-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-063, OATM-REQ-F-064, OATM-REQ-F-065, OATM-REQ-F-066, OATM-REQ-F-067_
-  - _Rules: OATM-BR-062, OATM-BR-063, OATM-BR-064, OATM-BR-065, OATM-BR-066_
-  - _After: OATM-C07-T1_
-- [ ] OATM-C07-T3 [api] Build the services behind the screens
-  - OATM-BR-061: Input binding for the account number: blank or '*' becomes null (not supplied), otherwise the entered text is kept as the search key for the account-number validation.
-  - _Requirements: OATM-REQ-F-062_
-  - _Rules: OATM-BR-061_
-  - _After: OATM-C07-T1, OATM-C07-T2_
-- [ ] OATM-C07-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
-  - search "Account number": Required: 'No input received' when blank; 'Account Number if supplied must be a 11 digit Non-Zero Number' when not numeric or all zeros; 'Account:<number> not found in Cross ref file' when the account has no card cross-reference.
-  - button "Fetch account"
-  - button "Discard changes"
-  - _Requirements: OATM-REQ-F-062, OATM-REQ-F-063, OATM-REQ-F-064, OATM-REQ-F-067_
-  - _Rules: OATM-BR-061, OATM-BR-062, OATM-BR-063, OATM-BR-066_
-  - _After: OATM-C07-T2, OATM-C07-T3_
-- [ ] OATM-C07-T5 [test-generation] Write a test for every acceptance criterion
-  - 11 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-062, OATM-REQ-F-063, OATM-REQ-F-064, OATM-REQ-F-065, OATM-REQ-F-066, OATM-REQ-F-067_
-  - _Criteria: OATM-C07-AC-01, OATM-C07-AC-02, OATM-C07-AC-03, OATM-C07-AC-04, OATM-C07-AC-05, OATM-C07-AC-06, OATM-C07-AC-07, OATM-C07-AC-08, OATM-C07-AC-09, OATM-C07-AC-10, OATM-C07-AC-11_
-  - _After: OATM-C07-T1, OATM-C07-T2, OATM-C07-T3, OATM-C07-T4_
-- [ ] OATM-C07-T6 [compliance] Review the handling of card data, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-062, OATM-REQ-F-063, OATM-REQ-F-064, OATM-REQ-F-065, OATM-REQ-F-066, OATM-REQ-F-067_
-  - _After: OATM-C07-T1, OATM-C07-T2, OATM-C07-T3, OATM-C07-T4_
-
-## OATM-C08 Detect changes before validating (final)
-
-- [ ] OATM-C08-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-068, OATM-REQ-F-069, OATM-REQ-F-070, OATM-REQ-F-071, OATM-REQ-F-072_
-- [ ] OATM-C08-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-068, OATM-REQ-F-069, OATM-REQ-F-070, OATM-REQ-F-072_
-  - _Rules: OATM-BR-067, OATM-BR-068, OATM-BR-069, OATM-BR-070, OATM-BR-071, OATM-BR-073_
-  - _After: OATM-C08-T1_
-- [ ] OATM-C08-T3 [api] Build the services behind the screens
-  - OATM-BR-072: Validation is a step gated by update state: when no change is detected or the update is awaiting confirmation or completed, reset all per-field error flags and skip the validators entirely, including date checks.
-  - _Requirements: OATM-REQ-F-071_
-  - _Rules: OATM-BR-072_
-  - _After: OATM-C08-T1, OATM-C08-T2_
-- [ ] OATM-C08-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
-  - message "Fix these fields"
-  - form "Account and customer details": If nothing differs from the fetched values (ignoring case): 'No change detected with respect to values fetched.' and nothing is checked or saved.
-  - _Requirements: OATM-REQ-F-072_
-  - _Rules: OATM-BR-070, OATM-BR-071, OATM-BR-073_
-  - _After: OATM-C08-T2, OATM-C08-T3_
-- [ ] OATM-C08-T5 [test-generation] Write a test for every acceptance criterion
-  - 8 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-068, OATM-REQ-F-069, OATM-REQ-F-070, OATM-REQ-F-071, OATM-REQ-F-072_
-  - _Criteria: OATM-C08-AC-01, OATM-C08-AC-02, OATM-C08-AC-03, OATM-C08-AC-04, OATM-C08-AC-05, OATM-C08-AC-06, OATM-C08-AC-07, OATM-C08-AC-08_
-  - _After: OATM-C08-T1, OATM-C08-T2, OATM-C08-T3, OATM-C08-T4_
-- [ ] OATM-C08-T6 [compliance] Review the handling of personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-068, OATM-REQ-F-069, OATM-REQ-F-070, OATM-REQ-F-071, OATM-REQ-F-072_
-  - _After: OATM-C08-T1, OATM-C08-T2, OATM-C08-T3, OATM-C08-T4_
-
-## OATM-C09 Validate customer name and address (final)
-
-- [ ] OATM-C09-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-073, OATM-REQ-F-074, OATM-REQ-F-075, OATM-REQ-F-076, OATM-REQ-F-077, OATM-REQ-F-078, OATM-REQ-F-079, OATM-REQ-F-080, OATM-REQ-F-081_
-- [ ] OATM-C09-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-074, OATM-REQ-F-075, OATM-REQ-F-076, OATM-REQ-F-077, OATM-REQ-F-078, OATM-REQ-F-079, OATM-REQ-F-080, OATM-REQ-F-081_
-  - _Rules: OATM-BR-076, OATM-BR-077, OATM-BR-078, OATM-BR-079, OATM-BR-080, OATM-BR-081, OATM-BR-082, OATM-BR-083, OATM-BR-084_
-  - _After: OATM-C09-T1_
-- [ ] OATM-C09-T3 [api] Build the services behind the screens
-  - OATM-BR-074: Input binding for first, middle and last name, address lines 1 and 2, city and EFT account id: blank or '*' becomes null; otherwise the value is the proposed new value. The city maps to the customer's third address line in the stored record.
-  - OATM-BR-075: Input binding for state and ZIP: blank or '*' becomes null (empty); otherwise the entered value goes to the state and ZIP validators.
-  - _Requirements: OATM-REQ-F-073_
-  - _Rules: OATM-BR-074, OATM-BR-075_
-  - _After: OATM-C09-T1, OATM-C09-T2_
-- [ ] OATM-C09-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
-  - text "First name": Required: 'First Name must be supplied.'; letters and spaces only: 'First Name can have alphabets only.'.
-  - text "Middle name (optional)": Optional; letters and spaces only: 'Middle Name can have alphabets only.'.
-  - text "Last name": Required: 'Last Name must be supplied.'; letters and spaces only: 'Last Name can have alphabets only.'.
-  - text "Address line 1": Required: 'Address Line 1 must be supplied.'
-  - text "City": Required: 'City must be supplied.'; letters and spaces only: 'City can have alphabets only.'.
-  - select "State": Required: 'State must be supplied.'; letters and spaces only: 'State can have alphabets only.'. Must be a US state code: 'State: is not a valid state code'; must match the ZIP code: 'Invalid zip code for state'.
-  - text "ZIP code": Required: 'Zip must be supplied.'; 5 digits: 'Zip must be all numeric.'; not zero: 'Zip must not be zero.'; its first two digits must belong to the chosen state: 'Invalid zip code for state'.
-  - text "EFT account ID": Required: 'EFT Account Id must be supplied.'; 10 digits: 'EFT Account Id must be all numeric.'; not zero: 'EFT Account Id must not be zero.'
-  - _Requirements: OATM-REQ-F-073, OATM-REQ-F-074, OATM-REQ-F-075, OATM-REQ-F-076, OATM-REQ-F-077, OATM-REQ-F-078, OATM-REQ-F-079, OATM-REQ-F-080, OATM-REQ-F-081_
-  - _Rules: OATM-BR-074, OATM-BR-075, OATM-BR-076, OATM-BR-077, OATM-BR-078, OATM-BR-079, OATM-BR-080, OATM-BR-081, OATM-BR-082, OATM-BR-083, OATM-BR-084_
-  - _After: OATM-C09-T2, OATM-C09-T3_
-- [ ] OATM-C09-T5 [test-generation] Write a test for every acceptance criterion
-  - 16 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-073, OATM-REQ-F-074, OATM-REQ-F-075, OATM-REQ-F-076, OATM-REQ-F-077, OATM-REQ-F-078, OATM-REQ-F-079, OATM-REQ-F-080, OATM-REQ-F-081_
-  - _Criteria: OATM-C09-AC-01, OATM-C09-AC-02, OATM-C09-AC-03, OATM-C09-AC-04, OATM-C09-AC-05, OATM-C09-AC-06, OATM-C09-AC-07, OATM-C09-AC-08, OATM-C09-AC-09, OATM-C09-AC-10, OATM-C09-AC-11, OATM-C09-AC-12, OATM-C09-AC-13, OATM-C09-AC-14, OATM-C09-AC-15, OATM-C09-AC-16_
-  - _After: OATM-C09-T1, OATM-C09-T2, OATM-C09-T3, OATM-C09-T4_
-- [ ] OATM-C09-T6 [compliance] Review the handling of personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-073, OATM-REQ-F-074, OATM-REQ-F-075, OATM-REQ-F-076, OATM-REQ-F-077, OATM-REQ-F-078, OATM-REQ-F-079, OATM-REQ-F-080, OATM-REQ-F-081_
-  - _After: OATM-C09-T1, OATM-C09-T2, OATM-C09-T3, OATM-C09-T4_
-
-## OATM-C10 Validate customer phone numbers (final)
-
-- [ ] OATM-C10-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-082, OATM-REQ-F-083, OATM-REQ-F-084, OATM-REQ-F-085, OATM-REQ-F-086, OATM-REQ-F-087, OATM-REQ-F-088, OATM-REQ-F-089, OATM-REQ-F-090, OATM-REQ-F-091, OATM-REQ-F-092, OATM-REQ-F-093, OATM-REQ-F-094_
-- [ ] OATM-C10-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-083, OATM-REQ-F-084, OATM-REQ-F-085, OATM-REQ-F-086, OATM-REQ-F-087, OATM-REQ-F-088, OATM-REQ-F-089, OATM-REQ-F-090, OATM-REQ-F-091, OATM-REQ-F-092, OATM-REQ-F-093_
-  - _Rules: OATM-BR-086, OATM-BR-087, OATM-BR-088, OATM-BR-089, OATM-BR-090, OATM-BR-091, OATM-BR-092, OATM-BR-093, OATM-BR-094, OATM-BR-095, OATM-BR-096, OATM-BR-097_
-  - _After: OATM-C10-T1_
-- [ ] OATM-C10-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-094_
-  - _Rules: OATM-BR-073_
-  - _After: OATM-C10-T1_
-- [ ] OATM-C10-T4 [api] Build the services behind the screens
-  - OATM-BR-085: Input binding for the area code, prefix and line number of each phone: blank or '*' becomes null per part before the phone validator runs, so a phone with all three parts null counts as omitted.
-  - _Requirements: OATM-REQ-F-082_
-  - _Rules: OATM-BR-085_
-  - _After: OATM-C10-T1, OATM-C10-T2, OATM-C10-T3_
-- [ ] OATM-C10-T5 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
-  - message "Fix these fields"
-  - radio "Primary card holder": Required: 'Primary Card Holder must be supplied.'; only Yes or No: 'Primary Card Holder must be Y or N.'
-  - text "Phone 1 (optional)": Optional; leave all of it blank to omit. If any part is entered: the area code must be supplied ('Phone Number 1: Area code must be supplied.'), 3 digits ('Phone Number 1: Area code must be A 3 digit number.'), not 000 ('Phone Number 1: Area code cannot be zero') and a general-purpose North American area code ('Phone Number 1: Not valid North America general purpose area code'); the prefix must be supplied, 3 digits and not 000 ('Phone Number 1: Prefix code must be supplied.' / 'Phone Number 1: Prefix code must be A 3 digit number.' / 'Phone Number 1: Prefix code cannot be zero'); the line number must be supplied, 4 digits and not 0000 ('Phone Number 1: Line number code must be supplied.' / 'Phone Number 1: Line number code must be A 4 digit number.' / 'Phone Number 1: Line number code cannot be zero').
-  - text "Phone 2 (optional)": Optional; leave all of it blank to omit. If any part is entered: the area code must be supplied ('Phone Number 2: Area code must be supplied.'), 3 digits ('Phone Number 2: Area code must be A 3 digit number.'), not 000 ('Phone Number 2: Area code cannot be zero') and a general-purpose North American area code ('Phone Number 2: Not valid North America general purpose area code'); the prefix must be supplied, 3 digits and not 000 ('Phone Number 2: Prefix code must be supplied.' / 'Phone Number 2: Prefix code must be A 3 digit number.' / 'Phone Number 2: Prefix code cannot be zero'); the line number must be supplied, 4 digits and not 0000 ('Phone Number 2: Line number code must be supplied.' / 'Phone Number 2: Line number code must be A 4 digit number.' / 'Phone Number 2: Line number code cannot be zero').
-  - _Requirements: OATM-REQ-F-082, OATM-REQ-F-083, OATM-REQ-F-087, OATM-REQ-F-094_
-  - _Rules: OATM-BR-073, OATM-BR-085, OATM-BR-086, OATM-BR-087, OATM-BR-091_
-  - _After: OATM-C10-T2, OATM-C10-T3, OATM-C10-T4_
-- [ ] OATM-C10-T6 [test-generation] Write a test for every acceptance criterion
-  - 13 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-082, OATM-REQ-F-083, OATM-REQ-F-084, OATM-REQ-F-085, OATM-REQ-F-086, OATM-REQ-F-087, OATM-REQ-F-088, OATM-REQ-F-089, OATM-REQ-F-090, OATM-REQ-F-091, OATM-REQ-F-092, OATM-REQ-F-093, OATM-REQ-F-094_
-  - _Criteria: OATM-C10-AC-01, OATM-C10-AC-02, OATM-C10-AC-03, OATM-C10-AC-04, OATM-C10-AC-05, OATM-C10-AC-06, OATM-C10-AC-07, OATM-C10-AC-08, OATM-C10-AC-09, OATM-C10-AC-10, OATM-C10-AC-11, OATM-C10-AC-12, OATM-C10-AC-13_
-  - _After: OATM-C10-T1, OATM-C10-T2, OATM-C10-T3, OATM-C10-T4, OATM-C10-T5_
-- [ ] OATM-C10-T7 [compliance] Review the handling of personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-082, OATM-REQ-F-083, OATM-REQ-F-084, OATM-REQ-F-085, OATM-REQ-F-086, OATM-REQ-F-087, OATM-REQ-F-088, OATM-REQ-F-089, OATM-REQ-F-090, OATM-REQ-F-091, OATM-REQ-F-092, OATM-REQ-F-093, OATM-REQ-F-094_
-  - _After: OATM-C10-T1, OATM-C10-T2, OATM-C10-T3, OATM-C10-T4, OATM-C10-T5_
-
-## OATM-C11 Validate identity and credit details (final)
-
-- [ ] OATM-C11-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-095, OATM-REQ-F-096, OATM-REQ-F-097, OATM-REQ-F-098, OATM-REQ-F-099, OATM-REQ-F-100, OATM-REQ-F-101, OATM-REQ-F-102_
-- [ ] OATM-C11-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-096, OATM-REQ-F-097, OATM-REQ-F-098, OATM-REQ-F-099, OATM-REQ-F-100, OATM-REQ-F-101, OATM-REQ-F-102_
-  - _Rules: OATM-BR-099, OATM-BR-100, OATM-BR-101, OATM-BR-102, OATM-BR-103, OATM-BR-104, OATM-BR-105, OATM-BR-106_
-  - _After: OATM-C11-T1_
-- [ ] OATM-C11-T3 [api] Build the services behind the screens
-  - OATM-BR-098: Input binding for the three SSN parts (3, 2 and 4 digits): each part that is blank or '*' becomes null; otherwise the entered part is kept as the proposed value for the SSN validator.
-  - _Requirements: OATM-REQ-F-095_
-  - _Rules: OATM-BR-098_
-  - _After: OATM-C11-T1, OATM-C11-T2_
-- [ ] OATM-C11-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
-  - text "Social Security number": First 3 digits must be supplied, numeric and not zero: 'SSN: First 3 chars must be supplied.' / 'SSN: First 3 chars must be all numeric.' / 'SSN: First 3 chars must not be zero.'; and not 666 or 900-999: 'SSN: First 3 chars: should not be 000, 666, or between 900 and 999'. The 4th-5th digits and the last 4 digits must each be supplied, numeric and not zero (messages 'SSN 4th & 5th chars ...' and 'SSN Last 4 chars ...').
-  - date "Date of birth": Year, month and day must all be supplied: 'Date of Birth : Year must be supplied.', 'Date of Birth : Month must be supplied.', 'Date of Birth : Day must be supplied.'. The year must be 4 digits: 'Date of Birth must be 4 digit number.', starting 19 or 20: 'Date of Birth : Century is not valid.'. 'Date of Birth: Month must be a number between 1 and 12.'; 'Date of Birth:day must be a number between 1 and 31.'; 'Date of Birth:Cannot have 31 days in this month.'; 'Date of Birth:Cannot have 30 days in this month.'; 'Date of Birth:Not a leap year.Cannot have 29 days in this month.'; the date must be a real calendar date: 'Date of Birth validation error ...'. Must be before today: 'Date of Birth:cannot be in the future '.
-  - number "FICO score": Required: 'FICO Score must be supplied.'; 3 digits: 'FICO Score must be all numeric.'; not zero: 'FICO Score must not be zero.'; 300 to 850 inclusive: 'FICO Score: should be between 300 and 850'.
-  - _Requirements: OATM-REQ-F-095, OATM-REQ-F-096, OATM-REQ-F-099, OATM-REQ-F-100, OATM-REQ-F-101_
-  - _Rules: OATM-BR-098, OATM-BR-099, OATM-BR-100, OATM-BR-103, OATM-BR-104, OATM-BR-105_
-  - _After: OATM-C11-T2, OATM-C11-T3_
-- [ ] OATM-C11-T5 [test-generation] Write a test for every acceptance criterion
-  - 13 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-095, OATM-REQ-F-096, OATM-REQ-F-097, OATM-REQ-F-098, OATM-REQ-F-099, OATM-REQ-F-100, OATM-REQ-F-101, OATM-REQ-F-102_
-  - _Criteria: OATM-C11-AC-01, OATM-C11-AC-02, OATM-C11-AC-03, OATM-C11-AC-04, OATM-C11-AC-05, OATM-C11-AC-06, OATM-C11-AC-07, OATM-C11-AC-08, OATM-C11-AC-09, OATM-C11-AC-10, OATM-C11-AC-11, OATM-C11-AC-12, OATM-C11-AC-13_
-  - _After: OATM-C11-T1, OATM-C11-T2, OATM-C11-T3, OATM-C11-T4_
-- [ ] OATM-C11-T6 [compliance] Review the handling of personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-095, OATM-REQ-F-096, OATM-REQ-F-097, OATM-REQ-F-098, OATM-REQ-F-099, OATM-REQ-F-100, OATM-REQ-F-101, OATM-REQ-F-102_
-  - _After: OATM-C11-T1, OATM-C11-T2, OATM-C11-T3, OATM-C11-T4_
-
-## OATM-C12 Validate account flags and EFT account (final)
-
-- [ ] OATM-C12-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-103, OATM-REQ-F-104, OATM-REQ-F-105, OATM-REQ-F-106_
-- [ ] OATM-C12-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-104, OATM-REQ-F-105, OATM-REQ-F-106_
-  - _Rules: OATM-BR-074, OATM-BR-082, OATM-BR-087, OATM-BR-108, OATM-BR-109_
-  - _After: OATM-C12-T1_
-- [ ] OATM-C12-T3 [api] Build the services behind the screens
-  - OATM-BR-107: Input binding for Account Status and Primary Card Holder: blank or '*' becomes null (not supplied) so the Y/N validator reports it as missing rather than saving it.
-  - OATM-BR-074: Input binding for the EFT account id (and the name, address and city fields): blank or '*' becomes null; otherwise the value is the proposed new value passed to the 10-digit, non-zero numeric check.
-  - _Requirements: OATM-REQ-F-103_
-  - _Rules: OATM-BR-107_
-  - _After: OATM-C12-T1, OATM-C12-T2_
-- [ ] OATM-C12-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
-  - radio "Account status": Required: 'Account Status must be supplied.'; only Active or Inactive: 'Account Status must be Y or N.'
-  - radio "Primary card holder": Required: 'Primary Card Holder must be supplied.'; only Yes or No: 'Primary Card Holder must be Y or N.'
-  - text "ZIP code": Required: 'Zip must be supplied.'; 5 digits: 'Zip must be all numeric.'; not zero: 'Zip must not be zero.'; its first two digits must belong to the chosen state: 'Invalid zip code for state'.
-  - text "Phone 1 (optional)": Optional; leave all of it blank to omit. If any part is entered: the area code must be supplied ('Phone Number 1: Area code must be supplied.'), 3 digits ('Phone Number 1: Area code must be A 3 digit number.'), not 000 ('Phone Number 1: Area code cannot be zero') and a general-purpose North American area code ('Phone Number 1: Not valid North America general purpose area code'); the prefix must be supplied, 3 digits and not 000 ('Phone Number 1: Prefix code must be supplied.' / 'Phone Number 1: Prefix code must be A 3 digit number.' / 'Phone Number 1: Prefix code cannot be zero'); the line number must be supplied, 4 digits and not 0000 ('Phone Number 1: Line number code must be supplied.' / 'Phone Number 1: Line number code must be A 4 digit number.' / 'Phone Number 1: Line number code cannot be zero').
-  - text "Phone 2 (optional)": Optional; leave all of it blank to omit. If any part is entered: the area code must be supplied ('Phone Number 2: Area code must be supplied.'), 3 digits ('Phone Number 2: Area code must be A 3 digit number.'), not 000 ('Phone Number 2: Area code cannot be zero') and a general-purpose North American area code ('Phone Number 2: Not valid North America general purpose area code'); the prefix must be supplied, 3 digits and not 000 ('Phone Number 2: Prefix code must be supplied.' / 'Phone Number 2: Prefix code must be A 3 digit number.' / 'Phone Number 2: Prefix code cannot be zero'); the line number must be supplied, 4 digits and not 0000 ('Phone Number 2: Line number code must be supplied.' / 'Phone Number 2: Line number code must be A 4 digit number.' / 'Phone Number 2: Line number code cannot be zero').
-  - text "EFT account ID": Required: 'EFT Account Id must be supplied.'; 10 digits: 'EFT Account Id must be all numeric.'; not zero: 'EFT Account Id must not be zero.'
-  - _Requirements: OATM-REQ-F-103, OATM-REQ-F-104, OATM-REQ-F-106_
-  - _Rules: OATM-BR-074, OATM-BR-082, OATM-BR-087, OATM-BR-107, OATM-BR-108_
-  - _After: OATM-C12-T2, OATM-C12-T3_
-- [ ] OATM-C12-T5 [test-generation] Write a test for every acceptance criterion
-  - 5 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-103, OATM-REQ-F-104, OATM-REQ-F-105, OATM-REQ-F-106_
-  - _Criteria: OATM-C12-AC-01, OATM-C12-AC-02, OATM-C12-AC-03, OATM-C12-AC-04, OATM-C12-AC-05_
-  - _After: OATM-C12-T1, OATM-C12-T2, OATM-C12-T3, OATM-C12-T4_
-- [ ] OATM-C12-T6 [compliance] Review the handling of money, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-103, OATM-REQ-F-104, OATM-REQ-F-105, OATM-REQ-F-106_
-  - _After: OATM-C12-T1, OATM-C12-T2, OATM-C12-T3, OATM-C12-T4_
-
-## OATM-C13 Save confirmed account and customer changes (final)
-
-- [ ] OATM-C13-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-107, OATM-REQ-F-108, OATM-REQ-F-109, OATM-REQ-F-110, OATM-REQ-F-111, OATM-REQ-N-004, OATM-REQ-F-112, OATM-REQ-F-113_
-- [ ] OATM-C13-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-109, OATM-REQ-F-111_
-  - _Rules: OATM-BR-111, OATM-BR-113_
-  - _After: OATM-C13-T1_
-- [ ] OATM-C13-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-107, OATM-REQ-F-108, OATM-REQ-F-110, OATM-REQ-N-004, OATM-REQ-F-113, OATM-REQ-F-112_
-  - _Rules: OATM-BR-110, OATM-BR-112, OATM-BR-114, OATM-BR-115, OATM-BR-116_
-  - _After: OATM-C13-T1_
-- [ ] OATM-C13-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
-  - button "Save changes": If the stored record changed since it was fetched: 'Record changed by some one else. Please review' and nothing is saved.
-  - message "Save result"
-  - _Requirements: OATM-REQ-F-107, OATM-REQ-N-004, OATM-REQ-F-112, OATM-REQ-F-113_
-  - _Rules: OATM-BR-110, OATM-BR-114, OATM-BR-115, OATM-BR-116_
-  - _After: OATM-C13-T2, OATM-C13-T3_
-- [ ] OATM-C13-T5 [test-generation] Write a test for every acceptance criterion
-  - 8 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-107, OATM-REQ-F-108, OATM-REQ-F-109, OATM-REQ-F-110, OATM-REQ-F-111, OATM-REQ-N-004, OATM-REQ-F-112, OATM-REQ-F-113_
-  - _Criteria: OATM-C13-AC-01, OATM-C13-AC-02, OATM-C13-AC-03, OATM-C13-AC-04, OATM-C13-AC-05, OATM-C13-AC-06, OATM-C13-AC-07, OATM-C13-AC-08_
-  - _After: OATM-C13-T1, OATM-C13-T2, OATM-C13-T3, OATM-C13-T4_
-- [ ] OATM-C13-T6 [compliance] Review the handling of money, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-107, OATM-REQ-F-108, OATM-REQ-F-109, OATM-REQ-F-110, OATM-REQ-F-111, OATM-REQ-N-004, OATM-REQ-F-112, OATM-REQ-F-113_
-  - _After: OATM-C13-T1, OATM-C13-T2, OATM-C13-T3, OATM-C13-T4_
-
-## OATM-C14 Navigate the account update screen (final)
-
-- [ ] OATM-C14-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-114, OATM-REQ-F-115, OATM-REQ-F-116, OATM-REQ-F-117_
-- [ ] OATM-C14-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-115, OATM-REQ-F-116, OATM-REQ-F-117_
-  - _Rules: OATM-BR-118, OATM-BR-119, OATM-BR-120_
-  - _After: OATM-C14-T1_
-- [ ] OATM-C14-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-114_
-  - _Rules: OATM-BR-117_
-  - _After: OATM-C14-T1_
-- [ ] OATM-C14-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
-  - search "Account number": Required: 'No input received' when blank; 'Account Number if supplied must be a 11 digit Non-Zero Number' when not numeric or all zeros; 'Account:<number> not found in Cross ref file' when the account has no card cross-reference.
-  - form "Account and customer details": If nothing differs from the fetched values (ignoring case): 'No change detected with respect to values fetched.' and nothing is checked or saved.
-  - button "Discard changes"
-  - dialog "Save these changes?"
-  - message "Save result"
-  - link "Back"
-  - _Requirements: OATM-REQ-F-116, OATM-REQ-F-117_
-  - _Rules: OATM-BR-119, OATM-BR-120_
-  - _After: OATM-C14-T2, OATM-C14-T3_
-- [ ] OATM-C14-T5 [test-generation] Write a test for every acceptance criterion
-  - 6 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-114, OATM-REQ-F-115, OATM-REQ-F-116, OATM-REQ-F-117_
-  - _Criteria: OATM-C14-AC-01, OATM-C14-AC-02, OATM-C14-AC-03, OATM-C14-AC-04, OATM-C14-AC-05, OATM-C14-AC-06_
-  - _After: OATM-C14-T1, OATM-C14-T2, OATM-C14-T3, OATM-C14-T4_
-
-## OATM-C15 Update account details with validation and confirmation (final)
-
-- [ ] OATM-C15-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-118, OATM-REQ-F-119, OATM-REQ-F-120, OATM-REQ-F-121, OATM-REQ-F-122_
-- [ ] OATM-C15-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-118, OATM-REQ-F-119, OATM-REQ-F-120, OATM-REQ-F-121_
-  - _Rules: OATM-BR-121, OATM-BR-122, OATM-BR-123, OATM-BR-124_
-  - _After: OATM-C15-T1_
-- [ ] OATM-C15-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-122_
-  - _Rules: OATM-BR-125_
-  - _After: OATM-C15-T1_
-- [ ] OATM-C15-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
-  - form "Account and customer details": If nothing differs from the fetched values (ignoring case): 'No change detected with respect to values fetched.' and nothing is checked or saved.
-  - button "Check changes"
-  - button "Save changes": If the stored record changed since it was fetched: 'Record changed by some one else. Please review' and nothing is saved.
-  - message "Save result"
-  - _Requirements: OATM-REQ-F-118, OATM-REQ-F-120, OATM-REQ-F-122_
-  - _Rules: OATM-BR-121, OATM-BR-123, OATM-BR-125_
-  - _After: OATM-C15-T2, OATM-C15-T3_
-- [ ] OATM-C15-T5 [test-generation] Write a test for every acceptance criterion
-  - 7 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-118, OATM-REQ-F-119, OATM-REQ-F-120, OATM-REQ-F-121, OATM-REQ-F-122_
-  - _Criteria: OATM-C15-AC-01, OATM-C15-AC-02, OATM-C15-AC-03, OATM-C15-AC-04, OATM-C15-AC-05, OATM-C15-AC-06, OATM-C15-AC-07_
-  - _After: OATM-C15-T1, OATM-C15-T2, OATM-C15-T3, OATM-C15-T4_
-
-## OATM-C16 Validate and look up an account for viewing (final)
-
-- [ ] OATM-C16-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-123, OATM-REQ-F-124, OATM-REQ-F-125, OATM-REQ-F-126, OATM-REQ-F-127, OATM-REQ-F-128, OATM-REQ-F-129, OATM-REQ-F-130, OATM-REQ-F-131, OATM-REQ-F-132, OATM-REQ-F-133, OATM-REQ-F-134, OATM-REQ-F-135, OATM-REQ-F-136_
-- [ ] OATM-C16-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-123, OATM-REQ-F-124, OATM-REQ-F-125, OATM-REQ-F-126, OATM-REQ-F-128, OATM-REQ-F-136_
-  - _Rules: OATM-BR-126, OATM-BR-127, OATM-BR-128, OATM-BR-129, OATM-BR-131, OATM-BR-139_
-  - _After: OATM-C16-T1_
-- [ ] OATM-C16-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-129, OATM-REQ-F-131, OATM-REQ-F-132, OATM-REQ-F-134, OATM-REQ-F-135_
-  - _Rules: OATM-BR-132, OATM-BR-134, OATM-BR-135, OATM-BR-137, OATM-BR-138_
-  - _After: OATM-C16-T1_
-- [ ] OATM-C16-T4 [api] Build the services behind the screens
-  - OATM-BR-130: Needs a keyed lookup from account number to its card cross-reference entry, which gives the customer number and card number (a secondary index or account-keyed query on the card-account link). Both values must be kept in the user's session for the following reads and later screens.
-  - OATM-BR-133: Needs a keyed read of the account by account number, done only after the cross-reference lookup succeeds. A successful read sets an 'account found' flag that the screen uses to decide whether to show account details.
-  - OATM-BR-136: Needs a keyed read of the customer by the customer number that came from the cross-reference, not by any value the user typed. A successful read sets a 'customer found' flag that controls display of the customer details.
-  - _Requirements: OATM-REQ-F-127, OATM-REQ-F-130, OATM-REQ-F-133_
-  - _Rules: OATM-BR-130, OATM-BR-133, OATM-BR-136_
-  - _After: OATM-C16-T1, OATM-C16-T2, OATM-C16-T3_
-- [ ] OATM-C16-T5 [ui-modernization] Build the screen Account (S-ACCOUNT-VIEW)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-VIEW.
-  - search "Account number": Required: 'No input received' when blank; must be 11 digits and not all zeros: 'Account Filter must be a non-zero 11 digit number'.
-  - button "View account"
-  - message "Account lookup error"
-  - _Requirements: OATM-REQ-F-123, OATM-REQ-F-124, OATM-REQ-F-125, OATM-REQ-F-127, OATM-REQ-F-128, OATM-REQ-F-129, OATM-REQ-F-136_
-  - _Rules: OATM-BR-126, OATM-BR-127, OATM-BR-128, OATM-BR-130, OATM-BR-131, OATM-BR-132, OATM-BR-139_
-  - _After: OATM-C16-T2, OATM-C16-T3, OATM-C16-T4_
-- [ ] OATM-C16-T6 [test-generation] Write a test for every acceptance criterion
-  - 16 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-123, OATM-REQ-F-124, OATM-REQ-F-125, OATM-REQ-F-126, OATM-REQ-F-127, OATM-REQ-F-128, OATM-REQ-F-129, OATM-REQ-F-130, OATM-REQ-F-131, OATM-REQ-F-132, OATM-REQ-F-133, OATM-REQ-F-134, OATM-REQ-F-135, OATM-REQ-F-136_
-  - _Criteria: OATM-C16-AC-01, OATM-C16-AC-02, OATM-C16-AC-03, OATM-C16-AC-04, OATM-C16-AC-05, OATM-C16-AC-06, OATM-C16-AC-07, OATM-C16-AC-08, OATM-C16-AC-09, OATM-C16-AC-10, OATM-C16-AC-11, OATM-C16-AC-12, OATM-C16-AC-13, OATM-C16-AC-14, OATM-C16-AC-15, OATM-C16-AC-16_
-  - _After: OATM-C16-T1, OATM-C16-T2, OATM-C16-T3, OATM-C16-T4, OATM-C16-T5_
-- [ ] OATM-C16-T7 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-123, OATM-REQ-F-124, OATM-REQ-F-125, OATM-REQ-F-126, OATM-REQ-F-127, OATM-REQ-F-128, OATM-REQ-F-129, OATM-REQ-F-130, OATM-REQ-F-131, OATM-REQ-F-132, OATM-REQ-F-133, OATM-REQ-F-134, OATM-REQ-F-135, OATM-REQ-F-136_
-  - _After: OATM-C16-T1, OATM-C16-T2, OATM-C16-T3, OATM-C16-T4, OATM-C16-T5_
-
-## OATM-C17 Display account and customer details (final)
-
-- [ ] OATM-C17-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-137, OATM-REQ-F-138, OATM-REQ-N-005, OATM-REQ-F-139, OATM-REQ-F-140, OATM-REQ-F-141, OATM-REQ-F-142_
-- [ ] OATM-C17-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-N-005_
-  - _Rules: OATM-BR-141, OATM-BR-143_
-  - _After: OATM-C17-T1_
-- [ ] OATM-C17-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-137, OATM-REQ-F-138, OATM-REQ-F-139, OATM-REQ-F-140, OATM-REQ-F-141, OATM-REQ-F-142_
-  - _Rules: OATM-BR-140, OATM-BR-141, OATM-BR-142, OATM-BR-144, OATM-BR-145, OATM-BR-146, OATM-BR-147_
-  - _After: OATM-C17-T1_
-- [ ] OATM-C17-T4 [ui-modernization] Build the screen Account (S-ACCOUNT-VIEW)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-VIEW.
-  - search "Account number": Required: 'No input received' when blank; must be 11 digits and not all zeros: 'Account Filter must be a non-zero 11 digit number'.
-  - message "Guidance"
-  - display "Status"
-  - display "Customer ID"
-  - display "Social Security number"
-  - _Requirements: OATM-REQ-F-137, OATM-REQ-F-138, OATM-REQ-N-005, OATM-REQ-F-139, OATM-REQ-F-140, OATM-REQ-F-141_
-  - _Rules: OATM-BR-140, OATM-BR-141, OATM-BR-142, OATM-BR-143, OATM-BR-144, OATM-BR-145, OATM-BR-146_
-  - _After: OATM-C17-T2, OATM-C17-T3_
-- [ ] OATM-C17-T5 [test-generation] Write a test for every acceptance criterion
-  - 11 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-137, OATM-REQ-F-138, OATM-REQ-N-005, OATM-REQ-F-139, OATM-REQ-F-140, OATM-REQ-F-141, OATM-REQ-F-142_
-  - _Criteria: OATM-C17-AC-01, OATM-C17-AC-02, OATM-C17-AC-03, OATM-C17-AC-04, OATM-C17-AC-05, OATM-C17-AC-06, OATM-C17-AC-07, OATM-C17-AC-08, OATM-C17-AC-09, OATM-C17-AC-10, OATM-C17-AC-11_
-  - _After: OATM-C17-T1, OATM-C17-T2, OATM-C17-T3, OATM-C17-T4_
-- [ ] OATM-C17-T6 [compliance] Review the handling of money, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-137, OATM-REQ-F-138, OATM-REQ-N-005, OATM-REQ-F-139, OATM-REQ-F-140, OATM-REQ-F-141, OATM-REQ-F-142_
-  - _After: OATM-C17-T1, OATM-C17-T2, OATM-C17-T3, OATM-C17-T4_
-
-## OATM-C18 Navigate the account view screen (final)
-
-- [ ] OATM-C18-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
-  - _Requirements: OATM-REQ-F-143, OATM-REQ-F-144, OATM-REQ-F-145, OATM-REQ-F-146, OATM-REQ-F-147, OATM-REQ-F-148_
-- [ ] OATM-C18-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-143, OATM-REQ-F-144, OATM-REQ-F-146_
-  - _Rules: OATM-BR-148, OATM-BR-149, OATM-BR-151_
-  - _After: OATM-C18-T1_
-- [ ] OATM-C18-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-148_
-  - _Rules: OATM-BR-153_
-  - _After: OATM-C18-T1_
-- [ ] OATM-C18-T4 [api] Build the services behind the screens
-  - OATM-BR-150: The screen needs a per-user conversation state with a 'first entry' marker. When there is no session, or the user arrives fresh from the main menu, the server creates new screen state and ignores any data passed in. Only a return visit to the same screen reuses its state.
-  - OATM-BR-152: Each time the account view is rendered, store its session state server-side (or in a signed client token) marked as 're-entry'. The next request from the user then resumes the same account view conversation. No process stays waiting between requests: the flow is stateless request handling with persisted session state.
-  - _Requirements: OATM-REQ-F-145, OATM-REQ-F-147_
-  - _Rules: OATM-BR-150, OATM-BR-152_
-  - _After: OATM-C18-T1, OATM-C18-T2, OATM-C18-T3_
-- [ ] OATM-C18-T5 [ui-modernization] Build the screen Account (S-ACCOUNT-VIEW)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-VIEW.
-  - button "View account"
-  - message "Account lookup error"
-  - link "Back"
-  - _Requirements: OATM-REQ-F-143, OATM-REQ-F-144, OATM-REQ-F-145, OATM-REQ-F-146, OATM-REQ-F-147_
-  - _Rules: OATM-BR-148, OATM-BR-149, OATM-BR-150, OATM-BR-151, OATM-BR-152_
-  - _After: OATM-C18-T2, OATM-C18-T3, OATM-C18-T4_
-- [ ] OATM-C18-T6 [test-generation] Write a test for every acceptance criterion
-  - 8 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-143, OATM-REQ-F-144, OATM-REQ-F-145, OATM-REQ-F-146, OATM-REQ-F-147, OATM-REQ-F-148_
-  - _Criteria: OATM-C18-AC-01, OATM-C18-AC-02, OATM-C18-AC-03, OATM-C18-AC-04, OATM-C18-AC-05, OATM-C18-AC-06, OATM-C18-AC-07, OATM-C18-AC-08_
-  - _After: OATM-C18-T1, OATM-C18-T2, OATM-C18-T3, OATM-C18-T4, OATM-C18-T5_
-
-## OATM-C19 Request a bill payment (final)
-
-- [ ] OATM-C19-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT03Y, CVTRA05Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
-  - _Requirements: OATM-REQ-N-006, OATM-REQ-F-149, OATM-REQ-F-150, OATM-REQ-F-151, OATM-REQ-F-152, OATM-REQ-F-153, OATM-REQ-F-154, OATM-REQ-F-155, OATM-REQ-F-156, OATM-REQ-F-157, OATM-REQ-F-158, OATM-REQ-F-159_
-- [ ] OATM-C19-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-N-006, OATM-REQ-F-150, OATM-REQ-F-153, OATM-REQ-F-154, OATM-REQ-F-155, OATM-REQ-F-156, OATM-REQ-F-157, OATM-REQ-F-158, OATM-REQ-F-159_
-  - _Rules: OATM-BR-154, OATM-BR-156, OATM-BR-159, OATM-BR-160, OATM-BR-161, OATM-BR-162, OATM-BR-163, OATM-BR-164, OATM-BR-165_
-  - _After: OATM-C19-T1_
-- [ ] OATM-C19-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-149, OATM-REQ-F-151, OATM-REQ-F-152_
-  - _Rules: OATM-BR-155, OATM-BR-157, OATM-BR-158_
-  - _After: OATM-C19-T1_
-- [ ] OATM-C19-T4 [ui-modernization] Build the screen Account (S-ACCOUNT-VIEW)
-  - To the prototype: ui-reference/index.html#/S-ACCOUNT-VIEW.
-  - link "Pay balance"
-  - _Requirements: OATM-REQ-F-150_
-  - _Rules: OATM-BR-156_
-  - _After: OATM-C19-T2, OATM-C19-T3_
-- [ ] OATM-C19-T5 [ui-modernization] Build the screen Pay balance (S-BILL-PAY)
-  - To the prototype: ui-reference/index.html#/S-BILL-PAY.
-  - text "Account ID": Required: 'Acct ID can NOT be empty...'; must exist: 'Account ID NOT found...'.
-  - button "Show balance"
-  - display "Current balance": Nothing owed (zero or less): 'You have nothing to pay...' and Pay is not offered.
-  - dialog "Pay your balance now?"
-  - button "Clear"
-  - link "Back"
-  - _Requirements: OATM-REQ-N-006, OATM-REQ-F-150, OATM-REQ-F-151, OATM-REQ-F-152, OATM-REQ-F-153, OATM-REQ-F-154, OATM-REQ-F-155, OATM-REQ-F-156, OATM-REQ-F-157, OATM-REQ-F-158, OATM-REQ-F-159_
-  - _Rules: OATM-BR-154, OATM-BR-156, OATM-BR-157, OATM-BR-158, OATM-BR-159, OATM-BR-160, OATM-BR-161, OATM-BR-162, OATM-BR-163, OATM-BR-164, OATM-BR-165_
-  - _After: OATM-C19-T2, OATM-C19-T3_
-- [ ] OATM-C19-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
-  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
-  - header "CardDemo"
-  - _Requirements: OATM-REQ-N-006_
-  - _Rules: OATM-BR-154_
-  - _After: OATM-C19-T2, OATM-C19-T3_
-- [ ] OATM-C19-T7 [test-generation] Write a test for every acceptance criterion
-  - 16 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-N-006, OATM-REQ-F-149, OATM-REQ-F-150, OATM-REQ-F-151, OATM-REQ-F-152, OATM-REQ-F-153, OATM-REQ-F-154, OATM-REQ-F-155, OATM-REQ-F-156, OATM-REQ-F-157, OATM-REQ-F-158, OATM-REQ-F-159_
-  - _Criteria: OATM-C19-AC-01, OATM-C19-AC-02, OATM-C19-AC-03, OATM-C19-AC-04, OATM-C19-AC-05, OATM-C19-AC-06, OATM-C19-AC-07, OATM-C19-AC-08, OATM-C19-AC-09, OATM-C19-AC-10, OATM-C19-AC-11, OATM-C19-AC-12, OATM-C19-AC-13, OATM-C19-AC-14, OATM-C19-AC-15, OATM-C19-AC-16_
-  - _After: OATM-C19-T1, OATM-C19-T2, OATM-C19-T3, OATM-C19-T4, OATM-C19-T5, OATM-C19-T6_
-- [ ] OATM-C19-T8 [compliance] Review the handling of money, security
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-N-006, OATM-REQ-F-149, OATM-REQ-F-150, OATM-REQ-F-151, OATM-REQ-F-152, OATM-REQ-F-153, OATM-REQ-F-154, OATM-REQ-F-155, OATM-REQ-F-156, OATM-REQ-F-157, OATM-REQ-F-158, OATM-REQ-F-159_
-  - _After: OATM-C19-T1, OATM-C19-T2, OATM-C19-T3, OATM-C19-T4, OATM-C19-T5, OATM-C19-T6_
-
-## OATM-C20 Post a full-balance bill payment (final)
-
-- [ ] OATM-C20-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT03Y, CVTRA05Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
-  - _Requirements: OATM-REQ-F-160, OATM-REQ-F-161, OATM-REQ-F-162, OATM-REQ-F-163, OATM-REQ-F-164, OATM-REQ-F-165, OATM-REQ-F-166, OATM-REQ-F-167, OATM-REQ-F-168, OATM-REQ-F-169, OATM-REQ-F-170_
-- [ ] OATM-C20-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-160, OATM-REQ-F-162, OATM-REQ-F-164, OATM-REQ-F-165, OATM-REQ-F-166_
-  - _Rules: OATM-BR-166, OATM-BR-168, OATM-BR-170, OATM-BR-171, OATM-BR-172, OATM-BR-173, OATM-BR-174_
-  - _After: OATM-C20-T1_
-- [ ] OATM-C20-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-163, OATM-REQ-F-168, OATM-REQ-F-169, OATM-REQ-F-170, OATM-REQ-F-167_
-  - _Rules: OATM-BR-169, OATM-BR-175, OATM-BR-176, OATM-BR-177, OATM-BR-178_
-  - _After: OATM-C20-T1_
-- [ ] OATM-C20-T4 [api] Build the services behind the screens
-  - OATM-BR-167: Needs the highest existing transaction ID (a 'max ID' query or a descending keyed read of the last record). When there are no transactions it returns zero. Because 'highest plus 1' can race between concurrent payments, the new application should use a database sequence or an atomic ID generator, with the unique key as a safety net.
-  - OATM-BR-174: After the payment transaction is written, the account read for update earlier is saved with its reduced current balance. This should be an update on the same locked or version-checked account row. Ideally it runs in the same database transaction as the payment insert, so the balance and the payment record cannot disagree (subject to the decision on the non-atomic legacy behaviour).
-  - _Requirements: OATM-REQ-F-161_
-  - _Rules: OATM-BR-167_
-  - _After: OATM-C20-T1, OATM-C20-T2, OATM-C20-T3_
-- [ ] OATM-C20-T5 [ui-modernization] Build the screen Pay balance (S-BILL-PAY)
-  - To the prototype: ui-reference/index.html#/S-BILL-PAY.
-  - button "Pay full balance"
-  - message "Payment result"
-  - _Requirements: OATM-REQ-F-164, OATM-REQ-F-165, OATM-REQ-F-166, OATM-REQ-F-167, OATM-REQ-F-169_
-  - _Rules: OATM-BR-170, OATM-BR-171, OATM-BR-172, OATM-BR-173, OATM-BR-174, OATM-BR-175, OATM-BR-177_
-  - _After: OATM-C20-T2, OATM-C20-T3, OATM-C20-T4_
-- [ ] OATM-C20-T6 [test-generation] Write a test for every acceptance criterion
-  - 15 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-160, OATM-REQ-F-161, OATM-REQ-F-162, OATM-REQ-F-163, OATM-REQ-F-164, OATM-REQ-F-165, OATM-REQ-F-166, OATM-REQ-F-167, OATM-REQ-F-168, OATM-REQ-F-169, OATM-REQ-F-170_
-  - _Criteria: OATM-C20-AC-01, OATM-C20-AC-02, OATM-C20-AC-03, OATM-C20-AC-04, OATM-C20-AC-05, OATM-C20-AC-06, OATM-C20-AC-07, OATM-C20-AC-08, OATM-C20-AC-09, OATM-C20-AC-10, OATM-C20-AC-11, OATM-C20-AC-12, OATM-C20-AC-13, OATM-C20-AC-14, OATM-C20-AC-15_
-  - _After: OATM-C20-T1, OATM-C20-T2, OATM-C20-T3, OATM-C20-T4, OATM-C20-T5_
-- [ ] OATM-C20-T7 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-160, OATM-REQ-F-161, OATM-REQ-F-162, OATM-REQ-F-163, OATM-REQ-F-164, OATM-REQ-F-165, OATM-REQ-F-166, OATM-REQ-F-167, OATM-REQ-F-168, OATM-REQ-F-169, OATM-REQ-F-170_
-  - _After: OATM-C20-T1, OATM-C20-T2, OATM-C20-T3, OATM-C20-T4, OATM-C20-T5_
-
-## OATM-C21 Set report period for transaction reports (final)
-
-- [ ] OATM-C21-T1 [data] Model the data the capability reads and writes
+- [ ] TIRC-C04-T1 [data] Model the data the capability reads and writes
   - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVTRA05Y.
-  - _Requirements: OATM-REQ-F-171, OATM-REQ-F-172_
-- [ ] OATM-C21-T2 [business-rules] Implement the business rules
+  - _Requirements: TIRC-REQ-F-036, TIRC-REQ-F-037, TIRC-REQ-F-038, TIRC-REQ-F-039, TIRC-REQ-F-040, TIRC-REQ-F-041, TIRC-REQ-F-042, TIRC-REQ-F-043_
+- [ ] TIRC-C04-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-171, OATM-REQ-F-172_
-  - _Rules: OATM-BR-179, OATM-BR-180_
-  - _After: OATM-C21-T1_
-- [ ] OATM-C21-T3 [ui-modernization] Build the screen Transaction reports (S-REPORT-REQUEST)
+  - _Requirements: TIRC-REQ-F-036, TIRC-REQ-F-037, TIRC-REQ-F-038, TIRC-REQ-F-039_
+  - _Rules: TIRC-BR-034, TIRC-BR-035, TIRC-BR-036, TIRC-BR-037_
+  - _After: TIRC-C04-T1_
+- [ ] TIRC-C04-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TIRC-REQ-F-042, TIRC-REQ-F-043_
+  - _Rules: TIRC-BR-039, TIRC-BR-040, TIRC-BR-041_
+  - _After: TIRC-C04-T1_
+- [ ] TIRC-C04-T4 [api] Build the services behind the screens
+  - TIRC-BR-038: Submit the report as a parameterised job run of the transaction report (filter by date range, then the daily transaction report), passing the start and end dates as job parameters.
+  - TIRC-BR-039: Hand the job request to the batch scheduler or job queue as one message, and report failure to the user if it cannot be enqueued. No line-by-line job text is needed.
+  - _Requirements: TIRC-REQ-F-040, TIRC-REQ-F-041_
+  - _Rules: TIRC-BR-038, TIRC-BR-039_
+  - _After: TIRC-C04-T1, TIRC-C04-T2, TIRC-C04-T3_
+- [ ] TIRC-C04-T5 [ui-modernization] Build the screen Transaction reports (S-REPORT-REQUEST)
   - To the prototype: ui-reference/index.html#/S-REPORT-REQUEST.
-  - radio "Report period": Required: 'Select a report type to print report...'.
-  - _Requirements: OATM-REQ-F-171, OATM-REQ-F-172_
-  - _Rules: OATM-BR-179, OATM-BR-180_
-  - _After: OATM-C21-T2_
-- [ ] OATM-C21-T4 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-171, OATM-REQ-F-172_
-  - _Criteria: OATM-C21-AC-01, OATM-C21-AC-02, OATM-C21-AC-03_
-  - _After: OATM-C21-T1, OATM-C21-T2, OATM-C21-T3_
-
-## OATM-C22 Reach and move around the transaction report screen (final)
-
-- [ ] OATM-C22-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVTRA05Y.
-  - _Requirements: OATM-REQ-N-007, OATM-REQ-F-173, OATM-REQ-F-174, OATM-REQ-F-175, OATM-REQ-F-176_
-- [ ] OATM-C22-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-N-007, OATM-REQ-F-175, OATM-REQ-F-176_
-  - _Rules: OATM-BR-181, OATM-BR-184, OATM-BR-185_
-  - _After: OATM-C22-T1_
-- [ ] OATM-C22-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-173, OATM-REQ-F-174_
-  - _Rules: OATM-BR-182, OATM-BR-183_
-  - _After: OATM-C22-T1_
-- [ ] OATM-C22-T4 [ui-modernization] Build the screen Transaction reports (S-REPORT-REQUEST)
-  - To the prototype: ui-reference/index.html#/S-REPORT-REQUEST.
-  - button "Submit for printing"
-  - link "Back"
-  - _Requirements: OATM-REQ-N-007, OATM-REQ-F-173, OATM-REQ-F-174, OATM-REQ-F-175, OATM-REQ-F-176_
-  - _Rules: OATM-BR-181, OATM-BR-182, OATM-BR-183, OATM-BR-184, OATM-BR-185_
-  - _After: OATM-C22-T2, OATM-C22-T3_
-- [ ] OATM-C22-T5 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
-  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
-  - header "CardDemo"
-  - _Requirements: OATM-REQ-N-007_
-  - _Rules: OATM-BR-181_
-  - _After: OATM-C22-T2, OATM-C22-T3_
-- [ ] OATM-C22-T6 [test-generation] Write a test for every acceptance criterion
-  - 5 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-N-007, OATM-REQ-F-173, OATM-REQ-F-174, OATM-REQ-F-175, OATM-REQ-F-176_
-  - _Criteria: OATM-C22-AC-01, OATM-C22-AC-02, OATM-C22-AC-03, OATM-C22-AC-04, OATM-C22-AC-05_
-  - _After: OATM-C22-T1, OATM-C22-T2, OATM-C22-T3, OATM-C22-T4, OATM-C22-T5_
-- [ ] OATM-C22-T7 [compliance] Review the handling of security
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-N-007, OATM-REQ-F-173, OATM-REQ-F-174, OATM-REQ-F-175, OATM-REQ-F-176_
-  - _After: OATM-C22-T1, OATM-C22-T2, OATM-C22-T3, OATM-C22-T4, OATM-C22-T5_
-
-## OATM-C23 Choose a report type and a valid custom period (final)
-
-- [ ] OATM-C23-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVTRA05Y.
-  - _Requirements: OATM-REQ-F-177, OATM-REQ-F-178, OATM-REQ-F-179, OATM-REQ-F-180, OATM-REQ-F-181, OATM-REQ-F-182, OATM-REQ-F-183, OATM-REQ-F-184, OATM-REQ-F-185, OATM-REQ-F-186_
-- [ ] OATM-C23-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-177, OATM-REQ-F-178, OATM-REQ-F-179, OATM-REQ-F-181, OATM-REQ-F-182, OATM-REQ-F-183, OATM-REQ-F-184, OATM-REQ-F-185, OATM-REQ-F-186_
-  - _Rules: OATM-BR-186, OATM-BR-187, OATM-BR-188, OATM-BR-190, OATM-BR-191, OATM-BR-192, OATM-BR-193, OATM-BR-194, OATM-BR-195_
-  - _After: OATM-C23-T1_
-- [ ] OATM-C23-T3 [api] Build the services behind the screens
-  - OATM-BR-189: Before validating, turn the entered month and day into two-digit numbers and the year into a four-digit number (for example, '3' becomes '03'). This makes the range checks and the YYYY-MM-DD calendar check work on a consistent form. A standard date-parsing library can then do the calendar check.
-  - _Requirements: OATM-REQ-F-180_
-  - _Rules: OATM-BR-189_
-  - _After: OATM-C23-T1, OATM-C23-T2_
-- [ ] OATM-C23-T4 [ui-modernization] Build the screen Transaction reports (S-REPORT-REQUEST)
-  - To the prototype: ui-reference/index.html#/S-REPORT-REQUEST.
-  - radio "Report period": Required: 'Select a report type to print report...'.
-  - date "Start date": Month, day and year required: 'Start Date - Month can NOT be empty...', 'Start Date - Day can NOT be empty...', 'Start Date - Year can NOT be empty...'; 'Start Date - Not a valid Month...'; 'Start Date - Not a valid Day...'; 'Start Date - Not a valid Year...'; must be a real date: 'Start Date - Not a valid date...'.
-  - date "End date": Month, day and year required: 'End Date - Month can NOT be empty...', 'End Date - Day can NOT be empty...', 'End Date - Year can NOT be empty...'; 'End Date - Not a valid Month...'; 'End Date - Not a valid Day...'; 'End Date - Not a valid Year...'; must be a real date: 'End Date - Not a valid date...'.
-  - _Requirements: OATM-REQ-F-178, OATM-REQ-F-179, OATM-REQ-F-181, OATM-REQ-F-184, OATM-REQ-F-185, OATM-REQ-F-186_
-  - _Rules: OATM-BR-187, OATM-BR-188, OATM-BR-190, OATM-BR-193, OATM-BR-194, OATM-BR-195_
-  - _After: OATM-C23-T2, OATM-C23-T3_
-- [ ] OATM-C23-T5 [test-generation] Write a test for every acceptance criterion
-  - 13 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-177, OATM-REQ-F-178, OATM-REQ-F-179, OATM-REQ-F-180, OATM-REQ-F-181, OATM-REQ-F-182, OATM-REQ-F-183, OATM-REQ-F-184, OATM-REQ-F-185, OATM-REQ-F-186_
-  - _Criteria: OATM-C23-AC-01, OATM-C23-AC-02, OATM-C23-AC-03, OATM-C23-AC-04, OATM-C23-AC-05, OATM-C23-AC-06, OATM-C23-AC-07, OATM-C23-AC-08, OATM-C23-AC-09, OATM-C23-AC-10, OATM-C23-AC-11, OATM-C23-AC-12, OATM-C23-AC-13_
-  - _After: OATM-C23-T1, OATM-C23-T2, OATM-C23-T3, OATM-C23-T4_
-
-## OATM-C24 Confirm and submit a transaction report for printing (final)
-
-- [ ] OATM-C24-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVTRA05Y.
-  - _Requirements: OATM-REQ-F-187, OATM-REQ-F-188, OATM-REQ-F-189, OATM-REQ-F-190, OATM-REQ-F-191, OATM-REQ-F-192, OATM-REQ-F-193, OATM-REQ-F-194_
-- [ ] OATM-C24-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-187, OATM-REQ-F-188, OATM-REQ-F-189, OATM-REQ-F-190, OATM-REQ-F-192_
-  - _Rules: OATM-BR-196, OATM-BR-197, OATM-BR-198, OATM-BR-199, OATM-BR-201_
-  - _After: OATM-C24-T1_
-- [ ] OATM-C24-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-193, OATM-REQ-F-194_
-  - _Rules: OATM-BR-202, OATM-BR-203, OATM-BR-204_
-  - _After: OATM-C24-T1_
-- [ ] OATM-C24-T4 [api] Build the services behind the screens
-  - OATM-BR-200: The report job needs the start and end dates as YYYY-MM-DD parameters, plus a combined 'YYYY-MM-DD YYYY-MM-DD' date value. The new application should pass these as named parameters on the job submission request (for example, a message to the batch scheduler or a job-run API). It should not edit a job script text.
-  - _Requirements: OATM-REQ-F-191_
-  - _Rules: OATM-BR-200_
-  - _After: OATM-C24-T1, OATM-C24-T2, OATM-C24-T3_
-- [ ] OATM-C24-T5 [ui-modernization] Build the screen Transaction reports (S-REPORT-REQUEST)
-  - To the prototype: ui-reference/index.html#/S-REPORT-REQUEST.
-  - dialog "Print this report?"
-  - message "Submission result"
-  - _Requirements: OATM-REQ-F-187, OATM-REQ-F-188, OATM-REQ-F-190, OATM-REQ-F-193, OATM-REQ-F-194_
-  - _Rules: OATM-BR-196, OATM-BR-197, OATM-BR-199, OATM-BR-202, OATM-BR-203, OATM-BR-204_
-  - _After: OATM-C24-T2, OATM-C24-T3, OATM-C24-T4_
-- [ ] OATM-C24-T6 [test-generation] Write a test for every acceptance criterion
-  - 9 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-187, OATM-REQ-F-188, OATM-REQ-F-189, OATM-REQ-F-190, OATM-REQ-F-191, OATM-REQ-F-192, OATM-REQ-F-193, OATM-REQ-F-194_
-  - _Criteria: OATM-C24-AC-01, OATM-C24-AC-02, OATM-C24-AC-03, OATM-C24-AC-04, OATM-C24-AC-05, OATM-C24-AC-06, OATM-C24-AC-07, OATM-C24-AC-08, OATM-C24-AC-09_
-  - _After: OATM-C24-T1, OATM-C24-T2, OATM-C24-T3, OATM-C24-T4, OATM-C24-T5_
-
-## OATM-C25 Browse and page through the transaction list (final)
-
-- [ ] OATM-C25-T1 [data] Model the data the capability reads and writes
-  - File records: CVTRA05Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
-  - _Requirements: OATM-REQ-F-195, OATM-REQ-F-196, OATM-REQ-F-197, OATM-REQ-F-198, OATM-REQ-F-199, OATM-REQ-F-200, OATM-REQ-F-201, OATM-REQ-F-202, OATM-REQ-F-203, OATM-REQ-F-204, OATM-REQ-F-205, OATM-REQ-F-206, OATM-REQ-F-207, OATM-REQ-F-208, OATM-REQ-F-209, OATM-REQ-F-210, OATM-REQ-F-211, OATM-REQ-F-212, OATM-REQ-F-213, OATM-REQ-F-214, OATM-REQ-F-215, OATM-REQ-F-216, OATM-REQ-F-217, OATM-REQ-F-218, OATM-REQ-F-219_
-- [ ] OATM-C25-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-195, OATM-REQ-F-197, OATM-REQ-F-198, OATM-REQ-F-199, OATM-REQ-F-200, OATM-REQ-F-201, OATM-REQ-F-203, OATM-REQ-F-208, OATM-REQ-F-209, OATM-REQ-F-212, OATM-REQ-F-214, OATM-REQ-F-218_
-  - _Rules: OATM-BR-205, OATM-BR-207, OATM-BR-208, OATM-BR-209, OATM-BR-210, OATM-BR-211, OATM-BR-213, OATM-BR-218, OATM-BR-219, OATM-BR-222, OATM-BR-224, OATM-BR-228_
-  - _After: OATM-C25-T1_
-- [ ] OATM-C25-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-211, OATM-REQ-F-219, OATM-REQ-F-202, OATM-REQ-F-204, OATM-REQ-F-205, OATM-REQ-F-210, OATM-REQ-F-213, OATM-REQ-F-215, OATM-REQ-F-217_
-  - _Rules: OATM-BR-212, OATM-BR-214, OATM-BR-215, OATM-BR-220, OATM-BR-221, OATM-BR-223, OATM-BR-225, OATM-BR-227, OATM-BR-229_
-  - _After: OATM-C25-T1_
-- [ ] OATM-C25-T4 [api] Build the services behind the screens
-  - OATM-BR-206: Every request to the list starts from a clean state: no leftover message, no error, end-of-list or next-page flags carried over, and focus on the transaction ID filter. Page position comes only from the paging state the server keeps (or the request carries), not from previous screen contents.
-  - OATM-BR-216: Each page response must keep the transaction ID of its first row and of its last row as paging cursors. The first ID is where the next previous-page request starts. Keep them in the user's session or return them as opaque cursors.
-  - OATM-BR-217: The ID of the tenth row is the cursor for the next-page request. The next page is a keyed range read of transactions with ID strictly greater than this cursor, in ascending ID order, limited to 10 (plus one look-ahead to tell whether more exist).
-  - OATM-BR-226: The previous page is a keyed range read of transactions with ID strictly less than the current page's first ID, in descending order, limited to 10, then reversed for display. The current first transaction is never repeated. Use an index on transaction ID that supports reading in both directions from a key.
-  - _Requirements: OATM-REQ-F-196, OATM-REQ-F-206, OATM-REQ-F-207, OATM-REQ-F-216_
-  - _Rules: OATM-BR-206, OATM-BR-216, OATM-BR-217, OATM-BR-226_
-  - _After: OATM-C25-T1, OATM-C25-T2, OATM-C25-T3_
-- [ ] OATM-C25-T5 [ui-modernization] Build the screen Transactions (S-TRANSACTION-LIST)
-  - To the prototype: ui-reference/index.html#/S-TRANSACTION-LIST.
-  - search "Start from transaction ID": Digits only: 'Tran ID must be Numeric ...'; above every ID on file: 'You are at the top of the page...'.
-  - table "Transactions": Previous on the first page: 'You are already at the top of the page...'; Next on the last page: 'You are already at the bottom of the page...'.
-  - message "List error"
-  - _Requirements: OATM-REQ-F-197, OATM-REQ-F-198, OATM-REQ-F-199, OATM-REQ-F-200, OATM-REQ-F-211, OATM-REQ-F-212_
-  - _Rules: OATM-BR-207, OATM-BR-208, OATM-BR-209, OATM-BR-210, OATM-BR-221, OATM-BR-222_
-  - _After: OATM-C25-T2, OATM-C25-T3, OATM-C25-T4_
-- [ ] OATM-C25-T6 [test-generation] Write a test for every acceptance criterion
-  - 31 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-195, OATM-REQ-F-196, OATM-REQ-F-197, OATM-REQ-F-198, OATM-REQ-F-199, OATM-REQ-F-200, OATM-REQ-F-201, OATM-REQ-F-202, OATM-REQ-F-203, OATM-REQ-F-204, OATM-REQ-F-205, OATM-REQ-F-206, OATM-REQ-F-207, OATM-REQ-F-208, OATM-REQ-F-209, OATM-REQ-F-210, OATM-REQ-F-211, OATM-REQ-F-212, OATM-REQ-F-213, OATM-REQ-F-214, OATM-REQ-F-215, OATM-REQ-F-216, OATM-REQ-F-217, OATM-REQ-F-218, OATM-REQ-F-219_
-  - _Criteria: OATM-C25-AC-01, OATM-C25-AC-02, OATM-C25-AC-03, OATM-C25-AC-04, OATM-C25-AC-05, OATM-C25-AC-06, OATM-C25-AC-07, OATM-C25-AC-08, OATM-C25-AC-09, OATM-C25-AC-10, OATM-C25-AC-11, OATM-C25-AC-12, OATM-C25-AC-13, OATM-C25-AC-14, OATM-C25-AC-15, OATM-C25-AC-16, OATM-C25-AC-17, OATM-C25-AC-18, OATM-C25-AC-19, OATM-C25-AC-20, OATM-C25-AC-21, OATM-C25-AC-22, OATM-C25-AC-23, OATM-C25-AC-24, OATM-C25-AC-25, OATM-C25-AC-26, OATM-C25-AC-27, OATM-C25-AC-28, OATM-C25-AC-29, OATM-C25-AC-30, OATM-C25-AC-31_
-  - _After: OATM-C25-T1, OATM-C25-T2, OATM-C25-T3, OATM-C25-T4, OATM-C25-T5_
-- [ ] OATM-C25-T7 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-195, OATM-REQ-F-196, OATM-REQ-F-197, OATM-REQ-F-198, OATM-REQ-F-199, OATM-REQ-F-200, OATM-REQ-F-201, OATM-REQ-F-202, OATM-REQ-F-203, OATM-REQ-F-204, OATM-REQ-F-205, OATM-REQ-F-206, OATM-REQ-F-207, OATM-REQ-F-208, OATM-REQ-F-209, OATM-REQ-F-210, OATM-REQ-F-211, OATM-REQ-F-212, OATM-REQ-F-213, OATM-REQ-F-214, OATM-REQ-F-215, OATM-REQ-F-216, OATM-REQ-F-217, OATM-REQ-F-218, OATM-REQ-F-219_
-  - _After: OATM-C25-T1, OATM-C25-T2, OATM-C25-T3, OATM-C25-T4, OATM-C25-T5_
-
-## OATM-C26 Select a transaction from the list to view its details (final)
-
-- [ ] OATM-C26-T1 [data] Model the data the capability reads and writes
-  - File records: CVTRA05Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
-  - _Requirements: OATM-REQ-F-220, OATM-REQ-F-221, OATM-REQ-F-222, OATM-REQ-F-223_
-- [ ] OATM-C26-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-220, OATM-REQ-F-221, OATM-REQ-F-222_
-  - _Rules: OATM-BR-230, OATM-BR-231, OATM-BR-232_
-  - _After: OATM-C26-T1_
-- [ ] OATM-C26-T3 [api] Build the services behind the screens
-  - OATM-BR-233: When a list submission has no row selected, the server must clear any selection code and selected transaction ID held in the session. That way a later step cannot open a transaction from an earlier interaction. The selection lives only for the request that made it.
-  - _Requirements: OATM-REQ-F-223_
-  - _Rules: OATM-BR-233_
-  - _After: OATM-C26-T1, OATM-C26-T2_
-- [ ] OATM-C26-T4 [ui-modernization] Build the screen Transactions (S-TRANSACTION-LIST)
-  - To the prototype: ui-reference/index.html#/S-TRANSACTION-LIST.
-  - table "Transactions": Previous on the first page: 'You are already at the top of the page...'; Next on the last page: 'You are already at the bottom of the page...'.
-  - _Requirements: OATM-REQ-F-220_
-  - _Rules: OATM-BR-230_
-  - _After: OATM-C26-T2, OATM-C26-T3_
-- [ ] OATM-C26-T5 [test-generation] Write a test for every acceptance criterion
-  - 6 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-220, OATM-REQ-F-221, OATM-REQ-F-222, OATM-REQ-F-223_
-  - _Criteria: OATM-C26-AC-01, OATM-C26-AC-02, OATM-C26-AC-03, OATM-C26-AC-04, OATM-C26-AC-05, OATM-C26-AC-06_
-  - _After: OATM-C26-T1, OATM-C26-T2, OATM-C26-T3, OATM-C26-T4_
-- [ ] OATM-C26-T6 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-220, OATM-REQ-F-221, OATM-REQ-F-222, OATM-REQ-F-223_
-  - _After: OATM-C26-T1, OATM-C26-T2, OATM-C26-T3, OATM-C26-T4_
-
-## OATM-C27 Transaction list access and session handling (final)
-
-- [ ] OATM-C27-T1 [data] Model the data the capability reads and writes
-  - File records: CVTRA05Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
-  - _Requirements: OATM-REQ-N-008, OATM-REQ-N-009, OATM-REQ-F-224, OATM-REQ-F-225, OATM-REQ-N-010_
-- [ ] OATM-C27-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-N-008, OATM-REQ-N-009, OATM-REQ-F-224, OATM-REQ-F-225_
-  - _Rules: OATM-BR-234, OATM-BR-235, OATM-BR-236, OATM-BR-237_
-  - _After: OATM-C27-T1_
-- [ ] OATM-C27-T3 [api] Build the services behind the screens
-  - OATM-BR-238: The list is a stateful interaction. Between requests the application must keep the user's session state: signed-on user, current page number, first and last transaction IDs of the page, next-page flag and any selection. This can be a server-side session keyed by an authenticated session token, or signed state round-tripped with the client. Each response then waits for the user's next action.
-  - _Requirements: OATM-REQ-N-010_
-  - _Rules: OATM-BR-238_
-  - _After: OATM-C27-T1, OATM-C27-T2_
-- [ ] OATM-C27-T4 [ui-modernization] Build the screen Transactions (S-TRANSACTION-LIST)
-  - To the prototype: ui-reference/index.html#/S-TRANSACTION-LIST.
-  - table "Transactions": Previous on the first page: 'You are already at the top of the page...'; Next on the last page: 'You are already at the bottom of the page...'.
-  - message "List error"
-  - link "Back"
-  - _Requirements: OATM-REQ-N-008, OATM-REQ-N-009, OATM-REQ-F-224, OATM-REQ-F-225_
-  - _Rules: OATM-BR-234, OATM-BR-235, OATM-BR-236, OATM-BR-237_
-  - _After: OATM-C27-T2, OATM-C27-T3_
-- [ ] OATM-C27-T5 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
-  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
-  - header "CardDemo"
-  - _Requirements: OATM-REQ-N-008_
-  - _Rules: OATM-BR-234_
-  - _After: OATM-C27-T2, OATM-C27-T3_
-- [ ] OATM-C27-T6 [test-generation] Write a test for every acceptance criterion
-  - 5 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-N-008, OATM-REQ-N-009, OATM-REQ-F-224, OATM-REQ-F-225, OATM-REQ-N-010_
-  - _Criteria: OATM-C27-AC-01, OATM-C27-AC-02, OATM-C27-AC-03, OATM-C27-AC-04, OATM-C27-AC-05_
-  - _After: OATM-C27-T1, OATM-C27-T2, OATM-C27-T3, OATM-C27-T4, OATM-C27-T5_
-- [ ] OATM-C27-T7 [compliance] Review the handling of card data, security
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-N-008, OATM-REQ-N-009, OATM-REQ-F-224, OATM-REQ-F-225, OATM-REQ-N-010_
-  - _After: OATM-C27-T1, OATM-C27-T2, OATM-C27-T3, OATM-C27-T4, OATM-C27-T5_
-
-## OATM-C28 Look up a single transaction (final)
-
-- [ ] OATM-C28-T1 [data] Model the data the capability reads and writes
-  - File records: CVTRA05Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
-  - _Requirements: OATM-REQ-F-226, OATM-REQ-F-227_
-- [ ] OATM-C28-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-227_
-  - _Rules: OATM-BR-240_
-  - _After: OATM-C28-T1_
-- [ ] OATM-C28-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-226_
-  - _Rules: OATM-BR-239_
-  - _After: OATM-C28-T1_
-- [ ] OATM-C28-T4 [ui-modernization] Build the screen Transaction (S-TRANSACTION-VIEW)
-  - To the prototype: ui-reference/index.html#/S-TRANSACTION-VIEW.
-  - search "Transaction ID": Required: 'Tran ID can NOT be empty...'; must exist: 'Transaction ID NOT found...'.
-  - _Requirements: OATM-REQ-F-227_
-  - _Rules: OATM-BR-240_
-  - _After: OATM-C28-T2, OATM-C28-T3_
-- [ ] OATM-C28-T5 [test-generation] Write a test for every acceptance criterion
-  - 2 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-226, OATM-REQ-F-227_
-  - _Criteria: OATM-C28-AC-01, OATM-C28-AC-02_
-  - _After: OATM-C28-T1, OATM-C28-T2, OATM-C28-T3, OATM-C28-T4_
-- [ ] OATM-C28-T6 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-226, OATM-REQ-F-227_
-  - _After: OATM-C28-T1, OATM-C28-T2, OATM-C28-T3, OATM-C28-T4_
-
-## OATM-C29 View a single transaction (final)
-
-- [ ] OATM-C29-T1 [data] Model the data the capability reads and writes
-  - File records: CVTRA05Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
-  - _Requirements: OATM-REQ-F-228, OATM-REQ-F-229, OATM-REQ-F-230, OATM-REQ-F-231, OATM-REQ-F-232, OATM-REQ-F-233, OATM-REQ-N-011, OATM-REQ-F-234, OATM-REQ-F-235, OATM-REQ-F-236, OATM-REQ-F-237_
-- [ ] OATM-C29-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-228, OATM-REQ-F-229, OATM-REQ-F-230, OATM-REQ-F-233, OATM-REQ-F-234, OATM-REQ-F-236, OATM-REQ-F-237_
-  - _Rules: OATM-BR-241, OATM-BR-242, OATM-BR-243, OATM-BR-246, OATM-BR-248, OATM-BR-250, OATM-BR-251_
-  - _After: OATM-C29-T1_
-- [ ] OATM-C29-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-N-011, OATM-REQ-F-231, OATM-REQ-F-232, OATM-REQ-F-235_
-  - _Rules: OATM-BR-244, OATM-BR-245, OATM-BR-247, OATM-BR-249_
-  - _After: OATM-C29-T1_
-- [ ] OATM-C29-T4 [ui-modernization] Build the screen Transaction (S-TRANSACTION-VIEW)
-  - To the prototype: ui-reference/index.html#/S-TRANSACTION-VIEW.
-  - search "Transaction ID": Required: 'Tran ID can NOT be empty...'; must exist: 'Transaction ID NOT found...'.
-  - button "Look up"
-  - button "Clear"
-  - message "Lookup error"
-  - display "Transaction ID"
-  - display "Amount"
-  - link "Back to transactions"
-  - link "Back"
-  - _Requirements: OATM-REQ-F-228, OATM-REQ-F-229, OATM-REQ-F-231, OATM-REQ-F-232, OATM-REQ-F-233, OATM-REQ-F-234, OATM-REQ-F-235, OATM-REQ-F-236, OATM-REQ-F-237_
-  - _Rules: OATM-BR-241, OATM-BR-242, OATM-BR-244, OATM-BR-245, OATM-BR-246, OATM-BR-248, OATM-BR-249, OATM-BR-250, OATM-BR-251_
-  - _After: OATM-C29-T2, OATM-C29-T3_
-- [ ] OATM-C29-T5 [test-generation] Write a test for every acceptance criterion
-  - 13 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-228, OATM-REQ-F-229, OATM-REQ-F-230, OATM-REQ-F-231, OATM-REQ-F-232, OATM-REQ-F-233, OATM-REQ-N-011, OATM-REQ-F-234, OATM-REQ-F-235, OATM-REQ-F-236, OATM-REQ-F-237_
-  - _Criteria: OATM-C29-AC-01, OATM-C29-AC-02, OATM-C29-AC-03, OATM-C29-AC-04, OATM-C29-AC-05, OATM-C29-AC-06, OATM-C29-AC-07, OATM-C29-AC-08, OATM-C29-AC-09, OATM-C29-AC-10, OATM-C29-AC-11, OATM-C29-AC-12, OATM-C29-AC-13_
-  - _After: OATM-C29-T1, OATM-C29-T2, OATM-C29-T3, OATM-C29-T4_
-- [ ] OATM-C29-T6 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-228, OATM-REQ-F-229, OATM-REQ-F-230, OATM-REQ-F-231, OATM-REQ-F-232, OATM-REQ-F-233, OATM-REQ-N-011, OATM-REQ-F-234, OATM-REQ-F-235, OATM-REQ-F-236, OATM-REQ-F-237_
-  - _After: OATM-C29-T1, OATM-C29-T2, OATM-C29-T3, OATM-C29-T4_
-
-## OATM-C30 Open and navigate the Add Transaction screen (final)
-
-- [ ] OATM-C30-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT03Y, CVTRA05Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVACT01Y.
-  - _Requirements: OATM-REQ-N-012, OATM-REQ-F-238, OATM-REQ-F-239, OATM-REQ-F-240, OATM-REQ-F-241, OATM-REQ-F-242, OATM-REQ-F-243, OATM-REQ-F-244_
-- [ ] OATM-C30-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-N-012, OATM-REQ-F-239, OATM-REQ-F-240, OATM-REQ-F-241, OATM-REQ-F-242, OATM-REQ-F-243, OATM-REQ-F-244_
-  - _Rules: OATM-BR-252, OATM-BR-254, OATM-BR-255, OATM-BR-256, OATM-BR-257, OATM-BR-258_
-  - _After: OATM-C30-T1_
-- [ ] OATM-C30-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-238_
-  - _Rules: OATM-BR-253_
-  - _After: OATM-C30-T1_
-- [ ] OATM-C30-T4 [ui-modernization] Build the screen Add transaction (S-TRANSACTION-ADD)
-  - To the prototype: ui-reference/index.html#/S-TRANSACTION-ADD.
-  - form "New transaction"
-  - button "Copy last transaction"
-  - button "Add transaction"
-  - button "Clear"
-  - link "Back"
-  - _Requirements: OATM-REQ-F-238, OATM-REQ-F-240, OATM-REQ-F-241, OATM-REQ-F-242, OATM-REQ-F-243_
-  - _Rules: OATM-BR-253, OATM-BR-255, OATM-BR-256, OATM-BR-257_
-  - _After: OATM-C30-T2, OATM-C30-T3_
-- [ ] OATM-C30-T5 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
-  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
-  - header "CardDemo"
-  - _Requirements: OATM-REQ-N-012_
-  - _Rules: OATM-BR-252_
-  - _After: OATM-C30-T2, OATM-C30-T3_
-- [ ] OATM-C30-T6 [test-generation] Write a test for every acceptance criterion
-  - 9 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-N-012, OATM-REQ-F-238, OATM-REQ-F-239, OATM-REQ-F-240, OATM-REQ-F-241, OATM-REQ-F-242, OATM-REQ-F-243, OATM-REQ-F-244_
-  - _Criteria: OATM-C30-AC-01, OATM-C30-AC-02, OATM-C30-AC-03, OATM-C30-AC-04, OATM-C30-AC-05, OATM-C30-AC-06, OATM-C30-AC-07, OATM-C30-AC-08, OATM-C30-AC-09_
-  - _After: OATM-C30-T1, OATM-C30-T2, OATM-C30-T3, OATM-C30-T4, OATM-C30-T5_
-- [ ] OATM-C30-T7 [compliance] Review the handling of card data, security
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-N-012, OATM-REQ-F-238, OATM-REQ-F-239, OATM-REQ-F-240, OATM-REQ-F-241, OATM-REQ-F-242, OATM-REQ-F-243, OATM-REQ-F-244_
-  - _After: OATM-C30-T1, OATM-C30-T2, OATM-C30-T3, OATM-C30-T4, OATM-C30-T5_
-
-## OATM-C31 Identify the account and card for a new transaction (final)
-
-- [ ] OATM-C31-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT03Y, CVTRA05Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVACT01Y.
-  - _Requirements: OATM-REQ-F-245, OATM-REQ-F-246, OATM-REQ-F-247, OATM-REQ-F-248, OATM-REQ-F-249, OATM-REQ-N-013, OATM-REQ-F-250, OATM-REQ-F-251, OATM-REQ-F-252, OATM-REQ-N-014_
-- [ ] OATM-C31-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-245, OATM-REQ-F-246, OATM-REQ-F-247, OATM-REQ-F-248, OATM-REQ-F-249, OATM-REQ-F-250, OATM-REQ-F-251, OATM-REQ-F-252_
-  - _Rules: OATM-BR-259, OATM-BR-260, OATM-BR-261, OATM-BR-262, OATM-BR-263, OATM-BR-265, OATM-BR-266, OATM-BR-267_
-  - _After: OATM-C31-T1_
-- [ ] OATM-C31-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-N-013, OATM-REQ-N-014_
-  - _Rules: OATM-BR-264, OATM-BR-268_
-  - _After: OATM-C31-T1_
-- [ ] OATM-C31-T4 [ui-modernization] Build the screen Add transaction (S-TRANSACTION-ADD)
-  - To the prototype: ui-reference/index.html#/S-TRANSACTION-ADD.
-  - form "New transaction"
-  - text "Account ID": Account or card required: 'Account or Card Number must be entered...'; digits only: 'Account ID must be Numeric...'; must exist: 'Account ID NOT found...'.
-  - text "Card number": Digits only: 'Card Number must be Numeric...'; must exist: 'Card Number NOT found...'.
-  - _Requirements: OATM-REQ-F-246, OATM-REQ-F-247, OATM-REQ-F-249, OATM-REQ-F-250, OATM-REQ-F-251, OATM-REQ-F-252_
-  - _Rules: OATM-BR-260, OATM-BR-261, OATM-BR-263, OATM-BR-265, OATM-BR-266, OATM-BR-267_
-  - _After: OATM-C31-T2, OATM-C31-T3_
-- [ ] OATM-C31-T5 [test-generation] Write a test for every acceptance criterion
-  - 13 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-245, OATM-REQ-F-246, OATM-REQ-F-247, OATM-REQ-F-248, OATM-REQ-F-249, OATM-REQ-N-013, OATM-REQ-F-250, OATM-REQ-F-251, OATM-REQ-F-252, OATM-REQ-N-014_
-  - _Criteria: OATM-C31-AC-01, OATM-C31-AC-02, OATM-C31-AC-03, OATM-C31-AC-04, OATM-C31-AC-05, OATM-C31-AC-06, OATM-C31-AC-07, OATM-C31-AC-08, OATM-C31-AC-09, OATM-C31-AC-10, OATM-C31-AC-11, OATM-C31-AC-12, OATM-C31-AC-13_
-  - _After: OATM-C31-T1, OATM-C31-T2, OATM-C31-T3, OATM-C31-T4_
-- [ ] OATM-C31-T6 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-245, OATM-REQ-F-246, OATM-REQ-F-247, OATM-REQ-F-248, OATM-REQ-F-249, OATM-REQ-N-013, OATM-REQ-F-250, OATM-REQ-F-251, OATM-REQ-F-252, OATM-REQ-N-014_
-  - _After: OATM-C31-T1, OATM-C31-T2, OATM-C31-T3, OATM-C31-T4_
-
-## OATM-C32 Validate new transaction details (final)
-
-- [ ] OATM-C32-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT03Y, CVTRA05Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVACT01Y.
-  - _Requirements: OATM-REQ-F-253, OATM-REQ-F-254, OATM-REQ-F-255, OATM-REQ-F-256, OATM-REQ-F-257, OATM-REQ-F-258, OATM-REQ-F-259, OATM-REQ-F-260, OATM-REQ-F-261, OATM-REQ-F-262, OATM-REQ-F-263, OATM-REQ-F-264, OATM-REQ-F-265, OATM-REQ-F-266, OATM-REQ-F-267, OATM-REQ-F-268, OATM-REQ-F-269, OATM-REQ-F-270, OATM-REQ-F-271, OATM-REQ-F-272, OATM-REQ-F-273, OATM-REQ-F-274, OATM-REQ-F-275, OATM-REQ-F-276_
-- [ ] OATM-C32-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-253, OATM-REQ-F-254, OATM-REQ-F-255, OATM-REQ-F-256, OATM-REQ-F-257, OATM-REQ-F-258, OATM-REQ-F-259, OATM-REQ-F-260, OATM-REQ-F-261, OATM-REQ-F-262, OATM-REQ-F-263, OATM-REQ-F-264, OATM-REQ-F-265, OATM-REQ-F-266, OATM-REQ-F-267, OATM-REQ-F-268, OATM-REQ-F-269, OATM-REQ-F-271, OATM-REQ-F-272, OATM-REQ-F-273, OATM-REQ-F-274, OATM-REQ-F-275, OATM-REQ-F-276_
-  - _Rules: OATM-BR-269, OATM-BR-270, OATM-BR-271, OATM-BR-272, OATM-BR-273, OATM-BR-274, OATM-BR-275, OATM-BR-276, OATM-BR-277, OATM-BR-278, OATM-BR-279, OATM-BR-280, OATM-BR-281, OATM-BR-282, OATM-BR-283, OATM-BR-284, OATM-BR-285, OATM-BR-287, OATM-BR-288, OATM-BR-289, OATM-BR-290, OATM-BR-291, OATM-BR-292_
-  - _After: OATM-C32-T1_
-- [ ] OATM-C32-T3 [api] Build the services behind the screens
-  - OATM-BR-286: Parse the validated amount text into an exact decimal with two places (never floating point). Echo it back to the user in the canonical form +99999999.99, and store exactly that decimal value as the transaction amount when the transaction is added.
-  - _Requirements: OATM-REQ-F-270_
-  - _Rules: OATM-BR-286_
-  - _After: OATM-C32-T1, OATM-C32-T2_
-- [ ] OATM-C32-T4 [ui-modernization] Build the screen Add transaction (S-TRANSACTION-ADD)
-  - To the prototype: ui-reference/index.html#/S-TRANSACTION-ADD.
-  - form "New transaction"
-  - select "Transaction type": Required: 'Type CD can NOT be empty...'; numeric code: 'Type CD must be Numeric...'.
-  - select "Category": Required: 'Category CD can NOT be empty...'; numeric code: 'Category CD must be Numeric...'.
-  - text "Source": Required: 'Source can NOT be empty...'.
-  - text "Description": Required: 'Description can NOT be empty...'.
-  - money "Amount": Required: 'Amount can NOT be empty...'; format: 'Amount should be in format -99999999.99'.
-  - date "Original date": Required: 'Orig Date can NOT be empty...'; format: 'Orig Date should be in format YYYY-MM-DD'; real date: 'Orig Date - Not a valid date...'.
-  - date "Processed date": Required: 'Proc Date can NOT be empty...'; format: 'Proc Date should be in format YYYY-MM-DD'; real date: 'Proc Date - Not a valid date...'.
-  - text "Merchant ID": Required: 'Merchant ID can NOT be empty...'; 9 digits: 'Merchant ID must be Numeric...'.
-  - text "Merchant name": Required: 'Merchant Name can NOT be empty...'.
-  - text "Merchant city": Required: 'Merchant City can NOT be empty...'.
-  - text "Merchant ZIP": Required: 'Merchant Zip can NOT be empty...'.
-  - _Requirements: OATM-REQ-F-254, OATM-REQ-F-255, OATM-REQ-F-256, OATM-REQ-F-257, OATM-REQ-F-258, OATM-REQ-F-259, OATM-REQ-F-260, OATM-REQ-F-261, OATM-REQ-F-262, OATM-REQ-F-263, OATM-REQ-F-264, OATM-REQ-F-265, OATM-REQ-F-267, OATM-REQ-F-268, OATM-REQ-F-269, OATM-REQ-F-270, OATM-REQ-F-271, OATM-REQ-F-272, OATM-REQ-F-273, OATM-REQ-F-274, OATM-REQ-F-275, OATM-REQ-F-276_
-  - _Rules: OATM-BR-270, OATM-BR-271, OATM-BR-272, OATM-BR-273, OATM-BR-274, OATM-BR-275, OATM-BR-276, OATM-BR-277, OATM-BR-278, OATM-BR-279, OATM-BR-280, OATM-BR-281, OATM-BR-283, OATM-BR-284, OATM-BR-285, OATM-BR-286, OATM-BR-287, OATM-BR-288, OATM-BR-289, OATM-BR-290, OATM-BR-291, OATM-BR-292_
-  - _After: OATM-C32-T2, OATM-C32-T3_
-- [ ] OATM-C32-T5 [test-generation] Write a test for every acceptance criterion
-  - 30 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-253, OATM-REQ-F-254, OATM-REQ-F-255, OATM-REQ-F-256, OATM-REQ-F-257, OATM-REQ-F-258, OATM-REQ-F-259, OATM-REQ-F-260, OATM-REQ-F-261, OATM-REQ-F-262, OATM-REQ-F-263, OATM-REQ-F-264, OATM-REQ-F-265, OATM-REQ-F-266, OATM-REQ-F-267, OATM-REQ-F-268, OATM-REQ-F-269, OATM-REQ-F-270, OATM-REQ-F-271, OATM-REQ-F-272, OATM-REQ-F-273, OATM-REQ-F-274, OATM-REQ-F-275, OATM-REQ-F-276_
-  - _Criteria: OATM-C32-AC-01, OATM-C32-AC-02, OATM-C32-AC-03, OATM-C32-AC-04, OATM-C32-AC-05, OATM-C32-AC-06, OATM-C32-AC-07, OATM-C32-AC-08, OATM-C32-AC-09, OATM-C32-AC-10, OATM-C32-AC-11, OATM-C32-AC-12, OATM-C32-AC-13, OATM-C32-AC-14, OATM-C32-AC-15, OATM-C32-AC-16, OATM-C32-AC-17, OATM-C32-AC-18, OATM-C32-AC-19, OATM-C32-AC-20, OATM-C32-AC-21, OATM-C32-AC-22, OATM-C32-AC-23, OATM-C32-AC-24, OATM-C32-AC-25, OATM-C32-AC-26, OATM-C32-AC-27, OATM-C32-AC-28, OATM-C32-AC-29, OATM-C32-AC-30_
-  - _After: OATM-C32-T1, OATM-C32-T2, OATM-C32-T3, OATM-C32-T4_
-- [ ] OATM-C32-T6 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-253, OATM-REQ-F-254, OATM-REQ-F-255, OATM-REQ-F-256, OATM-REQ-F-257, OATM-REQ-F-258, OATM-REQ-F-259, OATM-REQ-F-260, OATM-REQ-F-261, OATM-REQ-F-262, OATM-REQ-F-263, OATM-REQ-F-264, OATM-REQ-F-265, OATM-REQ-F-266, OATM-REQ-F-267, OATM-REQ-F-268, OATM-REQ-F-269, OATM-REQ-F-270, OATM-REQ-F-271, OATM-REQ-F-272, OATM-REQ-F-273, OATM-REQ-F-274, OATM-REQ-F-275, OATM-REQ-F-276_
-  - _After: OATM-C32-T1, OATM-C32-T2, OATM-C32-T3, OATM-C32-T4_
-
-## OATM-C33 Record a confirmed new transaction (final)
-
-- [ ] OATM-C33-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT03Y, CVTRA05Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVACT01Y.
-  - _Requirements: OATM-REQ-F-277, OATM-REQ-F-278, OATM-REQ-F-279, OATM-REQ-F-280, OATM-REQ-F-281, OATM-REQ-F-282, OATM-REQ-F-283, OATM-REQ-N-015_
-- [ ] OATM-C33-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-277, OATM-REQ-F-278, OATM-REQ-F-279, OATM-REQ-F-281_
-  - _Rules: OATM-BR-293, OATM-BR-294, OATM-BR-295, OATM-BR-297_
-  - _After: OATM-C33-T1_
-- [ ] OATM-C33-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: OATM-REQ-F-280, OATM-REQ-F-283, OATM-REQ-N-015, OATM-REQ-F-282_
-  - _Rules: OATM-BR-296, OATM-BR-298, OATM-BR-299, OATM-BR-300_
-  - _After: OATM-C33-T1_
-- [ ] OATM-C33-T4 [ui-modernization] Build the screen Add transaction (S-TRANSACTION-ADD)
-  - To the prototype: ui-reference/index.html#/S-TRANSACTION-ADD.
-  - dialog "Add this transaction?"
   - message "Result"
-  - _Requirements: OATM-REQ-F-277, OATM-REQ-F-278, OATM-REQ-F-282, OATM-REQ-F-283_
-  - _Rules: OATM-BR-293, OATM-BR-294, OATM-BR-298, OATM-BR-299_
-  - _After: OATM-C33-T2, OATM-C33-T3_
-- [ ] OATM-C33-T5 [test-generation] Write a test for every acceptance criterion
-  - 9 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-277, OATM-REQ-F-278, OATM-REQ-F-279, OATM-REQ-F-280, OATM-REQ-F-281, OATM-REQ-F-282, OATM-REQ-F-283, OATM-REQ-N-015_
-  - _Criteria: OATM-C33-AC-01, OATM-C33-AC-02, OATM-C33-AC-03, OATM-C33-AC-04, OATM-C33-AC-05, OATM-C33-AC-06, OATM-C33-AC-07, OATM-C33-AC-08, OATM-C33-AC-09_
-  - _After: OATM-C33-T1, OATM-C33-T2, OATM-C33-T3, OATM-C33-T4_
-- [ ] OATM-C33-T6 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: OATM-REQ-F-277, OATM-REQ-F-278, OATM-REQ-F-279, OATM-REQ-F-280, OATM-REQ-F-281, OATM-REQ-F-282, OATM-REQ-F-283, OATM-REQ-N-015_
-  - _After: OATM-C33-T1, OATM-C33-T2, OATM-C33-T3, OATM-C33-T4_
-
-## OATM-C34 Confirm a transaction before it is added (final)
-
-- [ ] OATM-C34-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT03Y, CVTRA05Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVACT01Y.
-  - _Requirements: OATM-REQ-F-284, OATM-REQ-F-285_
-- [ ] OATM-C34-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-284, OATM-REQ-F-285_
-  - _Rules: OATM-BR-301, OATM-BR-302_
-  - _After: OATM-C34-T1_
-- [ ] OATM-C34-T3 [ui-modernization] Build the screen Add transaction (S-TRANSACTION-ADD)
-  - To the prototype: ui-reference/index.html#/S-TRANSACTION-ADD.
-  - dialog "Add this transaction?"
-  - _Requirements: OATM-REQ-F-284, OATM-REQ-F-285_
-  - _Rules: OATM-BR-301, OATM-BR-302_
-  - _After: OATM-C34-T2_
-- [ ] OATM-C34-T4 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-284, OATM-REQ-F-285_
-  - _Criteria: OATM-C34-AC-01, OATM-C34-AC-02, OATM-C34-AC-03_
-  - _After: OATM-C34-T1, OATM-C34-T2, OATM-C34-T3_
-
-## OATM-C35 Validate a date against a format mask (final)
-
-- [ ] OATM-C35-T1 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: OATM-REQ-F-288, OATM-REQ-F-289, OATM-REQ-F-290, OATM-REQ-F-291, OATM-REQ-F-292, OATM-REQ-F-293, OATM-REQ-F-294, OATM-REQ-F-295, OATM-REQ-F-296, OATM-REQ-F-297, OATM-REQ-F-298_
-  - _Rules: OATM-BR-305, OATM-BR-306, OATM-BR-307, OATM-BR-308, OATM-BR-309, OATM-BR-310, OATM-BR-311, OATM-BR-312, OATM-BR-313, OATM-BR-314, OATM-BR-315_
-- [ ] OATM-C35-T2 [api] Build the service
-  - OATM-BR-303: Provide a reusable date-validation function that takes a date string and a format pattern and returns a structured result: a 4-digit severity, a 4-digit message number and a reason. Implement it with the platform's standard strict date parsing, which rejects impossible dates. Map outcomes to the legacy message numbers (2507, 2508, 2509, 2513, 2517, 2518, 2521) where callers depend on them, for example the 2513 exception.
-  - OATM-BR-304: Return the result as a structured value (severity, message number, result text, tested date, mask used) with severity as the outcome code. Keep a formatter that renders the legacy 80-character text ('Mesg Code:', 'TstDate:', 'Mask used:') only if a consumer still needs that exact layout.
-  - _Requirements: OATM-REQ-F-286, OATM-REQ-F-287_
-  - _Rules: OATM-BR-303, OATM-BR-304_
-  - _After: OATM-C35-T1_
-- [ ] OATM-C35-T3 [test-generation] Write a test for every acceptance criterion
-  - 14 acceptance criteria, each a test named by its ID.
-  - _Requirements: OATM-REQ-F-286, OATM-REQ-F-287, OATM-REQ-F-288, OATM-REQ-F-289, OATM-REQ-F-290, OATM-REQ-F-291, OATM-REQ-F-292, OATM-REQ-F-293, OATM-REQ-F-294, OATM-REQ-F-295, OATM-REQ-F-296, OATM-REQ-F-297, OATM-REQ-F-298_
-  - _Criteria: OATM-C35-AC-01, OATM-C35-AC-02, OATM-C35-AC-03, OATM-C35-AC-04, OATM-C35-AC-05, OATM-C35-AC-06, OATM-C35-AC-07, OATM-C35-AC-08, OATM-C35-AC-09, OATM-C35-AC-10, OATM-C35-AC-11, OATM-C35-AC-12, OATM-C35-AC-13, OATM-C35-AC-14_
-  - _After: OATM-C35-T1, OATM-C35-T2_
-
-## CCLDV-C01 Browse and page the card list (draft)
-
-- [ ] CCLDV-C01-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y.
-  - _Requirements: CCLDV-REQ-F-001, CCLDV-REQ-F-002, CCLDV-REQ-F-003, CCLDV-REQ-F-004, CCLDV-REQ-F-005, CCLDV-REQ-F-006, CCLDV-REQ-F-007, CCLDV-REQ-F-008, CCLDV-REQ-F-009, CCLDV-REQ-F-010, CCLDV-REQ-F-011, CCLDV-REQ-F-012, CCLDV-REQ-F-013, CCLDV-REQ-F-014, CCLDV-REQ-F-015, CCLDV-REQ-F-016, CCLDV-REQ-F-017, CCLDV-REQ-F-018, CCLDV-REQ-F-019, CCLDV-REQ-F-020_
-- [ ] CCLDV-C01-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CCLDV-REQ-F-003, CCLDV-REQ-F-004, CCLDV-REQ-F-005, CCLDV-REQ-F-006, CCLDV-REQ-F-007, CCLDV-REQ-F-008, CCLDV-REQ-F-010, CCLDV-REQ-F-011, CCLDV-REQ-F-012, CCLDV-REQ-F-013, CCLDV-REQ-F-014, CCLDV-REQ-F-020_
-  - _Rules: CCLDV-BR-003, CCLDV-BR-004, CCLDV-BR-005, CCLDV-BR-006, CCLDV-BR-007, CCLDV-BR-008, CCLDV-BR-009, CCLDV-BR-011, CCLDV-BR-012, CCLDV-BR-013, CCLDV-BR-014, CCLDV-BR-015, CCLDV-BR-016, CCLDV-BR-022_
-  - _After: CCLDV-C01-T1_
-- [ ] CCLDV-C01-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CCLDV-REQ-F-001, CCLDV-REQ-F-009, CCLDV-REQ-F-017, CCLDV-REQ-F-018, CCLDV-REQ-F-019_
-  - _Rules: CCLDV-BR-001, CCLDV-BR-010, CCLDV-BR-019, CCLDV-BR-020, CCLDV-BR-021_
-  - _After: CCLDV-C01-T1_
-- [ ] CCLDV-C01-T4 [api] Build the services behind the screens
-  - CCLDV-BR-002: Arriving at the list from the menu or back from card detail or card update starts a fresh browse: the stored first and last card positions are cleared, the page is set to 1, the 'last page shown' marker is cleared, and nothing left in the form from before is read as input.
-  - CCLDV-BR-017: The browse state kept between requests must hold the first card of each page shown, so that after paging back the next-page marker is 'Y' and a forward page returns to exactly the page the user left. A keyset or cursor over card number is enough; no offset counting is needed.
-  - CCLDV-BR-018: The per-user browse state carries a 'last page already shown' marker that is cleared on every action except page-forward. It is what tells the first page-forward on the last page apart from a repeated one.
-  - _Requirements: CCLDV-REQ-F-002, CCLDV-REQ-F-015, CCLDV-REQ-F-016_
-  - _Rules: CCLDV-BR-002, CCLDV-BR-017, CCLDV-BR-018_
-  - _After: CCLDV-C01-T1, CCLDV-C01-T2, CCLDV-C01-T3_
-- [ ] CCLDV-C01-T5 [ui-modernization] Build the screen Cards (S-CARD-LIST)
-  - To the prototype: ui-reference/index.html#/S-CARD-LIST.
-  - button "Apply filters"
-  - button "Clear filters"
-  - message "Problems with the filters"
-  - table "Cards"
-  - message "No cards found"
-  - _Requirements: CCLDV-REQ-F-001, CCLDV-REQ-F-003, CCLDV-REQ-F-004, CCLDV-REQ-F-005, CCLDV-REQ-F-006, CCLDV-REQ-F-007, CCLDV-REQ-F-008, CCLDV-REQ-F-009, CCLDV-REQ-F-010, CCLDV-REQ-F-011, CCLDV-REQ-F-012, CCLDV-REQ-F-013, CCLDV-REQ-F-014, CCLDV-REQ-F-015, CCLDV-REQ-F-016, CCLDV-REQ-F-017, CCLDV-REQ-F-018, CCLDV-REQ-F-019_
-  - _Rules: CCLDV-BR-001, CCLDV-BR-003, CCLDV-BR-004, CCLDV-BR-005, CCLDV-BR-006, CCLDV-BR-007, CCLDV-BR-008, CCLDV-BR-009, CCLDV-BR-010, CCLDV-BR-011, CCLDV-BR-012, CCLDV-BR-013, CCLDV-BR-014, CCLDV-BR-015, CCLDV-BR-016, CCLDV-BR-017, CCLDV-BR-018, CCLDV-BR-019, CCLDV-BR-020, CCLDV-BR-021_
-  - _After: CCLDV-C01-T2, CCLDV-C01-T3, CCLDV-C01-T4_
-- [ ] CCLDV-C01-T6 [ui-modernization] Build the screen Card (S-CARD-DETAIL)
-  - To the prototype: ui-reference/index.html#/S-CARD-DETAIL.
-  - link "Back to cards"
-  - _Requirements: CCLDV-REQ-F-003, CCLDV-REQ-F-020_
-  - _Rules: CCLDV-BR-003, CCLDV-BR-022_
-  - _After: CCLDV-C01-T2, CCLDV-C01-T3, CCLDV-C01-T4_
-- [ ] CCLDV-C01-T7 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
-  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
-  - link "Cards"
-  - _Requirements: CCLDV-REQ-F-001, CCLDV-REQ-F-002_
-  - _Rules: CCLDV-BR-001, CCLDV-BR-002_
-  - _After: CCLDV-C01-T2, CCLDV-C01-T3, CCLDV-C01-T4_
-- [ ] CCLDV-C01-T8 [test-generation] Write a test for every acceptance criterion
-  - 28 acceptance criteria, each a test named by its ID.
-  - _Requirements: CCLDV-REQ-F-001, CCLDV-REQ-F-002, CCLDV-REQ-F-003, CCLDV-REQ-F-004, CCLDV-REQ-F-005, CCLDV-REQ-F-006, CCLDV-REQ-F-007, CCLDV-REQ-F-008, CCLDV-REQ-F-009, CCLDV-REQ-F-010, CCLDV-REQ-F-011, CCLDV-REQ-F-012, CCLDV-REQ-F-013, CCLDV-REQ-F-014, CCLDV-REQ-F-015, CCLDV-REQ-F-016, CCLDV-REQ-F-017, CCLDV-REQ-F-018, CCLDV-REQ-F-019, CCLDV-REQ-F-020_
-  - _Criteria: CCLDV-C01-AC-01, CCLDV-C01-AC-02, CCLDV-C01-AC-03, CCLDV-C01-AC-04, CCLDV-C01-AC-05, CCLDV-C01-AC-06, CCLDV-C01-AC-07, CCLDV-C01-AC-08, CCLDV-C01-AC-09, CCLDV-C01-AC-10, CCLDV-C01-AC-11, CCLDV-C01-AC-12, CCLDV-C01-AC-13, CCLDV-C01-AC-14, CCLDV-C01-AC-15, CCLDV-C01-AC-16, CCLDV-C01-AC-17, CCLDV-C01-AC-18, CCLDV-C01-AC-19, CCLDV-C01-AC-20, CCLDV-C01-AC-21, CCLDV-C01-AC-22, CCLDV-C01-AC-23, CCLDV-C01-AC-24, CCLDV-C01-AC-25, CCLDV-C01-AC-26, CCLDV-C01-AC-27, CCLDV-C01-AC-28_
-  - _After: CCLDV-C01-T1, CCLDV-C01-T2, CCLDV-C01-T3, CCLDV-C01-T4, CCLDV-C01-T5, CCLDV-C01-T6, CCLDV-C01-T7_
-- [ ] CCLDV-C01-T9 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CCLDV-REQ-F-001, CCLDV-REQ-F-002, CCLDV-REQ-F-003, CCLDV-REQ-F-004, CCLDV-REQ-F-005, CCLDV-REQ-F-006, CCLDV-REQ-F-007, CCLDV-REQ-F-008, CCLDV-REQ-F-009, CCLDV-REQ-F-010, CCLDV-REQ-F-011, CCLDV-REQ-F-012, CCLDV-REQ-F-013, CCLDV-REQ-F-014, CCLDV-REQ-F-015, CCLDV-REQ-F-016, CCLDV-REQ-F-017, CCLDV-REQ-F-018, CCLDV-REQ-F-019, CCLDV-REQ-F-020_
-  - _After: CCLDV-C01-T1, CCLDV-C01-T2, CCLDV-C01-T3, CCLDV-C01-T4, CCLDV-C01-T5, CCLDV-C01-T6, CCLDV-C01-T7_
-
-## CCLDV-C02 Filter the card list by account and card number (draft)
-
-- [ ] CCLDV-C02-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y.
-  - _Requirements: CCLDV-REQ-F-021, CCLDV-REQ-F-022, CCLDV-REQ-F-023, CCLDV-REQ-F-024, CCLDV-REQ-F-025, CCLDV-REQ-F-026, CCLDV-REQ-F-027_
-- [ ] CCLDV-C02-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CCLDV-REQ-F-021, CCLDV-REQ-F-022, CCLDV-REQ-F-023, CCLDV-REQ-F-024, CCLDV-REQ-F-025, CCLDV-REQ-F-026_
-  - _Rules: CCLDV-BR-023, CCLDV-BR-024, CCLDV-BR-025, CCLDV-BR-026, CCLDV-BR-027_
-  - _After: CCLDV-C02-T1_
-- [ ] CCLDV-C02-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CCLDV-REQ-F-027_
-  - _Rules: CCLDV-BR-021, CCLDV-BR-028_
-  - _After: CCLDV-C02-T1_
-- [ ] CCLDV-C02-T4 [ui-modernization] Build the screen Cards (S-CARD-LIST)
-  - To the prototype: ui-reference/index.html#/S-CARD-LIST.
-  - form "Filter cards"
-  - text "Account number": If supplied, must be an 11-digit number; blank or all zeros means no account filter. Message: 'Account filter, if supplied, must be an 11-digit number.'
-  - text "Card number": If supplied, must be a 16-digit number; blank or all zeros means no card filter. Message: 'Card number filter, if supplied, must be a 16-digit number.'
-  - message "Problems with the filters"
-  - _Requirements: CCLDV-REQ-F-021, CCLDV-REQ-F-022, CCLDV-REQ-F-023, CCLDV-REQ-F-024, CCLDV-REQ-F-025, CCLDV-REQ-F-026, CCLDV-REQ-F-027_
-  - _Rules: CCLDV-BR-021, CCLDV-BR-023, CCLDV-BR-024, CCLDV-BR-025, CCLDV-BR-026, CCLDV-BR-027, CCLDV-BR-028_
-  - _After: CCLDV-C02-T2, CCLDV-C02-T3_
-- [ ] CCLDV-C02-T5 [test-generation] Write a test for every acceptance criterion
-  - 10 acceptance criteria, each a test named by its ID.
-  - _Requirements: CCLDV-REQ-F-021, CCLDV-REQ-F-022, CCLDV-REQ-F-023, CCLDV-REQ-F-024, CCLDV-REQ-F-025, CCLDV-REQ-F-026, CCLDV-REQ-F-027_
-  - _Criteria: CCLDV-C02-AC-01, CCLDV-C02-AC-02, CCLDV-C02-AC-03, CCLDV-C02-AC-04, CCLDV-C02-AC-05, CCLDV-C02-AC-06, CCLDV-C02-AC-07, CCLDV-C02-AC-08, CCLDV-C02-AC-09, CCLDV-C02-AC-10_
-  - _After: CCLDV-C02-T1, CCLDV-C02-T2, CCLDV-C02-T3, CCLDV-C02-T4_
-- [ ] CCLDV-C02-T6 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CCLDV-REQ-F-021, CCLDV-REQ-F-022, CCLDV-REQ-F-023, CCLDV-REQ-F-024, CCLDV-REQ-F-025, CCLDV-REQ-F-026, CCLDV-REQ-F-027_
-  - _After: CCLDV-C02-T1, CCLDV-C02-T2, CCLDV-C02-T3, CCLDV-C02-T4_
-
-## CCLDV-C03 Select a card to view or update (draft)
-
-- [ ] CCLDV-C03-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y.
-  - _Requirements: CCLDV-REQ-F-028, CCLDV-REQ-F-029, CCLDV-REQ-F-030, CCLDV-REQ-F-031, CCLDV-REQ-F-032, CCLDV-REQ-F-033_
-- [ ] CCLDV-C03-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CCLDV-REQ-F-028, CCLDV-REQ-F-029, CCLDV-REQ-F-030, CCLDV-REQ-F-032, CCLDV-REQ-F-033_
-  - _Rules: CCLDV-BR-029, CCLDV-BR-030, CCLDV-BR-031_
-  - _After: CCLDV-C03-T1_
-- [ ] CCLDV-C03-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CCLDV-REQ-F-031_
-  - _Rules: CCLDV-BR-028_
-  - _After: CCLDV-C03-T1_
-- [ ] CCLDV-C03-T4 [ui-modernization] Build the screen Cards (S-CARD-LIST)
-  - To the prototype: ui-reference/index.html#/S-CARD-LIST.
-  - message "Problems with the filters"
-  - button "View": Only one card can be opened at a time, so the legacy errors 'PLEASE SELECT ONLY ONE RECORD TO VIEW OR UPDATE' and 'INVALID ACTION CODE' cannot occur.
-  - button "Edit"
-  - _Requirements: CCLDV-REQ-F-028, CCLDV-REQ-F-029, CCLDV-REQ-F-030, CCLDV-REQ-F-031, CCLDV-REQ-F-032, CCLDV-REQ-F-033_
-  - _Rules: CCLDV-BR-028, CCLDV-BR-029, CCLDV-BR-030, CCLDV-BR-031_
-  - _After: CCLDV-C03-T2, CCLDV-C03-T3_
-- [ ] CCLDV-C03-T5 [test-generation] Write a test for every acceptance criterion
-  - 7 acceptance criteria, each a test named by its ID.
-  - _Requirements: CCLDV-REQ-F-028, CCLDV-REQ-F-029, CCLDV-REQ-F-030, CCLDV-REQ-F-031, CCLDV-REQ-F-032, CCLDV-REQ-F-033_
-  - _Criteria: CCLDV-C03-AC-01, CCLDV-C03-AC-02, CCLDV-C03-AC-03, CCLDV-C03-AC-04, CCLDV-C03-AC-05, CCLDV-C03-AC-06, CCLDV-C03-AC-07_
-  - _After: CCLDV-C03-T1, CCLDV-C03-T2, CCLDV-C03-T3, CCLDV-C03-T4_
-- [ ] CCLDV-C03-T6 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CCLDV-REQ-F-028, CCLDV-REQ-F-029, CCLDV-REQ-F-030, CCLDV-REQ-F-031, CCLDV-REQ-F-032, CCLDV-REQ-F-033_
-  - _After: CCLDV-C03-T1, CCLDV-C03-T2, CCLDV-C03-T3, CCLDV-C03-T4_
-
-## CCLDV-C04 Search and view card details (draft)
-
-- [ ] CCLDV-C04-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
-  - _Requirements: CCLDV-REQ-F-034, CCLDV-REQ-F-035, CCLDV-REQ-F-036, CCLDV-REQ-F-037, CCLDV-REQ-F-038, CCLDV-REQ-F-039, CCLDV-REQ-F-040, CCLDV-REQ-F-041, CCLDV-REQ-F-042, CCLDV-REQ-F-043, CCLDV-REQ-F-044, CCLDV-REQ-F-045, CCLDV-REQ-F-046, CCLDV-REQ-F-047, CCLDV-REQ-F-048, CCLDV-REQ-F-049, CCLDV-REQ-F-050, CCLDV-REQ-F-051, CCLDV-REQ-F-052, CCLDV-REQ-F-053_
-- [ ] CCLDV-C04-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CCLDV-REQ-F-034, CCLDV-REQ-F-035, CCLDV-REQ-F-036, CCLDV-REQ-F-037, CCLDV-REQ-F-038, CCLDV-REQ-F-039, CCLDV-REQ-F-040, CCLDV-REQ-F-041, CCLDV-REQ-F-042, CCLDV-REQ-F-043, CCLDV-REQ-F-044, CCLDV-REQ-F-046_
-  - _Rules: CCLDV-BR-032, CCLDV-BR-033, CCLDV-BR-034, CCLDV-BR-035, CCLDV-BR-036, CCLDV-BR-037, CCLDV-BR-038, CCLDV-BR-039, CCLDV-BR-040, CCLDV-BR-041, CCLDV-BR-042, CCLDV-BR-043, CCLDV-BR-045_
-  - _After: CCLDV-C04-T1_
-- [ ] CCLDV-C04-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CCLDV-REQ-F-047, CCLDV-REQ-F-045, CCLDV-REQ-F-048, CCLDV-REQ-F-049, CCLDV-REQ-F-050, CCLDV-REQ-F-051, CCLDV-REQ-F-052, CCLDV-REQ-F-053_
-  - _Rules: CCLDV-BR-044, CCLDV-BR-046, CCLDV-BR-047, CCLDV-BR-048, CCLDV-BR-049, CCLDV-BR-050, CCLDV-BR-051, CCLDV-BR-052_
-  - _After: CCLDV-C04-T1_
-- [ ] CCLDV-C04-T4 [ui-modernization] Build the screen Card (S-CARD-DETAIL)
-  - To the prototype: ui-reference/index.html#/S-CARD-DETAIL.
-  - form "Find a card"
-  - text "Account number": Required; must be an 11-digit number other than all zeros. Messages: 'Enter the account number.' (blank or zeros; legacy 'Account number not provided'), 'Account number must be an 11-digit number.' (not numeric). When both numbers are missing: 'Enter the account number and card number.' (legacy 'No input received'). Only the search fields are checked until a card is found.
-  - text "Card number": Required; must be a 16-digit number other than all zeros. Messages: 'Enter the card number.' (blank or zeros; legacy 'Card number not provided'), 'Card number must be a 16-digit number.' (not numeric)
-  - button "Find card"
-  - message "Card not found": Card number must exist on the card file: 'No card was found with this card number. Check the numbers and try again.' (legacy 'Did not find cards for this search condition')
-  - display "Account number"
-  - display "Card number"
-  - display "Name on card"
-  - display "Status"
-  - display "Expiry date"
-  - _Requirements: CCLDV-REQ-F-034, CCLDV-REQ-F-035, CCLDV-REQ-F-036, CCLDV-REQ-F-037, CCLDV-REQ-F-038, CCLDV-REQ-F-039, CCLDV-REQ-F-040, CCLDV-REQ-F-041, CCLDV-REQ-F-042, CCLDV-REQ-F-043, CCLDV-REQ-F-044, CCLDV-REQ-F-045, CCLDV-REQ-F-046, CCLDV-REQ-F-047, CCLDV-REQ-F-048, CCLDV-REQ-F-049, CCLDV-REQ-F-050, CCLDV-REQ-F-051, CCLDV-REQ-F-052, CCLDV-REQ-F-053_
-  - _Rules: CCLDV-BR-032, CCLDV-BR-033, CCLDV-BR-034, CCLDV-BR-035, CCLDV-BR-036, CCLDV-BR-037, CCLDV-BR-038, CCLDV-BR-039, CCLDV-BR-040, CCLDV-BR-041, CCLDV-BR-042, CCLDV-BR-043, CCLDV-BR-044, CCLDV-BR-045, CCLDV-BR-046, CCLDV-BR-047, CCLDV-BR-048, CCLDV-BR-049, CCLDV-BR-050, CCLDV-BR-051, CCLDV-BR-052_
-  - _After: CCLDV-C04-T2, CCLDV-C04-T3_
-- [ ] CCLDV-C04-T5 [test-generation] Write a test for every acceptance criterion
-  - 33 acceptance criteria, each a test named by its ID.
-  - _Requirements: CCLDV-REQ-F-034, CCLDV-REQ-F-035, CCLDV-REQ-F-036, CCLDV-REQ-F-037, CCLDV-REQ-F-038, CCLDV-REQ-F-039, CCLDV-REQ-F-040, CCLDV-REQ-F-041, CCLDV-REQ-F-042, CCLDV-REQ-F-043, CCLDV-REQ-F-044, CCLDV-REQ-F-045, CCLDV-REQ-F-046, CCLDV-REQ-F-047, CCLDV-REQ-F-048, CCLDV-REQ-F-049, CCLDV-REQ-F-050, CCLDV-REQ-F-051, CCLDV-REQ-F-052, CCLDV-REQ-F-053_
-  - _Criteria: CCLDV-C04-AC-01, CCLDV-C04-AC-02, CCLDV-C04-AC-03, CCLDV-C04-AC-04, CCLDV-C04-AC-05, CCLDV-C04-AC-06, CCLDV-C04-AC-07, CCLDV-C04-AC-08, CCLDV-C04-AC-09, CCLDV-C04-AC-10, CCLDV-C04-AC-11, CCLDV-C04-AC-12, CCLDV-C04-AC-13, CCLDV-C04-AC-14, CCLDV-C04-AC-15, CCLDV-C04-AC-16, CCLDV-C04-AC-17, CCLDV-C04-AC-18, CCLDV-C04-AC-19, CCLDV-C04-AC-20, CCLDV-C04-AC-21, CCLDV-C04-AC-22, CCLDV-C04-AC-23, CCLDV-C04-AC-24, CCLDV-C04-AC-25, CCLDV-C04-AC-26, CCLDV-C04-AC-27, CCLDV-C04-AC-28, CCLDV-C04-AC-29, CCLDV-C04-AC-30, CCLDV-C04-AC-31, CCLDV-C04-AC-32, CCLDV-C04-AC-33_
-  - _After: CCLDV-C04-T1, CCLDV-C04-T2, CCLDV-C04-T3, CCLDV-C04-T4_
-- [ ] CCLDV-C04-T6 [compliance] Review the handling of card data, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CCLDV-REQ-F-034, CCLDV-REQ-F-035, CCLDV-REQ-F-036, CCLDV-REQ-F-037, CCLDV-REQ-F-038, CCLDV-REQ-F-039, CCLDV-REQ-F-040, CCLDV-REQ-F-041, CCLDV-REQ-F-042, CCLDV-REQ-F-043, CCLDV-REQ-F-044, CCLDV-REQ-F-045, CCLDV-REQ-F-046, CCLDV-REQ-F-047, CCLDV-REQ-F-048, CCLDV-REQ-F-049, CCLDV-REQ-F-050, CCLDV-REQ-F-051, CCLDV-REQ-F-052, CCLDV-REQ-F-053_
-  - _After: CCLDV-C04-T1, CCLDV-C04-T2, CCLDV-C04-T3, CCLDV-C04-T4_
-
-## CCLDV-C05 Enter and leave the card detail screen (draft)
-
-- [ ] CCLDV-C05-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
-  - _Requirements: CCLDV-REQ-F-054, CCLDV-REQ-F-055, CCLDV-REQ-F-056, CCLDV-REQ-N-001, CCLDV-REQ-F-057, CCLDV-REQ-F-058_
-- [ ] CCLDV-C05-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CCLDV-REQ-F-056, CCLDV-REQ-F-057_
-  - _Rules: CCLDV-BR-056, CCLDV-BR-058_
-  - _After: CCLDV-C05-T1_
-- [ ] CCLDV-C05-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CCLDV-REQ-F-055_
-  - _Rules: CCLDV-BR-054, CCLDV-BR-055_
-  - _After: CCLDV-C05-T1_
-- [ ] CCLDV-C05-T4 [api] Build the services behind the screens
-  - CCLDV-BR-053: When the card detail screen is opened with no session state, or opened fresh from the main menu, the user's navigation and selection state (selected account and card, previous screen) is cleared before anything else happens.
-  - CCLDV-BR-057: The card detail screen is a stateful form: every response must keep the session state so that the user's next submit is handled as a continuation of the same screen, not a new entry. In a web app this is a normal form post back to the same route, with the session state held on the server.
-  - CCLDV-BR-059: On exit the shared navigation state handed to the next screen records card detail as the screen that sent the user, the user type as regular user ('U'), and that the destination should treat this as a first entry, so it starts clean and does not re-process this screen's input.
-  - _Requirements: CCLDV-REQ-F-054, CCLDV-REQ-N-001, CCLDV-REQ-F-058_
-  - _Rules: CCLDV-BR-053, CCLDV-BR-057, CCLDV-BR-059_
-  - _After: CCLDV-C05-T1, CCLDV-C05-T2, CCLDV-C05-T3_
-- [ ] CCLDV-C05-T5 [ui-modernization] Build the screen Card (S-CARD-DETAIL)
-  - To the prototype: ui-reference/index.html#/S-CARD-DETAIL.
-  - link "Back to cards"
-  - form "Find a card"
-  - _Requirements: CCLDV-REQ-F-054, CCLDV-REQ-F-055, CCLDV-REQ-F-056, CCLDV-REQ-N-001, CCLDV-REQ-F-057, CCLDV-REQ-F-058_
-  - _Rules: CCLDV-BR-053, CCLDV-BR-054, CCLDV-BR-055, CCLDV-BR-056, CCLDV-BR-057, CCLDV-BR-058, CCLDV-BR-059_
-  - _After: CCLDV-C05-T2, CCLDV-C05-T3, CCLDV-C05-T4_
-- [ ] CCLDV-C05-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
-  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
-  - link "Find a card by number"
-  - _Requirements: CCLDV-REQ-F-054, CCLDV-REQ-F-055_
-  - _Rules: CCLDV-BR-053, CCLDV-BR-054, CCLDV-BR-055_
-  - _After: CCLDV-C05-T2, CCLDV-C05-T3, CCLDV-C05-T4_
-- [ ] CCLDV-C05-T7 [test-generation] Write a test for every acceptance criterion
+  - dialog "Submit the <period> report for printing?"
+  - button "Submit"
+  - _Requirements: TIRC-REQ-F-036, TIRC-REQ-F-037, TIRC-REQ-F-038, TIRC-REQ-F-040, TIRC-REQ-F-041, TIRC-REQ-F-042, TIRC-REQ-F-043_
+  - _Rules: TIRC-BR-034, TIRC-BR-035, TIRC-BR-036, TIRC-BR-038, TIRC-BR-039, TIRC-BR-040, TIRC-BR-041_
+  - _After: TIRC-C04-T2, TIRC-C04-T3, TIRC-C04-T4_
+- [ ] TIRC-C04-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
   - 8 acceptance criteria, each a test named by its ID.
-  - _Requirements: CCLDV-REQ-F-054, CCLDV-REQ-F-055, CCLDV-REQ-F-056, CCLDV-REQ-N-001, CCLDV-REQ-F-057, CCLDV-REQ-F-058_
-  - _Criteria: CCLDV-C05-AC-01, CCLDV-C05-AC-02, CCLDV-C05-AC-03, CCLDV-C05-AC-04, CCLDV-C05-AC-05, CCLDV-C05-AC-06, CCLDV-C05-AC-07, CCLDV-C05-AC-08_
-  - _After: CCLDV-C05-T1, CCLDV-C05-T2, CCLDV-C05-T3, CCLDV-C05-T4, CCLDV-C05-T5, CCLDV-C05-T6_
-- [ ] CCLDV-C05-T8 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CCLDV-REQ-F-054, CCLDV-REQ-F-055, CCLDV-REQ-F-056, CCLDV-REQ-N-001, CCLDV-REQ-F-057, CCLDV-REQ-F-058_
-  - _After: CCLDV-C05-T1, CCLDV-C05-T2, CCLDV-C05-T3, CCLDV-C05-T4, CCLDV-C05-T5, CCLDV-C05-T6_
+  - Golden dataset golden/TIRC-C04.json: 7 cases, 1 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-036, TIRC-REQ-F-037, TIRC-REQ-F-038, TIRC-REQ-F-039, TIRC-REQ-F-040, TIRC-REQ-F-041, TIRC-REQ-F-042, TIRC-REQ-F-043_
+  - _Criteria: TIRC-C04-AC-01, TIRC-C04-AC-02, TIRC-C04-AC-03, TIRC-C04-AC-04, TIRC-C04-AC-05, TIRC-C04-AC-06, TIRC-C04-AC-07, TIRC-C04-AC-08_
+  - _Golden cases: TIRC-C04-GD-01, TIRC-C04-GD-02, TIRC-C04-GD-03, TIRC-C04-GD-04, TIRC-C04-GD-05, TIRC-C04-GD-06, TIRC-C04-GD-07_
+  - _After: TIRC-C04-T1, TIRC-C04-T2, TIRC-C04-T3, TIRC-C04-T4, TIRC-C04-T5_
 
-## CCLDV-C06 Detect unchanged card details on update (draft)
+## CCRM-C04 Return to the main menu (draft)
 
-- [ ] CCLDV-C06-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
-  - _Requirements: CCLDV-REQ-F-059, CCLDV-REQ-F-060_
-- [ ] CCLDV-C06-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CCLDV-REQ-F-059, CCLDV-REQ-F-060_
-  - _Rules: CCLDV-BR-060_
-  - _After: CCLDV-C06-T1_
-- [ ] CCLDV-C06-T3 [ui-modernization] Build the screen Card (S-CARD-DETAIL)
-  - To the prototype: ui-reference/index.html#/S-CARD-DETAIL.
-  - form "Edit card": Something must change (ignoring upper/lower case): 'No changes to save. The details match the stored values.' (legacy 'No change detected with respect to values fetched.') Errors are reported in the order name, status, expiry month, expiry year.
-  - _Requirements: CCLDV-REQ-F-059, CCLDV-REQ-F-060_
-  - _Rules: CCLDV-BR-060_
-  - _After: CCLDV-C06-T2_
-- [ ] CCLDV-C06-T4 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: CCLDV-REQ-F-059, CCLDV-REQ-F-060_
-  - _Criteria: CCLDV-C06-AC-01, CCLDV-C06-AC-02, CCLDV-C06-AC-03_
-  - _After: CCLDV-C06-T1, CCLDV-C06-T2, CCLDV-C06-T3_
-- [ ] CCLDV-C06-T5 [compliance] Review the handling of card data, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CCLDV-REQ-F-059, CCLDV-REQ-F-060_
-  - _After: CCLDV-C06-T1, CCLDV-C06-T2, CCLDV-C06-T3_
+**Order of replacement:** 5 of 144, read-only. Read-only, so first: it touches nothing on the list; low risk. Follows Confirm and submit the report job: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
 
-## CCLDV-C07 Find and show a card for update (draft)
-
-- [ ] CCLDV-C07-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
-  - _Requirements: CCLDV-REQ-F-061, CCLDV-REQ-F-062, CCLDV-REQ-F-063, CCLDV-REQ-F-064, CCLDV-REQ-F-065, CCLDV-REQ-F-066, CCLDV-REQ-F-067, CCLDV-REQ-F-068, CCLDV-REQ-F-069, CCLDV-REQ-F-070, CCLDV-REQ-F-071, CCLDV-REQ-F-072, CCLDV-REQ-F-073, CCLDV-REQ-F-074, CCLDV-REQ-F-075, CCLDV-REQ-F-076, CCLDV-REQ-F-077_
-- [ ] CCLDV-C07-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CCLDV-REQ-F-066, CCLDV-REQ-F-067, CCLDV-REQ-F-068, CCLDV-REQ-F-069, CCLDV-REQ-F-070, CCLDV-REQ-F-071, CCLDV-REQ-F-072, CCLDV-REQ-F-073, CCLDV-REQ-F-077_
-  - _Rules: CCLDV-BR-069, CCLDV-BR-070, CCLDV-BR-071, CCLDV-BR-072, CCLDV-BR-073, CCLDV-BR-074, CCLDV-BR-075, CCLDV-BR-076, CCLDV-BR-077, CCLDV-BR-078, CCLDV-BR-079, CCLDV-BR-084_
-  - _After: CCLDV-C07-T1_
-- [ ] CCLDV-C07-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CCLDV-REQ-F-074, CCLDV-REQ-F-061, CCLDV-REQ-F-062, CCLDV-REQ-F-063, CCLDV-REQ-F-064, CCLDV-REQ-F-076_
-  - _Rules: CCLDV-BR-061, CCLDV-BR-062, CCLDV-BR-063, CCLDV-BR-064, CCLDV-BR-065, CCLDV-BR-066, CCLDV-BR-080, CCLDV-BR-082, CCLDV-BR-083_
-  - _After: CCLDV-C07-T1_
-- [ ] CCLDV-C07-T4 [api] Build the services behind the screens
-  - CCLDV-BR-067: The account number input treats '*' or blank as 'not supplied'. Any other value is used both as the account to search on and as the account carried forward with the edit. The new form should keep the two meanings separate in its model, even though one field fills both.
-  - CCLDV-BR-068: The card number input treats '*' or blank as 'not supplied'. Any other value is used both as the lookup key (a keyed lookup of the card by card number) and as the card number carried forward with the edit.
-  - CCLDV-BR-081: When the card is found, the server keeps a snapshot of the original values for the length of the edit: the embossed name in upper case, the expiry year, month and day split from the stored date (YYYY-MM-DD), the active status and the CVV code. This snapshot is the baseline for the 'no change' check and for spotting that someone else changed the card before the save (optimistic concurrency), so it must be held on the server and not trusted from the browser.
-  - _Requirements: CCLDV-REQ-F-065, CCLDV-REQ-F-075_
-  - _Rules: CCLDV-BR-067, CCLDV-BR-068, CCLDV-BR-081_
-  - _After: CCLDV-C07-T1, CCLDV-C07-T2, CCLDV-C07-T3_
-- [ ] CCLDV-C07-T5 [ui-modernization] Build the screen Card (S-CARD-DETAIL)
-  - To the prototype: ui-reference/index.html#/S-CARD-DETAIL.
-  - form "Find a card"
-  - text "Account number": Required; must be an 11-digit number other than all zeros. Messages: 'Enter the account number.' (blank or zeros; legacy 'Account number not provided'), 'Account number must be an 11-digit number.' (not numeric). When both numbers are missing: 'Enter the account number and card number.' (legacy 'No input received'). Only the search fields are checked until a card is found.
-  - text "Card number": Required; must be a 16-digit number other than all zeros. Messages: 'Enter the card number.' (blank or zeros; legacy 'Card number not provided'), 'Card number must be a 16-digit number.' (not numeric)
-  - button "Find card"
-  - message "Card not found": Card number must exist on the card file: 'No card was found with this card number. Check the numbers and try again.' (legacy 'Did not find cards for this search condition')
-  - display "Name on card"
-  - display "Status"
-  - display "Expiry date"
-  - button "Edit card"
-  - form "Edit card": Something must change (ignoring upper/lower case): 'No changes to save. The details match the stored values.' (legacy 'No change detected with respect to values fetched.') Errors are reported in the order name, status, expiry month, expiry year.
-  - _Requirements: CCLDV-REQ-F-061, CCLDV-REQ-F-062, CCLDV-REQ-F-063, CCLDV-REQ-F-064, CCLDV-REQ-F-065, CCLDV-REQ-F-066, CCLDV-REQ-F-067, CCLDV-REQ-F-068, CCLDV-REQ-F-069, CCLDV-REQ-F-070, CCLDV-REQ-F-071, CCLDV-REQ-F-072, CCLDV-REQ-F-073, CCLDV-REQ-F-074, CCLDV-REQ-F-075, CCLDV-REQ-F-076, CCLDV-REQ-F-077_
-  - _Rules: CCLDV-BR-061, CCLDV-BR-062, CCLDV-BR-063, CCLDV-BR-064, CCLDV-BR-065, CCLDV-BR-066, CCLDV-BR-067, CCLDV-BR-068, CCLDV-BR-069, CCLDV-BR-070, CCLDV-BR-071, CCLDV-BR-072, CCLDV-BR-073, CCLDV-BR-074, CCLDV-BR-075, CCLDV-BR-076, CCLDV-BR-077, CCLDV-BR-078, CCLDV-BR-079, CCLDV-BR-080, CCLDV-BR-081, CCLDV-BR-082, CCLDV-BR-083, CCLDV-BR-084_
-  - _After: CCLDV-C07-T2, CCLDV-C07-T3, CCLDV-C07-T4_
-- [ ] CCLDV-C07-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
-  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
-  - link "Find a card by number"
-  - _Requirements: CCLDV-REQ-F-061, CCLDV-REQ-F-062_
-  - _Rules: CCLDV-BR-061, CCLDV-BR-062, CCLDV-BR-063_
-  - _After: CCLDV-C07-T2, CCLDV-C07-T3, CCLDV-C07-T4_
-- [ ] CCLDV-C07-T7 [test-generation] Write a test for every acceptance criterion
-  - 34 acceptance criteria, each a test named by its ID.
-  - _Requirements: CCLDV-REQ-F-061, CCLDV-REQ-F-062, CCLDV-REQ-F-063, CCLDV-REQ-F-064, CCLDV-REQ-F-065, CCLDV-REQ-F-066, CCLDV-REQ-F-067, CCLDV-REQ-F-068, CCLDV-REQ-F-069, CCLDV-REQ-F-070, CCLDV-REQ-F-071, CCLDV-REQ-F-072, CCLDV-REQ-F-073, CCLDV-REQ-F-074, CCLDV-REQ-F-075, CCLDV-REQ-F-076, CCLDV-REQ-F-077_
-  - _Criteria: CCLDV-C07-AC-01, CCLDV-C07-AC-02, CCLDV-C07-AC-03, CCLDV-C07-AC-04, CCLDV-C07-AC-05, CCLDV-C07-AC-06, CCLDV-C07-AC-07, CCLDV-C07-AC-08, CCLDV-C07-AC-09, CCLDV-C07-AC-10, CCLDV-C07-AC-11, CCLDV-C07-AC-12, CCLDV-C07-AC-13, CCLDV-C07-AC-14, CCLDV-C07-AC-15, CCLDV-C07-AC-16, CCLDV-C07-AC-17, CCLDV-C07-AC-18, CCLDV-C07-AC-19, CCLDV-C07-AC-20, CCLDV-C07-AC-21, CCLDV-C07-AC-22, CCLDV-C07-AC-23, CCLDV-C07-AC-24, CCLDV-C07-AC-25, CCLDV-C07-AC-26, CCLDV-C07-AC-27, CCLDV-C07-AC-28, CCLDV-C07-AC-29, CCLDV-C07-AC-30, CCLDV-C07-AC-31, CCLDV-C07-AC-32, CCLDV-C07-AC-33, CCLDV-C07-AC-34_
-  - _After: CCLDV-C07-T1, CCLDV-C07-T2, CCLDV-C07-T3, CCLDV-C07-T4, CCLDV-C07-T5, CCLDV-C07-T6_
-- [ ] CCLDV-C07-T8 [compliance] Review the handling of card data, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CCLDV-REQ-F-061, CCLDV-REQ-F-062, CCLDV-REQ-F-063, CCLDV-REQ-F-064, CCLDV-REQ-F-065, CCLDV-REQ-F-066, CCLDV-REQ-F-067, CCLDV-REQ-F-068, CCLDV-REQ-F-069, CCLDV-REQ-F-070, CCLDV-REQ-F-071, CCLDV-REQ-F-072, CCLDV-REQ-F-073, CCLDV-REQ-F-074, CCLDV-REQ-F-075, CCLDV-REQ-F-076, CCLDV-REQ-F-077_
-  - _After: CCLDV-C07-T1, CCLDV-C07-T2, CCLDV-C07-T3, CCLDV-C07-T4, CCLDV-C07-T5, CCLDV-C07-T6_
-
-## CCLDV-C08 Edit and validate card details (draft)
-
-- [ ] CCLDV-C08-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
-  - _Requirements: CCLDV-REQ-F-078, CCLDV-REQ-F-079, CCLDV-REQ-F-080, CCLDV-REQ-F-081, CCLDV-REQ-F-082, CCLDV-REQ-F-083, CCLDV-REQ-F-084, CCLDV-REQ-F-085, CCLDV-REQ-F-086, CCLDV-REQ-F-087, CCLDV-REQ-F-088, CCLDV-REQ-F-089, CCLDV-REQ-F-090, CCLDV-REQ-F-091, CCLDV-REQ-F-092_
-- [ ] CCLDV-C08-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CCLDV-REQ-F-080, CCLDV-REQ-F-081, CCLDV-REQ-F-082, CCLDV-REQ-F-083, CCLDV-REQ-F-084, CCLDV-REQ-F-085, CCLDV-REQ-F-086, CCLDV-REQ-F-088, CCLDV-REQ-F-089, CCLDV-REQ-F-090, CCLDV-REQ-F-091_
-  - _Rules: CCLDV-BR-091, CCLDV-BR-092, CCLDV-BR-093, CCLDV-BR-094, CCLDV-BR-095, CCLDV-BR-096, CCLDV-BR-097, CCLDV-BR-098, CCLDV-BR-099, CCLDV-BR-100, CCLDV-BR-102, CCLDV-BR-103, CCLDV-BR-104, CCLDV-BR-105_
-  - _After: CCLDV-C08-T1_
-- [ ] CCLDV-C08-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CCLDV-REQ-F-087, CCLDV-REQ-F-092_
-  - _Rules: CCLDV-BR-101, CCLDV-BR-106_
-  - _After: CCLDV-C08-T1_
-- [ ] CCLDV-C08-T4 [api] Build the services behind the screens
-  - CCLDV-BR-085: When the edit form is submitted, an embossed name, active status, expiry month or expiry year entered as '*' or left blank counts as 'not supplied', and any other entry is the proposed new value. Map this once in the form-to-model step so the checks only see a value or 'not supplied'.
-  - CCLDV-BR-086: An embossed name entered as '*' or left blank is read as 'not supplied'. Any other text is the proposed new name, which the name check then validates.
-  - CCLDV-BR-087: An active status entered as '*' or left blank is read as 'not supplied', so the status check reports it as missing rather than as an invalid value.
-  - CCLDV-BR-088: An expiry month or expiry year entered as '*' or left blank is read as 'not supplied'. Any other entry is the proposed new value, which the month and year range checks then validate.
-  - CCLDV-BR-089: The expiry day is not editable and is not given the '*' or blank treatment. The new application should carry the original expiry day through unchanged instead of reading it back from the form.
-  - CCLDV-BR-090: The expiry day saved with the card is the day held for the edit, unchanged, joined with the new year and month. Take it from the server-side original snapshot, not from a hidden form field, so it cannot be altered.
-  - _Requirements: CCLDV-REQ-F-078, CCLDV-REQ-F-079_
-  - _Rules: CCLDV-BR-085, CCLDV-BR-086, CCLDV-BR-087, CCLDV-BR-088, CCLDV-BR-089, CCLDV-BR-090_
-  - _After: CCLDV-C08-T1, CCLDV-C08-T2, CCLDV-C08-T3_
-- [ ] CCLDV-C08-T5 [ui-modernization] Build the screen Card (S-CARD-DETAIL)
-  - To the prototype: ui-reference/index.html#/S-CARD-DETAIL.
-  - form "Edit card": Something must change (ignoring upper/lower case): 'No changes to save. The details match the stored values.' (legacy 'No change detected with respect to values fetched.') Errors are reported in the order name, status, expiry month, expiry year.
-  - text "Name on card": Required; letters and spaces only. Messages: 'Enter the name on the card.' (legacy 'Card name not provided'), 'Name on card can only contain letters and spaces.' (legacy 'Card name can only contain alphabets and spaces')
-  - radio "Status": One must be chosen: 'Choose whether the card is active or inactive.' (legacy 'Card Active Status must be Y or N')
-  - select "Expiry month": Required; 1 to 12. Message: 'Card expiry month must be between 1 and 12.'
-  - number "Expiry year": Required; 1950 to 2099. Message: 'Enter an expiry year between 1950 and 2099.' (legacy 'Invalid card expiry year')
-  - message "Fix the highlighted fields"
-  - button "Save changes"
-  - button "Discard changes"
-  - dialog "Save changes to this card?"
-  - _Requirements: CCLDV-REQ-F-078, CCLDV-REQ-F-079, CCLDV-REQ-F-080, CCLDV-REQ-F-081, CCLDV-REQ-F-082, CCLDV-REQ-F-083, CCLDV-REQ-F-084, CCLDV-REQ-F-085, CCLDV-REQ-F-086, CCLDV-REQ-F-087, CCLDV-REQ-F-088, CCLDV-REQ-F-089, CCLDV-REQ-F-090, CCLDV-REQ-F-091, CCLDV-REQ-F-092_
-  - _Rules: CCLDV-BR-085, CCLDV-BR-086, CCLDV-BR-087, CCLDV-BR-088, CCLDV-BR-089, CCLDV-BR-090, CCLDV-BR-091, CCLDV-BR-092, CCLDV-BR-093, CCLDV-BR-094, CCLDV-BR-095, CCLDV-BR-096, CCLDV-BR-097, CCLDV-BR-098, CCLDV-BR-099, CCLDV-BR-100, CCLDV-BR-101, CCLDV-BR-102, CCLDV-BR-103, CCLDV-BR-104, CCLDV-BR-105, CCLDV-BR-106_
-  - _After: CCLDV-C08-T2, CCLDV-C08-T3, CCLDV-C08-T4_
-- [ ] CCLDV-C08-T6 [test-generation] Write a test for every acceptance criterion
-  - 33 acceptance criteria, each a test named by its ID.
-  - _Requirements: CCLDV-REQ-F-078, CCLDV-REQ-F-079, CCLDV-REQ-F-080, CCLDV-REQ-F-081, CCLDV-REQ-F-082, CCLDV-REQ-F-083, CCLDV-REQ-F-084, CCLDV-REQ-F-085, CCLDV-REQ-F-086, CCLDV-REQ-F-087, CCLDV-REQ-F-088, CCLDV-REQ-F-089, CCLDV-REQ-F-090, CCLDV-REQ-F-091, CCLDV-REQ-F-092_
-  - _Criteria: CCLDV-C08-AC-01, CCLDV-C08-AC-02, CCLDV-C08-AC-03, CCLDV-C08-AC-04, CCLDV-C08-AC-05, CCLDV-C08-AC-06, CCLDV-C08-AC-07, CCLDV-C08-AC-08, CCLDV-C08-AC-09, CCLDV-C08-AC-10, CCLDV-C08-AC-11, CCLDV-C08-AC-12, CCLDV-C08-AC-13, CCLDV-C08-AC-14, CCLDV-C08-AC-15, CCLDV-C08-AC-16, CCLDV-C08-AC-17, CCLDV-C08-AC-18, CCLDV-C08-AC-19, CCLDV-C08-AC-20, CCLDV-C08-AC-21, CCLDV-C08-AC-22, CCLDV-C08-AC-23, CCLDV-C08-AC-24, CCLDV-C08-AC-25, CCLDV-C08-AC-26, CCLDV-C08-AC-27, CCLDV-C08-AC-28, CCLDV-C08-AC-29, CCLDV-C08-AC-30, CCLDV-C08-AC-31, CCLDV-C08-AC-32, CCLDV-C08-AC-33_
-  - _After: CCLDV-C08-T1, CCLDV-C08-T2, CCLDV-C08-T3, CCLDV-C08-T4, CCLDV-C08-T5_
-- [ ] CCLDV-C08-T7 [compliance] Review the handling of card data, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CCLDV-REQ-F-078, CCLDV-REQ-F-079, CCLDV-REQ-F-080, CCLDV-REQ-F-081, CCLDV-REQ-F-082, CCLDV-REQ-F-083, CCLDV-REQ-F-084, CCLDV-REQ-F-085, CCLDV-REQ-F-086, CCLDV-REQ-F-087, CCLDV-REQ-F-088, CCLDV-REQ-F-089, CCLDV-REQ-F-090, CCLDV-REQ-F-091, CCLDV-REQ-F-092_
-  - _After: CCLDV-C08-T1, CCLDV-C08-T2, CCLDV-C08-T3, CCLDV-C08-T4, CCLDV-C08-T5_
-
-## CCLDV-C09 Confirm and save card changes (draft)
-
-- [ ] CCLDV-C09-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
-  - _Requirements: CCLDV-REQ-F-093, CCLDV-REQ-F-094, CCLDV-REQ-F-095, CCLDV-REQ-F-096, CCLDV-REQ-F-097, CCLDV-REQ-F-098, CCLDV-REQ-F-099_
-- [ ] CCLDV-C09-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CCLDV-REQ-F-093, CCLDV-REQ-F-094, CCLDV-REQ-F-095, CCLDV-REQ-F-097, CCLDV-REQ-F-099_
-  - _Rules: CCLDV-BR-105, CCLDV-BR-107, CCLDV-BR-108, CCLDV-BR-109, CCLDV-BR-110, CCLDV-BR-114, CCLDV-BR-115, CCLDV-BR-116_
-  - _After: CCLDV-C09-T1_
-- [ ] CCLDV-C09-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CCLDV-REQ-F-096, CCLDV-REQ-F-098_
-  - _Rules: CCLDV-BR-111, CCLDV-BR-112, CCLDV-BR-113_
-  - _After: CCLDV-C09-T1_
-- [ ] CCLDV-C09-T4 [ui-modernization] Build the screen Card (S-CARD-DETAIL)
-  - To the prototype: ui-reference/index.html#/S-CARD-DETAIL.
-  - button "Edit card"
-  - form "Edit card": Something must change (ignoring upper/lower case): 'No changes to save. The details match the stored values.' (legacy 'No change detected with respect to values fetched.') Errors are reported in the order name, status, expiry month, expiry year.
-  - button "Save changes"
-  - button "Discard changes"
-  - dialog "Save changes to this card?"
-  - message "Save result"
-  - _Requirements: CCLDV-REQ-F-093, CCLDV-REQ-F-094, CCLDV-REQ-F-095, CCLDV-REQ-F-096, CCLDV-REQ-F-097, CCLDV-REQ-F-098, CCLDV-REQ-F-099_
-  - _Rules: CCLDV-BR-105, CCLDV-BR-107, CCLDV-BR-108, CCLDV-BR-109, CCLDV-BR-110, CCLDV-BR-111, CCLDV-BR-112, CCLDV-BR-113, CCLDV-BR-114, CCLDV-BR-115, CCLDV-BR-116_
-  - _After: CCLDV-C09-T2, CCLDV-C09-T3_
-- [ ] CCLDV-C09-T5 [test-generation] Write a test for every acceptance criterion
-  - 14 acceptance criteria, each a test named by its ID.
-  - _Requirements: CCLDV-REQ-F-093, CCLDV-REQ-F-094, CCLDV-REQ-F-095, CCLDV-REQ-F-096, CCLDV-REQ-F-097, CCLDV-REQ-F-098, CCLDV-REQ-F-099_
-  - _Criteria: CCLDV-C09-AC-01, CCLDV-C09-AC-02, CCLDV-C09-AC-03, CCLDV-C09-AC-04, CCLDV-C09-AC-05, CCLDV-C09-AC-06, CCLDV-C09-AC-07, CCLDV-C09-AC-08, CCLDV-C09-AC-09, CCLDV-C09-AC-10, CCLDV-C09-AC-11, CCLDV-C09-AC-12, CCLDV-C09-AC-13, CCLDV-C09-AC-14_
-  - _After: CCLDV-C09-T1, CCLDV-C09-T2, CCLDV-C09-T3, CCLDV-C09-T4_
-- [ ] CCLDV-C09-T6 [compliance] Review the handling of card data, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CCLDV-REQ-F-093, CCLDV-REQ-F-094, CCLDV-REQ-F-095, CCLDV-REQ-F-096, CCLDV-REQ-F-097, CCLDV-REQ-F-098, CCLDV-REQ-F-099_
-  - _After: CCLDV-C09-T1, CCLDV-C09-T2, CCLDV-C09-T3, CCLDV-C09-T4_
-
-## CCLDV-C10 Leave or restart card update (draft)
-
-- [ ] CCLDV-C10-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
-  - _Requirements: CCLDV-REQ-F-100, CCLDV-REQ-F-101, CCLDV-REQ-F-102, CCLDV-REQ-F-103_
-- [ ] CCLDV-C10-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CCLDV-REQ-F-100, CCLDV-REQ-F-103_
-  - _Rules: CCLDV-BR-117, CCLDV-BR-120_
-  - _After: CCLDV-C10-T1_
-- [ ] CCLDV-C10-T3 [api] Build the services behind the screens
-  - CCLDV-BR-118: When leaving card update to go back to the card list, the selected account and card numbers are cleared from the shared navigation state, so the list does not reopen on, or reselect, the card just edited.
-  - CCLDV-BR-119: On exit the shared navigation state records card update as the screen that sent the user, sets the user type to regular user, and tells the destination to treat this as a first entry, so it starts clean.
-  - _Requirements: CCLDV-REQ-F-101, CCLDV-REQ-F-102_
-  - _Rules: CCLDV-BR-118, CCLDV-BR-119_
-  - _After: CCLDV-C10-T1, CCLDV-C10-T2_
-- [ ] CCLDV-C10-T4 [ui-modernization] Build the screen Card (S-CARD-DETAIL)
-  - To the prototype: ui-reference/index.html#/S-CARD-DETAIL.
-  - link "Back to cards"
-  - message "Save result"
-  - _Requirements: CCLDV-REQ-F-100, CCLDV-REQ-F-101, CCLDV-REQ-F-102, CCLDV-REQ-F-103_
-  - _Rules: CCLDV-BR-117, CCLDV-BR-118, CCLDV-BR-119, CCLDV-BR-120_
-  - _After: CCLDV-C10-T2, CCLDV-C10-T3_
-- [ ] CCLDV-C10-T5 [test-generation] Write a test for every acceptance criterion
-  - 5 acceptance criteria, each a test named by its ID.
-  - _Requirements: CCLDV-REQ-F-100, CCLDV-REQ-F-101, CCLDV-REQ-F-102, CCLDV-REQ-F-103_
-  - _Criteria: CCLDV-C10-AC-01, CCLDV-C10-AC-02, CCLDV-C10-AC-03, CCLDV-C10-AC-04, CCLDV-C10-AC-05_
-  - _After: CCLDV-C10-T1, CCLDV-C10-T2, CCLDV-C10-T3, CCLDV-C10-T4_
-- [ ] CCLDV-C10-T6 [compliance] Review the handling of security
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CCLDV-REQ-F-100, CCLDV-REQ-F-101, CCLDV-REQ-F-102, CCLDV-REQ-F-103_
-  - _After: CCLDV-C10-T1, CCLDV-C10-T2, CCLDV-C10-T3, CCLDV-C10-T4_
-
-## CCLDV-C11 Save card changes (draft)
-
-- [ ] CCLDV-C11-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y, CVACT02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
-  - _Requirements: CCLDV-REQ-F-104, CCLDV-REQ-F-105_
-- [ ] CCLDV-C11-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CCLDV-REQ-F-104_
-  - _Rules: CCLDV-BR-121_
-  - _After: CCLDV-C11-T1_
-- [ ] CCLDV-C11-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CCLDV-REQ-F-105_
-  - _Rules: CCLDV-BR-122_
-  - _After: CCLDV-C11-T1_
-- [ ] CCLDV-C11-T4 [ui-modernization] Build the screen Card (S-CARD-DETAIL)
-  - To the prototype: ui-reference/index.html#/S-CARD-DETAIL.
-  - dialog "Save changes to this card?"
-  - message "Save result"
-  - _Requirements: CCLDV-REQ-F-104, CCLDV-REQ-F-105_
-  - _Rules: CCLDV-BR-121, CCLDV-BR-122_
-  - _After: CCLDV-C11-T2, CCLDV-C11-T3_
-- [ ] CCLDV-C11-T5 [test-generation] Write a test for every acceptance criterion
-  - 2 acceptance criteria, each a test named by its ID.
-  - _Requirements: CCLDV-REQ-F-104, CCLDV-REQ-F-105_
-  - _Criteria: CCLDV-C11-AC-01, CCLDV-C11-AC-02_
-  - _After: CCLDV-C11-T1, CCLDV-C11-T2, CCLDV-C11-T3, CCLDV-C11-T4_
-- [ ] CCLDV-C11-T6 [compliance] Review the handling of card data, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CCLDV-REQ-F-104, CCLDV-REQ-F-105_
-  - _After: CCLDV-C11-T1, CCLDV-C11-T2, CCLDV-C11-T3, CCLDV-C11-T4_
-
-## CPBM-C01 Export complete customer profiles for branch migration (draft)
-
-- [ ] CPBM-C01-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT02Y, CVACT03Y, CVCUS01Y, CVEXPORT, CVTRA05Y (see data-contracts.md).
-  - _Requirements: CPBM-REQ-F-001, CPBM-REQ-F-002, CPBM-REQ-F-003, CPBM-REQ-F-004, CPBM-REQ-F-005, CPBM-REQ-F-006, CPBM-REQ-F-007_
-- [ ] CPBM-C01-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CPBM-REQ-F-003, CPBM-REQ-F-006_
-  - _Rules: CPBM-BR-003, CPBM-BR-006_
-  - _After: CPBM-C01-T1_
-- [ ] CPBM-C01-T3 [api] Build the scheduled job
-  - CPBM-BR-001: A scheduled batch job that starts from an empty migration file every run (replace, never append), keyed by sequence number with room for a 500-character record, then runs the export with no parameters against the shared customer, account, cross-reference, transaction and card data, writing its messages to the job log.
-  - CPBM-BR-002: One run: take the timestamp, open all five sources and the target, then stream each source in its key order — customers, accounts, cross-references, transactions, cards — one after another; a sorted extract per source in key order, never interleaved.
-  - CPBM-BR-004: A one-to-one mapping from each source record to an export record tagged with its type code ('C', 'A', 'X', 'T', 'D') and carrying that record's fields; the migration file is a tagged union of the five record layouts.
-  - CPBM-BR-005: A single counter starting at 1, incremented for each record written across all types in output order, used as the unique key of the migration file; the last value equals the total written.
-  - CPBM-BR-007: Format the run timestamp from the system clock as 'YYYY-MM-DD HH:MM:SS.00', with the fraction fixed at '00' rather than real hundredths.
-  - CPBM-BR-008: Capture the timestamp once at run start and reuse that value on every record; do not read the clock per record.
-  - _Requirements: CPBM-REQ-F-001, CPBM-REQ-F-002, CPBM-REQ-F-004, CPBM-REQ-F-005, CPBM-REQ-F-007_
-  - _Rules: CPBM-BR-001, CPBM-BR-002, CPBM-BR-004, CPBM-BR-005, CPBM-BR-007, CPBM-BR-008_
-  - _After: CPBM-C01-T1, CPBM-C01-T2_
-- [ ] CPBM-C01-T4 [test-generation] Write a test for every acceptance criterion
-  - 10 acceptance criteria, each a test named by its ID.
-  - _Requirements: CPBM-REQ-F-001, CPBM-REQ-F-002, CPBM-REQ-F-003, CPBM-REQ-F-004, CPBM-REQ-F-005, CPBM-REQ-F-006, CPBM-REQ-F-007_
-  - _Criteria: CPBM-C01-AC-01, CPBM-C01-AC-02, CPBM-C01-AC-03, CPBM-C01-AC-04, CPBM-C01-AC-05, CPBM-C01-AC-06, CPBM-C01-AC-07, CPBM-C01-AC-08, CPBM-C01-AC-09, CPBM-C01-AC-10_
-  - _After: CPBM-C01-T1, CPBM-C01-T2, CPBM-C01-T3_
-- [ ] CPBM-C01-T5 [compliance] Review the handling of card data, money, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CPBM-REQ-F-001, CPBM-REQ-F-002, CPBM-REQ-F-003, CPBM-REQ-F-004, CPBM-REQ-F-005, CPBM-REQ-F-006, CPBM-REQ-F-007_
-  - _After: CPBM-C01-T1, CPBM-C01-T2, CPBM-C01-T3_
-
-## CPBM-C02 Carry sensitive customer and card data in the export (draft)
-
-- [ ] CPBM-C02-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT02Y, CVACT03Y, CVCUS01Y, CVEXPORT, CVTRA05Y (see data-contracts.md).
-  - _Requirements: CPBM-REQ-N-001, CPBM-REQ-N-002, CPBM-REQ-N-003_
-- [ ] CPBM-C02-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CPBM-REQ-N-001, CPBM-REQ-N-002, CPBM-REQ-N-003_
-  - _Rules: CPBM-BR-009, CPBM-BR-010, CPBM-BR-011_
-  - _After: CPBM-C02-T1_
-- [ ] CPBM-C02-T3 [api] Build the scheduled job
+- [ ] CCRM-C04-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT02Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y.
+  - _Requirements: CCRM-REQ-F-042, CCRM-REQ-F-043_
+- [ ] CCRM-C04-T2 [api] Build the services behind the screens
   - Expose the rules as the service the screens call.
-  - _Requirements: CPBM-REQ-N-001, CPBM-REQ-N-002, CPBM-REQ-N-003_
-  - _Rules: CPBM-BR-009, CPBM-BR-010, CPBM-BR-011_
-  - _After: CPBM-C02-T1, CPBM-C02-T2_
-- [ ] CPBM-C02-T4 [test-generation] Write a test for every acceptance criterion
-  - 4 acceptance criteria, each a test named by its ID.
-  - _Requirements: CPBM-REQ-N-001, CPBM-REQ-N-002, CPBM-REQ-N-003_
-  - _Criteria: CPBM-C02-AC-01, CPBM-C02-AC-02, CPBM-C02-AC-03, CPBM-C02-AC-04_
-  - _After: CPBM-C02-T1, CPBM-C02-T2, CPBM-C02-T3_
-- [ ] CPBM-C02-T5 [compliance] Review the handling of card data, personal data, security
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CPBM-REQ-N-001, CPBM-REQ-N-002, CPBM-REQ-N-003_
-  - _After: CPBM-C02-T1, CPBM-C02-T2, CPBM-C02-T3_
+  - _Requirements: CCRM-REQ-F-042, CCRM-REQ-F-043_
+  - _Rules: CCRM-BR-046, CCRM-BR-047_
+  - _After: CCRM-C04-T1_
+- [ ] CCRM-C04-T3 [test-generation] Write a test for every acceptance criterion
+  - 0 acceptance criteria, each a test named by its ID.
+  - _Requirements: CCRM-REQ-F-042, CCRM-REQ-F-043_
+  - _After: CCRM-C04-T1, CCRM-C04-T2_
 
-## CPBM-C03 Report export reconciliation counts (draft)
+## TTRDM-C02 Browse and page the transaction type list (draft)
 
-- [ ] CPBM-C03-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT02Y, CVACT03Y, CVCUS01Y, CVEXPORT, CVTRA05Y (see data-contracts.md).
-  - _Requirements: CPBM-REQ-F-008, CPBM-REQ-F-009_
-- [ ] CPBM-C03-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CPBM-REQ-F-008, CPBM-REQ-F-009_
-  - _Rules: CPBM-BR-012, CPBM-BR-013_
-  - _After: CPBM-C03-T1_
-- [ ] CPBM-C03-T3 [api] Build the service
-  - Expose the rules as the service the screens call.
-  - _Requirements: CPBM-REQ-F-008, CPBM-REQ-F-009_
-  - _Rules: CPBM-BR-012, CPBM-BR-013_
-  - _After: CPBM-C03-T1, CPBM-C03-T2_
-- [ ] CPBM-C03-T4 [test-generation] Write a test for every acceptance criterion
-  - 2 acceptance criteria, each a test named by its ID.
-  - _Requirements: CPBM-REQ-F-008, CPBM-REQ-F-009_
-  - _Criteria: CPBM-C03-AC-01, CPBM-C03-AC-02_
-  - _After: CPBM-C03-T1, CPBM-C03-T2, CPBM-C03-T3_
-- [ ] CPBM-C03-T5 [compliance] Review the handling of audit
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CPBM-REQ-F-008, CPBM-REQ-F-009_
-  - _After: CPBM-C03-T1, CPBM-C03-T2, CPBM-C03-T3_
-
-## CPBM-C04 Stop the export on any file error (draft)
-
-- [ ] CPBM-C04-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT02Y, CVACT03Y, CVCUS01Y, CVEXPORT, CVTRA05Y (see data-contracts.md).
-  - _Requirements: CPBM-REQ-F-010, CPBM-REQ-F-011, CPBM-REQ-F-012_
-- [ ] CPBM-C04-T2 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CPBM-REQ-F-010, CPBM-REQ-F-011, CPBM-REQ-F-012_
-  - _Rules: CPBM-BR-014, CPBM-BR-015, CPBM-BR-016_
-  - _After: CPBM-C04-T1_
-- [ ] CPBM-C04-T3 [api] Build the scheduled job
-  - Expose the rules as the service the screens call.
-  - _Requirements: CPBM-REQ-F-010, CPBM-REQ-F-011, CPBM-REQ-F-012_
-  - _Rules: CPBM-BR-014, CPBM-BR-015, CPBM-BR-016_
-  - _After: CPBM-C04-T1, CPBM-C04-T2_
-- [ ] CPBM-C04-T4 [test-generation] Write a test for every acceptance criterion
-  - 6 acceptance criteria, each a test named by its ID.
-  - _Requirements: CPBM-REQ-F-010, CPBM-REQ-F-011, CPBM-REQ-F-012_
-  - _Criteria: CPBM-C04-AC-01, CPBM-C04-AC-02, CPBM-C04-AC-03, CPBM-C04-AC-04, CPBM-C04-AC-05, CPBM-C04-AC-06_
-  - _After: CPBM-C04-T1, CPBM-C04-T2, CPBM-C04-T3_
-- [ ] CPBM-C04-T5 [compliance] Review the handling of audit
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CPBM-REQ-F-010, CPBM-REQ-F-011, CPBM-REQ-F-012_
-  - _After: CPBM-C04-T1, CPBM-C04-T2, CPBM-C04-T3_
-
-## CPBM-C05 Import and split the migration file into target files (draft)
-
-- [ ] CPBM-C05-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT02Y, CVACT03Y, CVCUS01Y, CVEXPORT, CVTRA05Y (see data-contracts.md).
-  - _Requirements: CPBM-REQ-F-013, CPBM-REQ-F-014, CPBM-REQ-F-015, CPBM-REQ-F-016, CPBM-REQ-F-017, CPBM-REQ-F-018, CPBM-REQ-F-019, CPBM-REQ-F-020, CPBM-REQ-F-021_
-- [ ] CPBM-C05-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CPBM-REQ-F-015, CPBM-REQ-F-016, CPBM-REQ-F-020, CPBM-REQ-F-021_
-  - _Rules: CPBM-BR-019, CPBM-BR-020, CPBM-BR-024, CPBM-BR-025_
-  - _After: CPBM-C05-T1_
-- [ ] CPBM-C05-T3 [api] Build the scheduled job
-  - CPBM-BR-017: A scheduled import job that reads the shared migration file and creates fresh customer (500-character), account (300), cross-reference (50) and transaction (350) target files plus a 132-character error report; the outputs are kept only if the step succeeds and are removed if it fails.
-  - CPBM-BR-018: The legacy job sets up no card target although the program writes card records to one; the new job must provide a card target explicitly (a known gap to confirm, not behaviour to copy).
-  - CPBM-BR-021: Map an 'A' record field for field to an account record (number, active status, current balance, credit limit, cash credit limit, open/expiration/reissue dates, current-cycle credit and debit, zip, group id) and write it to the account target; any write failure stops the run.
-  - CPBM-BR-022: Map an 'X' record to a cross-reference row linking card number, customer number and account number, and write it to the cross-reference target; any write failure stops the run.
-  - CPBM-BR-023: Map a 'T' record field for field to a transaction record and write it to the transaction target; any write failure stops the run.
-  - _Requirements: CPBM-REQ-F-013, CPBM-REQ-F-014, CPBM-REQ-F-017, CPBM-REQ-F-018, CPBM-REQ-F-019_
-  - _Rules: CPBM-BR-017, CPBM-BR-018, CPBM-BR-021, CPBM-BR-022, CPBM-BR-023_
-  - _After: CPBM-C05-T1, CPBM-C05-T2_
-- [ ] CPBM-C05-T4 [test-generation] Write a test for every acceptance criterion
-  - 13 acceptance criteria, each a test named by its ID.
-  - _Requirements: CPBM-REQ-F-013, CPBM-REQ-F-014, CPBM-REQ-F-015, CPBM-REQ-F-016, CPBM-REQ-F-017, CPBM-REQ-F-018, CPBM-REQ-F-019, CPBM-REQ-F-020, CPBM-REQ-F-021_
-  - _Criteria: CPBM-C05-AC-01, CPBM-C05-AC-02, CPBM-C05-AC-03, CPBM-C05-AC-04, CPBM-C05-AC-05, CPBM-C05-AC-06, CPBM-C05-AC-07, CPBM-C05-AC-08, CPBM-C05-AC-09, CPBM-C05-AC-10, CPBM-C05-AC-11, CPBM-C05-AC-12, CPBM-C05-AC-13_
-  - _After: CPBM-C05-T1, CPBM-C05-T2, CPBM-C05-T3_
-- [ ] CPBM-C05-T5 [compliance] Review the handling of card data, money, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CPBM-REQ-F-013, CPBM-REQ-F-014, CPBM-REQ-F-015, CPBM-REQ-F-016, CPBM-REQ-F-017, CPBM-REQ-F-018, CPBM-REQ-F-019, CPBM-REQ-F-020, CPBM-REQ-F-021_
-  - _After: CPBM-C05-T1, CPBM-C05-T2, CPBM-C05-T3_
-
-## CPBM-C06 Log unknown record types during import (draft)
-
-- [ ] CPBM-C06-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT02Y, CVACT03Y, CVCUS01Y, CVEXPORT, CVTRA05Y (see data-contracts.md).
-  - _Requirements: CPBM-REQ-F-022, CPBM-REQ-F-023_
-- [ ] CPBM-C06-T2 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CPBM-REQ-F-022, CPBM-REQ-F-023_
-  - _Rules: CPBM-BR-026, CPBM-BR-027, CPBM-BR-028_
-  - _After: CPBM-C06-T1_
-- [ ] CPBM-C06-T3 [api] Build the scheduled job
-  - Expose the rules as the service the screens call.
-  - _Requirements: CPBM-REQ-F-022, CPBM-REQ-F-023_
-  - _Rules: CPBM-BR-026, CPBM-BR-027, CPBM-BR-028_
-  - _After: CPBM-C06-T1, CPBM-C06-T2_
-- [ ] CPBM-C06-T4 [test-generation] Write a test for every acceptance criterion
-  - 4 acceptance criteria, each a test named by its ID.
-  - _Requirements: CPBM-REQ-F-022, CPBM-REQ-F-023_
-  - _Criteria: CPBM-C06-AC-01, CPBM-C06-AC-02, CPBM-C06-AC-03, CPBM-C06-AC-04_
-  - _After: CPBM-C06-T1, CPBM-C06-T2, CPBM-C06-T3_
-- [ ] CPBM-C06-T5 [compliance] Review the handling of audit
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CPBM-REQ-F-022, CPBM-REQ-F-023_
-  - _After: CPBM-C06-T1, CPBM-C06-T2, CPBM-C06-T3_
-
-## CPBM-C07 Report import run statistics (draft)
-
-- [ ] CPBM-C07-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT02Y, CVACT03Y, CVCUS01Y, CVEXPORT, CVTRA05Y (see data-contracts.md).
-  - _Requirements: CPBM-REQ-F-024, CPBM-REQ-F-025_
-- [ ] CPBM-C07-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - Ask the owner before carrying the historical artifacts: CPBM-BR-030, CPBM-BR-031.
-  - _Requirements: CPBM-REQ-F-024, CPBM-REQ-F-025_
-  - _Rules: CPBM-BR-029, CPBM-BR-030, CPBM-BR-031_
-  - _After: CPBM-C07-T1_
-- [ ] CPBM-C07-T3 [api] Build the scheduled job
-  - Expose the rules as the service the screens call.
-  - _Requirements: CPBM-REQ-F-024, CPBM-REQ-F-025_
-  - _Rules: CPBM-BR-029, CPBM-BR-030, CPBM-BR-031_
-  - _After: CPBM-C07-T1, CPBM-C07-T2_
-- [ ] CPBM-C07-T4 [test-generation] Write a test for every acceptance criterion
-  - 5 acceptance criteria, each a test named by its ID.
-  - _Requirements: CPBM-REQ-F-024, CPBM-REQ-F-025_
-  - _Criteria: CPBM-C07-AC-01, CPBM-C07-AC-02, CPBM-C07-AC-03, CPBM-C07-AC-04, CPBM-C07-AC-05_
-  - _After: CPBM-C07-T1, CPBM-C07-T2, CPBM-C07-T3_
-- [ ] CPBM-C07-T5 [compliance] Review the handling of audit
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CPBM-REQ-F-024, CPBM-REQ-F-025_
-  - _After: CPBM-C07-T1, CPBM-C07-T2, CPBM-C07-T3_
-
-## CPBM-C08 Abort the import on any file failure (draft)
-
-- [ ] CPBM-C08-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT02Y, CVACT03Y, CVCUS01Y, CVEXPORT, CVTRA05Y (see data-contracts.md).
-  - _Requirements: CPBM-REQ-F-026, CPBM-REQ-F-027, CPBM-REQ-F-028, CPBM-REQ-F-029_
-- [ ] CPBM-C08-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CPBM-REQ-F-028_
-  - _Rules: CPBM-BR-020, CPBM-BR-021, CPBM-BR-022, CPBM-BR-023, CPBM-BR-024, CPBM-BR-034_
-  - _After: CPBM-C08-T1_
-- [ ] CPBM-C08-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CPBM-REQ-F-026, CPBM-REQ-F-027, CPBM-REQ-F-029_
-  - _Rules: CPBM-BR-017, CPBM-BR-032, CPBM-BR-033, CPBM-BR-035_
-  - _After: CPBM-C08-T1_
-- [ ] CPBM-C08-T4 [api] Build the scheduled job
-  - CPBM-BR-021: The account write must report failure to the job, so that a failed write stops the whole import rather than being skipped.
-  - CPBM-BR-022: The cross-reference write must report failure to the job, so that a failed write stops the whole import.
-  - CPBM-BR-023: The transaction write must report failure to the job, so that a failed write stops the whole import.
-  - CPBM-BR-017: Make the import all-or-nothing: write the targets to staging (or inside a transaction) and publish them only when the step succeeds; on an abnormal end, remove the customer, account, cross-reference, transaction and error outputs.
-  - _Requirements: CPBM-REQ-F-026, CPBM-REQ-F-027, CPBM-REQ-F-028, CPBM-REQ-F-029_
-  - _Rules: CPBM-BR-017, CPBM-BR-020, CPBM-BR-021, CPBM-BR-022, CPBM-BR-023, CPBM-BR-024, CPBM-BR-032, CPBM-BR-033, CPBM-BR-034, CPBM-BR-035_
-  - _After: CPBM-C08-T1, CPBM-C08-T2, CPBM-C08-T3_
-- [ ] CPBM-C08-T5 [test-generation] Write a test for every acceptance criterion
-  - 10 acceptance criteria, each a test named by its ID.
-  - _Requirements: CPBM-REQ-F-026, CPBM-REQ-F-027, CPBM-REQ-F-028, CPBM-REQ-F-029_
-  - _Criteria: CPBM-C08-AC-01, CPBM-C08-AC-02, CPBM-C08-AC-03, CPBM-C08-AC-04, CPBM-C08-AC-05, CPBM-C08-AC-06, CPBM-C08-AC-07, CPBM-C08-AC-08, CPBM-C08-AC-09, CPBM-C08-AC-10_
-  - _After: CPBM-C08-T1, CPBM-C08-T2, CPBM-C08-T3, CPBM-C08-T4_
-- [ ] CPBM-C08-T6 [compliance] Review the handling of audit
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CPBM-REQ-F-026, CPBM-REQ-F-027, CPBM-REQ-F-028, CPBM-REQ-F-029_
-  - _After: CPBM-C08-T1, CPBM-C08-T2, CPBM-C08-T3, CPBM-C08-T4_
-
-## MDFI-C01 Load account master (draft)
-
-- [ ] MDFI-C01-T1 [api] Build the scheduled job
-  - MDFI-BR-001: The scheduled load job starts by clearing out the account store (drop and recreate, or truncate the accounts table). It must succeed whether or not the store already exists. The rebuilt store has the 11-digit account ID as its unique primary key, so later processing can look up an account by its ID.
-  - MDFI-BR-002: A bulk import that reads every record of the account extract file into the freshly emptied account store, keyed by account ID. The job should check that the number of rows loaded equals the number of input records, and it should fail visibly rather than load only part of the file.
-  - _Requirements: MDFI-REQ-F-001, MDFI-REQ-F-002_
-  - _Rules: MDFI-BR-001, MDFI-BR-002_
-- [ ] MDFI-C01-T2 [test-generation] Write a test for every acceptance criterion
-  - 2 acceptance criteria, each a test named by its ID.
-  - _Requirements: MDFI-REQ-F-001, MDFI-REQ-F-002_
-  - _Criteria: MDFI-C01-AC-01, MDFI-C01-AC-02_
-  - _After: MDFI-C01-T1_
-
-## MDFI-C02 Load card master and its account index (draft)
-
-- [ ] MDFI-C02-T1 [api] Build the scheduled job
-  - MDFI-BR-003: A scheduled bulk import that copies every record of the card extract file into the card store, keyed on card number. The shared access in the old job means the load must not lock out other readers of the source file. Row counts should be reconciled against the input.
-  - MDFI-BR-004: Add a non-unique secondary index on the card's 11-character account ID column, which sits right after the card number in the legacy record (position 17). The database must keep this index up to date automatically on every insert, update and delete, and it must be queryable as 'cards for account X'.
-  - MDFI-BR-005: Build or refresh the account-ID index only after the card load has finished, either as the last step of the load job or by creating the index after the bulk insert. That way, lookups by account show every loaded card.
-  - _Requirements: MDFI-REQ-F-003, MDFI-REQ-F-004, MDFI-REQ-F-005_
-  - _Rules: MDFI-BR-003, MDFI-BR-004, MDFI-BR-005_
-- [ ] MDFI-C02-T2 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: MDFI-REQ-F-003, MDFI-REQ-F-004, MDFI-REQ-F-005_
-  - _Criteria: MDFI-C02-AC-01, MDFI-C02-AC-02, MDFI-C02-AC-03_
-  - _After: MDFI-C02-T1_
-- [ ] MDFI-C02-T3 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: MDFI-REQ-F-003, MDFI-REQ-F-004, MDFI-REQ-F-005_
-  - _After: MDFI-C02-T1_
-
-## MDFI-C03 Refresh customer master (draft)
-
-- [ ] MDFI-C03-T1 [api] Build the scheduled job
-  - MDFI-BR-006: Before the reload starts, the job must tell the online application to stop serving customer data, for example with a maintenance flag, a message, or an admin API call that makes customer reads return 'temporarily unavailable'. When the load is done it must turn customer access back on. Alternatively, the job can load into a staging table and swap it in atomically, so online users never see a partial store.
-  - MDFI-BR-007: Recreate or empty the customer store with the 9-character customer ID as its unique key. Each customer record holds the fields of the 500-byte legacy layout. A store that does not exist yet must not make the job fail.
-  - MDFI-BR-008: A bulk import of every record in the customer extract file into the new customer store. It must produce a run report, at least the records read and written plus any errors, and keep it as the job's output or log for operations.
-  - _Requirements: MDFI-REQ-F-006, MDFI-REQ-F-007, MDFI-REQ-F-008_
-  - _Rules: MDFI-BR-006, MDFI-BR-007, MDFI-BR-008_
-- [ ] MDFI-C03-T2 [test-generation] Write a test for every acceptance criterion
-  - 4 acceptance criteria, each a test named by its ID.
-  - _Requirements: MDFI-REQ-F-006, MDFI-REQ-F-007, MDFI-REQ-F-008_
-  - _Criteria: MDFI-C03-AC-01, MDFI-C03-AC-02, MDFI-C03-AC-03, MDFI-C03-AC-04_
-  - _After: MDFI-C03-T1_
-- [ ] MDFI-C03-T3 [compliance] Review the handling of personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: MDFI-REQ-F-006, MDFI-REQ-F-007, MDFI-REQ-F-008_
-  - _After: MDFI-C03-T1_
-
-## MDFI-C04 Load card cross-reference master and its account index (draft)
-
-- [ ] MDFI-C04-T1 [api] Build the scheduled job
-  - MDFI-BR-009: The scheduled job drops or empties the cross-reference store and its by-account index, and it must succeed even if they do not exist yet. It then recreates the store with the 16-character card number as its unique primary key.
-  - MDFI-BR-010: A bulk import of every card cross-reference record from the extract file into the new store, keyed on card number. The loaded row count should be reconciled against the input file.
-  - MDFI-BR-011: After the load, create a non-unique secondary index on account ID over every cross-reference record. This supports the query 'all cards for account X', which can return many cards for one account. In a relational store, the index itself replaces the separate index and access-path objects of the old job.
-  - _Requirements: MDFI-REQ-F-009, MDFI-REQ-F-010, MDFI-REQ-F-011_
-  - _Rules: MDFI-BR-009, MDFI-BR-010, MDFI-BR-011_
-- [ ] MDFI-C04-T2 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: MDFI-REQ-F-009, MDFI-REQ-F-010, MDFI-REQ-F-011_
-  - _Criteria: MDFI-C04-AC-01, MDFI-C04-AC-02, MDFI-C04-AC-03_
-  - _After: MDFI-C04-T1_
-- [ ] MDFI-C04-T3 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: MDFI-REQ-F-009, MDFI-REQ-F-010, MDFI-REQ-F-011_
-  - _After: MDFI-C04-T1_
-
-## TTRDM-C01 Batch maintenance of transaction types (draft)
-
-- [ ] TTRDM-C01-T1 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-001, TTRDM-REQ-F-002, TTRDM-REQ-F-003, TTRDM-REQ-F-004, TTRDM-REQ-F-006, TTRDM-REQ-F-009_
-  - _Rules: TTRDM-BR-001, TTRDM-BR-002, TTRDM-BR-003, TTRDM-BR-004, TTRDM-BR-006, TTRDM-BR-010_
-- [ ] TTRDM-C01-T2 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: TTRDM-REQ-F-005, TTRDM-REQ-F-007, TTRDM-REQ-F-008, TTRDM-REQ-F-010, TTRDM-REQ-F-011, TTRDM-REQ-N-001_
-  - _Rules: TTRDM-BR-005, TTRDM-BR-007, TTRDM-BR-008, TTRDM-BR-009, TTRDM-BR-011, TTRDM-BR-012, TTRDM-BR-013_
-- [ ] TTRDM-C01-T3 [api] Build the scheduled job
-  - Expose the rules as the service the screens call.
-  - _Requirements: TTRDM-REQ-F-001, TTRDM-REQ-F-002, TTRDM-REQ-F-003, TTRDM-REQ-F-004, TTRDM-REQ-F-005, TTRDM-REQ-F-006, TTRDM-REQ-F-007, TTRDM-REQ-F-008, TTRDM-REQ-F-009, TTRDM-REQ-F-010, TTRDM-REQ-F-011, TTRDM-REQ-N-001_
-  - _Rules: TTRDM-BR-001, TTRDM-BR-002, TTRDM-BR-003, TTRDM-BR-004, TTRDM-BR-005, TTRDM-BR-006, TTRDM-BR-007, TTRDM-BR-008, TTRDM-BR-009, TTRDM-BR-010, TTRDM-BR-011, TTRDM-BR-012, TTRDM-BR-013_
-  - _After: TTRDM-C01-T1, TTRDM-C01-T2_
-- [ ] TTRDM-C01-T4 [test-generation] Write a test for every acceptance criterion
-  - 16 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-001, TTRDM-REQ-F-002, TTRDM-REQ-F-003, TTRDM-REQ-F-004, TTRDM-REQ-F-005, TTRDM-REQ-F-006, TTRDM-REQ-F-007, TTRDM-REQ-F-008, TTRDM-REQ-F-009, TTRDM-REQ-F-010, TTRDM-REQ-F-011, TTRDM-REQ-N-001_
-  - _Criteria: TTRDM-C01-AC-01, TTRDM-C01-AC-02, TTRDM-C01-AC-03, TTRDM-C01-AC-04, TTRDM-C01-AC-05, TTRDM-C01-AC-06, TTRDM-C01-AC-07, TTRDM-C01-AC-08, TTRDM-C01-AC-09, TTRDM-C01-AC-10, TTRDM-C01-AC-11, TTRDM-C01-AC-12, TTRDM-C01-AC-13, TTRDM-C01-AC-14, TTRDM-C01-AC-15, TTRDM-C01-AC-16_
-  - _After: TTRDM-C01-T1, TTRDM-C01-T2, TTRDM-C01-T3_
-
-## TTRDM-C02 Enter and leave the transaction type list (draft)
+**Order of replacement:** 6 of 144, read-only. Read-only, so first: it touches reporting only; low risk. Follows Confirm and submit the report job: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
 
 - [ ] TTRDM-C02-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): TRANSACTION_TYPE (see data-contracts.md).
   - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSDB2RPY, CSDB2RWY, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-012, TTRDM-REQ-F-013, TTRDM-REQ-F-014, TTRDM-REQ-F-015, TTRDM-REQ-F-016_
+  - _Requirements: TTRDM-REQ-F-010, TTRDM-REQ-F-011, TTRDM-REQ-F-012, TTRDM-REQ-F-013, TTRDM-REQ-F-014, TTRDM-REQ-F-015, TTRDM-REQ-F-016, TTRDM-REQ-F-017, TTRDM-REQ-F-018, TTRDM-REQ-F-019, TTRDM-REQ-F-020, TTRDM-REQ-F-021, TTRDM-REQ-F-022_
 - [ ] TTRDM-C02-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-012, TTRDM-REQ-F-013_
-  - _Rules: TTRDM-BR-014, TTRDM-BR-015, TTRDM-BR-016, TTRDM-BR-017, TTRDM-BR-018_
+  - _Requirements: TTRDM-REQ-F-011, TTRDM-REQ-F-014_
+  - _Rules: TTRDM-BR-012, TTRDM-BR-013, TTRDM-BR-017_
   - _After: TTRDM-C02-T1_
-- [ ] TTRDM-C02-T3 [api] Build the services behind the screens
-  - TTRDM-BR-015: The list keeps its filters, row selections and paging position in per-user session state. Navigating to the list from another screen (for example admin menu option 5) must reset that state and load the first page, so a fresh entry never shows an earlier visit's view.
-  - TTRDM-BR-016: Same entry behaviour as above, seen from the request side: a fresh entry is handled as a plain 'show list' request (the Enter action) with empty filters and page 1. A route or query parameter showing where the user came from is enough to tell a fresh entry from a submission of the list's own form.
-  - TTRDM-BR-017: Going back from the transaction type add/update screen must land on a freshly loaded first page of the list. It is not an exit from the list, so the back action from that screen goes to the list route with its state reset.
-  - TTRDM-BR-018: The add/update screen's back/exit action, when returning to the list, is treated as a 'show list' request on page 1. The list must not take it as its own exit and pass the user on to the admin menu.
-  - TTRDM-BR-019: Exit from the list commits any open unit of work and navigates back to the screen that opened it. Keep a 'return to' value in the session; when it is missing or points at the list itself, go to the admin menu.
-  - TTRDM-BR-020: When the list's own form is submitted, the server-side handler runs its checks in a fixed order: row actions first, then the description filter, then the type code filter, then whether any record matches the filters. Keep that order, because which message wins depends on it.
-  - TTRDM-BR-021: Page numbers start at 1. A freshly started list has page number 0 or none; set it to 1 when the first page of rows is loaded.
-  - _Requirements: TTRDM-REQ-F-014, TTRDM-REQ-F-015, TTRDM-REQ-F-016_
-  - _Rules: TTRDM-BR-019, TTRDM-BR-020, TTRDM-BR-021_
-  - _After: TTRDM-C02-T1, TTRDM-C02-T2_
-- [ ] TTRDM-C02-T4 [ui-modernization] Build the screen Transaction types (S-TRANTYPE-LIST)
+- [ ] TTRDM-C02-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TTRDM-REQ-F-022, TTRDM-REQ-F-010, TTRDM-REQ-F-016_
+  - _Rules: TTRDM-BR-011, TTRDM-BR-020, TTRDM-BR-026_
+  - _After: TTRDM-C02-T1_
+- [ ] TTRDM-C02-T4 [api] Build the services behind the screens
+  - TTRDM-BR-014: The list endpoint receives the whole submitted page (seven rows of action, code and description plus both filters) together with the saved list state, and runs its validations in a fixed order: row actions, description filter, type-code filter, then a match count for the filters.
+  - TTRDM-BR-015: Input mapping for each of the seven rows: capture action, type code and description; trim the description and normalise '*' or blank to 'not entered' before any validation.
+  - TTRDM-BR-016: Same normalisation as the row mapping: a shared helper that returns 'not supplied' for '*' or all spaces and the trimmed text otherwise, so list and maintenance screens agree.
+  - TTRDM-BR-025: Keep a 'last page already shown' flag in the operator's list session state; clear it on every request that is not a page-forward (unrecognised keys count as Enter) and set it only when page-forward hits the end.
+  - _Requirements: TTRDM-REQ-F-012, TTRDM-REQ-F-013, TTRDM-REQ-F-021_
+  - _Rules: TTRDM-BR-014, TTRDM-BR-015, TTRDM-BR-016, TTRDM-BR-025_
+  - _After: TTRDM-C02-T1, TTRDM-C02-T2, TTRDM-C02-T3_
+- [ ] TTRDM-C02-T5 [ui-modernization] Build the screen Transaction types (S-TRANTYPE-LIST)
   - To the prototype: ui-reference/index.html#/S-TRANTYPE-LIST.
-  - form "Filter transaction types"
+  - button "Apply filters": On a filter error the message says what to fix; the current page is re-read only when neither filter was rejected.
+  - button "Clear filters"
+  - message "No matching transaction types": When the filters match nothing: 'No Records found for these filter conditions' (filter fields marked, focus on the first) - change or clear the filters; when nothing matches on the first page: 'No records found for this search condition.'; when the count cannot be read: 'Error reading TRANSACTION_TYPE table' with the database code.
   - table "Transaction types"
-  - _Requirements: TTRDM-REQ-F-012, TTRDM-REQ-F-015, TTRDM-REQ-F-016_
-  - _Rules: TTRDM-BR-014, TTRDM-BR-015, TTRDM-BR-016, TTRDM-BR-020, TTRDM-BR-021_
-  - _After: TTRDM-C02-T2, TTRDM-C02-T3_
-- [ ] TTRDM-C02-T5 [ui-modernization] Build the screen Transaction type (S-TRANTYPE-EDIT)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-EDIT.
-  - link "Back to transaction types"
-  - _Requirements: TTRDM-REQ-F-013, TTRDM-REQ-F-014_
-  - _Rules: TTRDM-BR-014, TTRDM-BR-017, TTRDM-BR-018, TTRDM-BR-019_
-  - _After: TTRDM-C02-T2, TTRDM-C02-T3_
+  - button "Edit": Row actions replace typed U/D codes, so an invalid code ('Action code selected is invalid') or several actions ('Please select only 1 action') cannot be entered; starting an action on another row cancels the pending one.
+  - text "New description": Required: 'Transaction Desc must be supplied.'; letters, digits and spaces only: 'Transaction Desc can have numbers or alphabets only.'; must differ from the stored description ignoring case and surrounding spaces: 'No change detected with respect to database values.' Shown under the field; first failing check only.
+  - _Requirements: TTRDM-REQ-F-010, TTRDM-REQ-F-011, TTRDM-REQ-F-012, TTRDM-REQ-F-013, TTRDM-REQ-F-014, TTRDM-REQ-F-015, TTRDM-REQ-F-016, TTRDM-REQ-F-017, TTRDM-REQ-F-018, TTRDM-REQ-F-019, TTRDM-REQ-F-020, TTRDM-REQ-F-021, TTRDM-REQ-F-022_
+  - _Rules: TTRDM-BR-011, TTRDM-BR-012, TTRDM-BR-013, TTRDM-BR-014, TTRDM-BR-015, TTRDM-BR-016, TTRDM-BR-017, TTRDM-BR-018, TTRDM-BR-019, TTRDM-BR-020, TTRDM-BR-021, TTRDM-BR-022, TTRDM-BR-023, TTRDM-BR-024, TTRDM-BR-025, TTRDM-BR-026_
+  - _After: TTRDM-C02-T2, TTRDM-C02-T3, TTRDM-C02-T4_
 - [ ] TTRDM-C02-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
   - To the prototype: ui-reference/index.html#/S-APP-SHELL.
   - link "Transaction types"
-  - _Requirements: TTRDM-REQ-F-012_
-  - _Rules: TTRDM-BR-014, TTRDM-BR-015, TTRDM-BR-016_
-  - _After: TTRDM-C02-T2, TTRDM-C02-T3_
-- [ ] TTRDM-C02-T7 [test-generation] Write a test for every acceptance criterion
-  - 11 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-012, TTRDM-REQ-F-013, TTRDM-REQ-F-014, TTRDM-REQ-F-015, TTRDM-REQ-F-016_
-  - _Criteria: TTRDM-C02-AC-01, TTRDM-C02-AC-02, TTRDM-C02-AC-03, TTRDM-C02-AC-04, TTRDM-C02-AC-05, TTRDM-C02-AC-06, TTRDM-C02-AC-07, TTRDM-C02-AC-08, TTRDM-C02-AC-09, TTRDM-C02-AC-10, TTRDM-C02-AC-11_
+  - _Requirements: TTRDM-REQ-F-011_
+  - _Rules: TTRDM-BR-012, TTRDM-BR-013_
+  - _After: TTRDM-C02-T2, TTRDM-C02-T3, TTRDM-C02-T4_
+- [ ] TTRDM-C02-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 15 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TTRDM-C02.json: 14 cases, 3 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-010, TTRDM-REQ-F-011, TTRDM-REQ-F-012, TTRDM-REQ-F-013, TTRDM-REQ-F-014, TTRDM-REQ-F-015, TTRDM-REQ-F-016, TTRDM-REQ-F-017, TTRDM-REQ-F-018, TTRDM-REQ-F-019, TTRDM-REQ-F-020, TTRDM-REQ-F-021, TTRDM-REQ-F-022_
+  - _Criteria: TTRDM-C02-AC-01, TTRDM-C02-AC-02, TTRDM-C02-AC-03, TTRDM-C02-AC-04, TTRDM-C02-AC-05, TTRDM-C02-AC-06, TTRDM-C02-AC-07, TTRDM-C02-AC-08, TTRDM-C02-AC-09, TTRDM-C02-AC-10, TTRDM-C02-AC-11, TTRDM-C02-AC-12, TTRDM-C02-AC-13, TTRDM-C02-AC-14, TTRDM-C02-AC-15_
+  - _Golden cases: TTRDM-C02-GD-01, TTRDM-C02-GD-02, TTRDM-C02-GD-03, TTRDM-C02-GD-04, TTRDM-C02-GD-05, TTRDM-C02-GD-06, TTRDM-C02-GD-07, TTRDM-C02-GD-08, TTRDM-C02-GD-09, TTRDM-C02-GD-10, TTRDM-C02-GD-11, TTRDM-C02-GD-12, TTRDM-C02-GD-13, TTRDM-C02-GD-14_
   - _After: TTRDM-C02-T1, TTRDM-C02-T2, TTRDM-C02-T3, TTRDM-C02-T4, TTRDM-C02-T5, TTRDM-C02-T6_
 
-## TTRDM-C03 Page through transaction types (draft)
+## TTRDM-C03 Filter the transaction type list (draft)
+
+**Order of replacement:** 7 of 144, read-only. Read-only, so first: it touches reporting only; low risk. Follows Confirm and submit the report job: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
 
 - [ ] TTRDM-C03-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): TRANSACTION_TYPE (see data-contracts.md).
   - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSDB2RPY, CSDB2RWY, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-017, TTRDM-REQ-F-018, TTRDM-REQ-F-019, TTRDM-REQ-F-020, TTRDM-REQ-F-021, TTRDM-REQ-F-022, TTRDM-REQ-F-023, TTRDM-REQ-F-024, TTRDM-REQ-F-025, TTRDM-REQ-F-026, TTRDM-REQ-F-027, TTRDM-REQ-F-028, TTRDM-REQ-F-029, TTRDM-REQ-F-030, TTRDM-REQ-F-031_
+  - _Requirements: TTRDM-REQ-F-023, TTRDM-REQ-F-024, TTRDM-REQ-F-025, TTRDM-REQ-F-026, TTRDM-REQ-F-027, TTRDM-REQ-F-028, TTRDM-REQ-F-029, TTRDM-REQ-F-030, TTRDM-REQ-F-031, TTRDM-REQ-F-032_
 - [ ] TTRDM-C03-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-018, TTRDM-REQ-F-019, TTRDM-REQ-F-020, TTRDM-REQ-F-021, TTRDM-REQ-F-024_
-  - _Rules: TTRDM-BR-023, TTRDM-BR-024, TTRDM-BR-025, TTRDM-BR-026, TTRDM-BR-027, TTRDM-BR-030_
+  - _Requirements: TTRDM-REQ-F-023, TTRDM-REQ-F-024, TTRDM-REQ-F-025, TTRDM-REQ-F-026, TTRDM-REQ-F-027, TTRDM-REQ-F-028, TTRDM-REQ-F-029, TTRDM-REQ-F-031, TTRDM-REQ-F-032_
+  - _Rules: TTRDM-BR-027, TTRDM-BR-028, TTRDM-BR-029, TTRDM-BR-030, TTRDM-BR-031, TTRDM-BR-032, TTRDM-BR-033, TTRDM-BR-034, TTRDM-BR-035, TTRDM-BR-037, TTRDM-BR-038_
   - _After: TTRDM-C03-T1_
 - [ ] TTRDM-C03-T3 [business-rules] Implement error handling and messages
   - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: TTRDM-REQ-F-030, TTRDM-REQ-F-031, TTRDM-REQ-F-017, TTRDM-REQ-F-022, TTRDM-REQ-F-023, TTRDM-REQ-F-025, TTRDM-REQ-F-026, TTRDM-REQ-F-027, TTRDM-REQ-F-028, TTRDM-REQ-F-029_
-  - _Rules: TTRDM-BR-022, TTRDM-BR-028, TTRDM-BR-029, TTRDM-BR-031, TTRDM-BR-032, TTRDM-BR-033, TTRDM-BR-034, TTRDM-BR-035, TTRDM-BR-036, TTRDM-BR-037_
+  - _Requirements: TTRDM-REQ-F-030_
+  - _Rules: TTRDM-BR-036_
   - _After: TTRDM-C03-T1_
-- [ ] TTRDM-C03-T4 [ui-modernization] Build the screen Transaction types (S-TRANTYPE-LIST)
+- [ ] TTRDM-C03-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: TTRDM-REQ-F-023, TTRDM-REQ-F-024, TTRDM-REQ-F-025, TTRDM-REQ-F-026, TTRDM-REQ-F-027, TTRDM-REQ-F-028, TTRDM-REQ-F-029, TTRDM-REQ-F-030, TTRDM-REQ-F-031, TTRDM-REQ-F-032_
+  - _Rules: TTRDM-BR-027, TTRDM-BR-028, TTRDM-BR-029, TTRDM-BR-030, TTRDM-BR-031, TTRDM-BR-032, TTRDM-BR-033, TTRDM-BR-034, TTRDM-BR-035, TTRDM-BR-036, TTRDM-BR-037, TTRDM-BR-038_
+  - _After: TTRDM-C03-T1, TTRDM-C03-T2, TTRDM-C03-T3_
+- [ ] TTRDM-C03-T5 [ui-modernization] Build the screen Transaction types (S-TRANTYPE-LIST)
   - To the prototype: ui-reference/index.html#/S-TRANTYPE-LIST.
-  - button "Apply filters"
-  - table "Transaction types"
-  - _Requirements: TTRDM-REQ-F-017, TTRDM-REQ-F-018, TTRDM-REQ-F-019, TTRDM-REQ-F-020, TTRDM-REQ-F-021, TTRDM-REQ-F-022, TTRDM-REQ-F-023, TTRDM-REQ-F-024, TTRDM-REQ-F-025, TTRDM-REQ-F-026, TTRDM-REQ-F-027, TTRDM-REQ-F-028, TTRDM-REQ-F-029, TTRDM-REQ-F-030, TTRDM-REQ-F-031_
-  - _Rules: TTRDM-BR-022, TTRDM-BR-023, TTRDM-BR-024, TTRDM-BR-025, TTRDM-BR-026, TTRDM-BR-027, TTRDM-BR-028, TTRDM-BR-029, TTRDM-BR-030, TTRDM-BR-031, TTRDM-BR-032, TTRDM-BR-033, TTRDM-BR-034, TTRDM-BR-035, TTRDM-BR-036, TTRDM-BR-037_
-  - _After: TTRDM-C03-T2, TTRDM-C03-T3_
-- [ ] TTRDM-C03-T5 [test-generation] Write a test for every acceptance criterion
-  - 21 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-017, TTRDM-REQ-F-018, TTRDM-REQ-F-019, TTRDM-REQ-F-020, TTRDM-REQ-F-021, TTRDM-REQ-F-022, TTRDM-REQ-F-023, TTRDM-REQ-F-024, TTRDM-REQ-F-025, TTRDM-REQ-F-026, TTRDM-REQ-F-027, TTRDM-REQ-F-028, TTRDM-REQ-F-029, TTRDM-REQ-F-030, TTRDM-REQ-F-031_
-  - _Criteria: TTRDM-C03-AC-01, TTRDM-C03-AC-02, TTRDM-C03-AC-03, TTRDM-C03-AC-04, TTRDM-C03-AC-05, TTRDM-C03-AC-06, TTRDM-C03-AC-07, TTRDM-C03-AC-08, TTRDM-C03-AC-09, TTRDM-C03-AC-10, TTRDM-C03-AC-11, TTRDM-C03-AC-12, TTRDM-C03-AC-13, TTRDM-C03-AC-14, TTRDM-C03-AC-15, TTRDM-C03-AC-16, TTRDM-C03-AC-17, TTRDM-C03-AC-18, TTRDM-C03-AC-19, TTRDM-C03-AC-20, TTRDM-C03-AC-21_
-  - _After: TTRDM-C03-T1, TTRDM-C03-T2, TTRDM-C03-T3, TTRDM-C03-T4_
-
-## TTRDM-C04 Filter the transaction type list (draft)
-
-- [ ] TTRDM-C04-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSDB2RPY, CSDB2RWY, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-032, TTRDM-REQ-F-033, TTRDM-REQ-F-034, TTRDM-REQ-F-035, TTRDM-REQ-F-036, TTRDM-REQ-F-037, TTRDM-REQ-F-038, TTRDM-REQ-F-039, TTRDM-REQ-F-040_
-- [ ] TTRDM-C04-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-032, TTRDM-REQ-F-033, TTRDM-REQ-F-034, TTRDM-REQ-F-037, TTRDM-REQ-F-038, TTRDM-REQ-F-039_
-  - _Rules: TTRDM-BR-038, TTRDM-BR-039, TTRDM-BR-040, TTRDM-BR-041, TTRDM-BR-044, TTRDM-BR-045, TTRDM-BR-046_
-  - _After: TTRDM-C04-T1_
-- [ ] TTRDM-C04-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: TTRDM-REQ-F-040_
-  - _Rules: TTRDM-BR-047_
-  - _After: TTRDM-C04-T1_
-- [ ] TTRDM-C04-T4 [api] Build the services behind the screens
-  - TTRDM-BR-042: Keep the last-used type code filter in session state. When the submitted filter differs from it, save the new value, reset paging to the first page, and set a 'filter changed' flag. With that flag set, a pending F10 confirmation is ignored and handled as a plain refresh.
-  - TTRDM-BR-043: When the submitted type code filter equals the saved one, or both are empty, keep the current page position and clear the 'filter changed' flag.
-  - _Requirements: TTRDM-REQ-F-035, TTRDM-REQ-F-036_
-  - _Rules: TTRDM-BR-042, TTRDM-BR-043_
-  - _After: TTRDM-C04-T1, TTRDM-C04-T2, TTRDM-C04-T3_
-- [ ] TTRDM-C04-T5 [ui-modernization] Build the screen Transaction types (S-TRANTYPE-LIST)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-LIST.
-  - form "Filter transaction types"
-  - text "Type code": If supplied, must be a 2-digit number; blank or 00 means no type filter. Message: 'Type code filter, if supplied, must be a 2-digit number.'
+  - text "Type code": If supplied, must be a 2-digit number: 'TYPE CODE FILTER,IF SUPPLIED MUST BE A 2 DIGIT NUMBER' (shown under the field, field marked in error and focus moved to it; row actions disabled until fixed).
   - search "Description contains"
-  - button "Clear filters"
-  - message "No matching transaction types": Supplied filters must match at least one type: 'No transaction types match these filters.' (legacy 'No Records found for these filter conditions')
-  - _Requirements: TTRDM-REQ-F-032, TTRDM-REQ-F-033, TTRDM-REQ-F-034, TTRDM-REQ-F-035, TTRDM-REQ-F-036, TTRDM-REQ-F-037, TTRDM-REQ-F-038, TTRDM-REQ-F-039, TTRDM-REQ-F-040_
-  - _Rules: TTRDM-BR-038, TTRDM-BR-039, TTRDM-BR-040, TTRDM-BR-041, TTRDM-BR-042, TTRDM-BR-043, TTRDM-BR-044, TTRDM-BR-045, TTRDM-BR-046, TTRDM-BR-047_
-  - _After: TTRDM-C04-T2, TTRDM-C04-T3, TTRDM-C04-T4_
-- [ ] TTRDM-C04-T6 [test-generation] Write a test for every acceptance criterion
-  - 12 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-032, TTRDM-REQ-F-033, TTRDM-REQ-F-034, TTRDM-REQ-F-035, TTRDM-REQ-F-036, TTRDM-REQ-F-037, TTRDM-REQ-F-038, TTRDM-REQ-F-039, TTRDM-REQ-F-040_
-  - _Criteria: TTRDM-C04-AC-01, TTRDM-C04-AC-02, TTRDM-C04-AC-03, TTRDM-C04-AC-04, TTRDM-C04-AC-05, TTRDM-C04-AC-06, TTRDM-C04-AC-07, TTRDM-C04-AC-08, TTRDM-C04-AC-09, TTRDM-C04-AC-10, TTRDM-C04-AC-11, TTRDM-C04-AC-12_
-  - _After: TTRDM-C04-T1, TTRDM-C04-T2, TTRDM-C04-T3, TTRDM-C04-T4, TTRDM-C04-T5_
+  - button "Apply filters": On a filter error the message says what to fix; the current page is re-read only when neither filter was rejected.
+  - message "No matching transaction types": When the filters match nothing: 'No Records found for these filter conditions' (filter fields marked, focus on the first) - change or clear the filters; when nothing matches on the first page: 'No records found for this search condition.'; when the count cannot be read: 'Error reading TRANSACTION_TYPE table' with the database code.
+  - _Requirements: TTRDM-REQ-F-023, TTRDM-REQ-F-024, TTRDM-REQ-F-025, TTRDM-REQ-F-026, TTRDM-REQ-F-027, TTRDM-REQ-F-028, TTRDM-REQ-F-029, TTRDM-REQ-F-030, TTRDM-REQ-F-031, TTRDM-REQ-F-032_
+  - _Rules: TTRDM-BR-027, TTRDM-BR-028, TTRDM-BR-029, TTRDM-BR-030, TTRDM-BR-031, TTRDM-BR-032, TTRDM-BR-033, TTRDM-BR-034, TTRDM-BR-035, TTRDM-BR-036, TTRDM-BR-037, TTRDM-BR-038_
+  - _After: TTRDM-C03-T2, TTRDM-C03-T3, TTRDM-C03-T4_
+- [ ] TTRDM-C03-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 16 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TTRDM-C03.json: 19 cases, 5 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-023, TTRDM-REQ-F-024, TTRDM-REQ-F-025, TTRDM-REQ-F-026, TTRDM-REQ-F-027, TTRDM-REQ-F-028, TTRDM-REQ-F-029, TTRDM-REQ-F-030, TTRDM-REQ-F-031, TTRDM-REQ-F-032_
+  - _Criteria: TTRDM-C03-AC-01, TTRDM-C03-AC-02, TTRDM-C03-AC-03, TTRDM-C03-AC-04, TTRDM-C03-AC-05, TTRDM-C03-AC-06, TTRDM-C03-AC-07, TTRDM-C03-AC-08, TTRDM-C03-AC-09, TTRDM-C03-AC-10, TTRDM-C03-AC-11, TTRDM-C03-AC-12, TTRDM-C03-AC-13, TTRDM-C03-AC-14, TTRDM-C03-AC-15, TTRDM-C03-AC-16_
+  - _Golden cases: TTRDM-C03-GD-01, TTRDM-C03-GD-02, TTRDM-C03-GD-03, TTRDM-C03-GD-04, TTRDM-C03-GD-05, TTRDM-C03-GD-06, TTRDM-C03-GD-07, TTRDM-C03-GD-08, TTRDM-C03-GD-09, TTRDM-C03-GD-10, TTRDM-C03-GD-11, TTRDM-C03-GD-12, TTRDM-C03-GD-13, TTRDM-C03-GD-14, TTRDM-C03-GD-15, TTRDM-C03-GD-16, TTRDM-C03-GD-17, TTRDM-C03-GD-18, TTRDM-C03-GD-19_
+  - _After: TTRDM-C03-T1, TTRDM-C03-T2, TTRDM-C03-T3, TTRDM-C03-T4, TTRDM-C03-T5_
 
-## TTRDM-C05 Update transaction type descriptions from the list (draft)
+## TTRDM-C07 Browse the transaction type list and leave it (draft)
 
-- [ ] TTRDM-C05-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSDB2RPY, CSDB2RWY, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-041, TTRDM-REQ-F-042, TTRDM-REQ-F-043, TTRDM-REQ-F-044, TTRDM-REQ-F-045, TTRDM-REQ-F-046, TTRDM-REQ-F-047, TTRDM-REQ-F-048, TTRDM-REQ-F-049, TTRDM-REQ-F-050, TTRDM-REQ-F-051_
-- [ ] TTRDM-C05-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-043, TTRDM-REQ-F-044, TTRDM-REQ-F-045, TTRDM-REQ-F-046, TTRDM-REQ-F-050_
-  - _Rules: TTRDM-BR-050, TTRDM-BR-051, TTRDM-BR-052, TTRDM-BR-053, TTRDM-BR-057_
-  - _After: TTRDM-C05-T1_
-- [ ] TTRDM-C05-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: TTRDM-REQ-F-047, TTRDM-REQ-F-048, TTRDM-REQ-F-049, TTRDM-REQ-F-051_
-  - _Rules: TTRDM-BR-054, TTRDM-BR-055, TTRDM-BR-056, TTRDM-BR-058_
-  - _After: TTRDM-C05-T1_
-- [ ] TTRDM-C05-T4 [api] Build the services behind the screens
-  - TTRDM-BR-048: The list form posts the two filters plus seven row entries, each with an action, a type code and a description. Bind them to a request model with a fixed list of 7 rows. Map a description of '*' or all spaces to 'not entered', and trim any other description.
-  - TTRDM-BR-049: Normalise row descriptions when reading the request: a blank value or a lone '*' becomes null (not entered), and any other value is trimmed at both ends. Validation and change detection work on the normalised value.
-  - _Requirements: TTRDM-REQ-F-041, TTRDM-REQ-F-042_
-  - _Rules: TTRDM-BR-048, TTRDM-BR-049_
-  - _After: TTRDM-C05-T1, TTRDM-C05-T2, TTRDM-C05-T3_
-- [ ] TTRDM-C05-T5 [ui-modernization] Build the screen Transaction types (S-TRANTYPE-LIST)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-LIST.
-  - message "No matching transaction types": Supplied filters must match at least one type: 'No transaction types match these filters.' (legacy 'No Records found for these filter conditions')
-  - button "Edit description": One row action at a time, so the legacy errors 'Please select only 1 action' and 'Action code selected is invalid' cannot occur.
-  - text "Description": Required; letters, digits and spaces only. Messages: 'Enter a description.' (legacy 'Transaction Desc must be supplied.'), 'Description can only contain letters, digits and spaces.' (legacy 'Transaction Desc can have numbers or alphabets only.'). If unchanged: 'No changes to save.' (legacy 'No change detected with respect to values fetched.')
-  - _Requirements: TTRDM-REQ-F-041, TTRDM-REQ-F-042, TTRDM-REQ-F-043, TTRDM-REQ-F-044, TTRDM-REQ-F-045, TTRDM-REQ-F-046, TTRDM-REQ-F-047, TTRDM-REQ-F-048, TTRDM-REQ-F-049, TTRDM-REQ-F-050, TTRDM-REQ-F-051_
-  - _Rules: TTRDM-BR-048, TTRDM-BR-049, TTRDM-BR-050, TTRDM-BR-051, TTRDM-BR-052, TTRDM-BR-053, TTRDM-BR-054, TTRDM-BR-055, TTRDM-BR-056, TTRDM-BR-057, TTRDM-BR-058_
-  - _After: TTRDM-C05-T2, TTRDM-C05-T3, TTRDM-C05-T4_
-- [ ] TTRDM-C05-T6 [test-generation] Write a test for every acceptance criterion
-  - 13 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-041, TTRDM-REQ-F-042, TTRDM-REQ-F-043, TTRDM-REQ-F-044, TTRDM-REQ-F-045, TTRDM-REQ-F-046, TTRDM-REQ-F-047, TTRDM-REQ-F-048, TTRDM-REQ-F-049, TTRDM-REQ-F-050, TTRDM-REQ-F-051_
-  - _Criteria: TTRDM-C05-AC-01, TTRDM-C05-AC-02, TTRDM-C05-AC-03, TTRDM-C05-AC-04, TTRDM-C05-AC-05, TTRDM-C05-AC-06, TTRDM-C05-AC-07, TTRDM-C05-AC-08, TTRDM-C05-AC-09, TTRDM-C05-AC-10, TTRDM-C05-AC-11, TTRDM-C05-AC-12, TTRDM-C05-AC-13_
-  - _After: TTRDM-C05-T1, TTRDM-C05-T2, TTRDM-C05-T3, TTRDM-C05-T4, TTRDM-C05-T5_
-
-## TTRDM-C06 Access to transaction type maintenance (draft)
-
-- [ ] TTRDM-C06-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSDB2RPY, CSDB2RWY, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-N-002, TTRDM-REQ-N-003_
-- [ ] TTRDM-C06-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-N-002, TTRDM-REQ-N-003_
-  - _Rules: TTRDM-BR-059, TTRDM-BR-060_
-  - _After: TTRDM-C06-T1_
-- [ ] TTRDM-C06-T3 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
-  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
-  - link "Transaction types"
-  - _Requirements: TTRDM-REQ-N-003_
-  - _Rules: TTRDM-BR-060_
-  - _After: TTRDM-C06-T2_
-- [ ] TTRDM-C06-T4 [test-generation] Write a test for every acceptance criterion
-  - 2 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-N-002, TTRDM-REQ-N-003_
-  - _Criteria: TTRDM-C06-AC-01, TTRDM-C06-AC-02_
-  - _After: TTRDM-C06-T1, TTRDM-C06-T2, TTRDM-C06-T3_
-- [ ] TTRDM-C06-T5 [compliance] Review the handling of security
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: TTRDM-REQ-N-002, TTRDM-REQ-N-003_
-  - _After: TTRDM-C06-T1, TTRDM-C06-T2, TTRDM-C06-T3_
-
-## TTRDM-C07 Filter the transaction type list (draft)
+**Order of replacement:** 8 of 144, read-only. Read-only, so first: it touches reporting only; low risk. Follows Confirm and submit the report job: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
 
 - [ ] TTRDM-C07-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): TRANSACTION_TYPE (see data-contracts.md).
   - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSDB2RPY, CSDB2RWY, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-052, TTRDM-REQ-F-053, TTRDM-REQ-F-054, TTRDM-REQ-F-055_
-- [ ] TTRDM-C07-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-052, TTRDM-REQ-F-053, TTRDM-REQ-F-054_
-  - _Rules: TTRDM-BR-061, TTRDM-BR-062, TTRDM-BR-063_
-  - _After: TTRDM-C07-T1_
-- [ ] TTRDM-C07-T3 [business-rules] Implement error handling and messages
+  - _Requirements: TTRDM-REQ-F-063, TTRDM-REQ-F-064, TTRDM-REQ-F-065, TTRDM-REQ-F-066, TTRDM-REQ-F-067, TTRDM-REQ-N-002, TTRDM-REQ-F-068, TTRDM-REQ-F-069_
+- [ ] TTRDM-C07-T2 [business-rules] Implement error handling and messages
   - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: TTRDM-REQ-F-055_
-  - _Rules: TTRDM-BR-064_
+  - _Requirements: TTRDM-REQ-F-065, TTRDM-REQ-F-066, TTRDM-REQ-F-067, TTRDM-REQ-N-002_
+  - _Rules: TTRDM-BR-077, TTRDM-BR-078, TTRDM-BR-079, TTRDM-BR-080_
   - _After: TTRDM-C07-T1_
+- [ ] TTRDM-C07-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: TTRDM-REQ-F-065, TTRDM-REQ-F-066, TTRDM-REQ-F-067, TTRDM-REQ-N-002_
+  - _Rules: TTRDM-BR-077, TTRDM-BR-078, TTRDM-BR-079, TTRDM-BR-080_
+  - _After: TTRDM-C07-T1, TTRDM-C07-T2_
 - [ ] TTRDM-C07-T4 [ui-modernization] Build the screen Transaction types (S-TRANTYPE-LIST)
   - To the prototype: ui-reference/index.html#/S-TRANTYPE-LIST.
-  - form "Filter transaction types"
-  - message "No matching transaction types": Supplied filters must match at least one type: 'No transaction types match these filters.' (legacy 'No Records found for these filter conditions')
-  - _Requirements: TTRDM-REQ-F-052, TTRDM-REQ-F-053, TTRDM-REQ-F-054, TTRDM-REQ-F-055_
-  - _Rules: TTRDM-BR-061, TTRDM-BR-062, TTRDM-BR-063, TTRDM-BR-064_
+  - message "No matching transaction types": When the filters match nothing: 'No Records found for these filter conditions' (filter fields marked, focus on the first) - change or clear the filters; when nothing matches on the first page: 'No records found for this search condition.'; when the count cannot be read: 'Error reading TRANSACTION_TYPE table' with the database code.
+  - button "Add transaction type"
+  - table "Transaction types"
+  - message "Result": Update: 'Record not found. Deleted by others ?' - reload the list; 'Deadlock. Someone else updating ?' - try again; 'Update failed with' the database code. Delete: 'Please delete associated child records first:' with the database detail - remove the type's categories first; 'Delete failed with message:' with the database detail. The edit or delete stays open so it can be retried.
+  - _Requirements: TTRDM-REQ-F-063, TTRDM-REQ-F-064, TTRDM-REQ-F-065, TTRDM-REQ-F-066, TTRDM-REQ-F-067, TTRDM-REQ-N-002, TTRDM-REQ-F-069, TTRDM-REQ-F-068_
+  - _Rules: TTRDM-BR-073, TTRDM-BR-074, TTRDM-BR-075, TTRDM-BR-076, TTRDM-BR-077, TTRDM-BR-078, TTRDM-BR-079, TTRDM-BR-080, TTRDM-BR-081, TTRDM-BR-082_
   - _After: TTRDM-C07-T2, TTRDM-C07-T3_
-- [ ] TTRDM-C07-T5 [test-generation] Write a test for every acceptance criterion
-  - 4 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-052, TTRDM-REQ-F-053, TTRDM-REQ-F-054, TTRDM-REQ-F-055_
-  - _Criteria: TTRDM-C07-AC-01, TTRDM-C07-AC-02, TTRDM-C07-AC-03, TTRDM-C07-AC-04_
-  - _After: TTRDM-C07-T1, TTRDM-C07-T2, TTRDM-C07-T3, TTRDM-C07-T4_
+- [ ] TTRDM-C07-T5 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - link "Admin menu"
+  - _Requirements: TTRDM-REQ-F-068_
+  - _Rules: TTRDM-BR-081_
+  - _After: TTRDM-C07-T2, TTRDM-C07-T3_
+- [ ] TTRDM-C07-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 5 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TTRDM-C07.json: 11 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-063, TTRDM-REQ-F-064, TTRDM-REQ-F-065, TTRDM-REQ-F-066, TTRDM-REQ-F-067, TTRDM-REQ-N-002, TTRDM-REQ-F-068, TTRDM-REQ-F-069_
+  - _Criteria: TTRDM-C07-AC-01, TTRDM-C07-AC-02, TTRDM-C07-AC-03, TTRDM-C07-AC-04, TTRDM-C07-AC-05_
+  - _Golden cases: TTRDM-C07-GD-01, TTRDM-C07-GD-02, TTRDM-C07-GD-03, TTRDM-C07-GD-04, TTRDM-C07-GD-05, TTRDM-C07-GD-06, TTRDM-C07-GD-07, TTRDM-C07-GD-08, TTRDM-C07-GD-09, TTRDM-C07-GD-10, TTRDM-C07-GD-11_
+  - _After: TTRDM-C07-T1, TTRDM-C07-T2, TTRDM-C07-T3, TTRDM-C07-T4, TTRDM-C07-T5_
 
-## TTRDM-C08 Mark a list row for update or delete (draft)
+## TTRDM-C10 Show transaction type values and guidance on the maintenance screen (draft)
 
-- [ ] TTRDM-C08-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSDB2RPY, CSDB2RWY, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-056, TTRDM-REQ-F-057, TTRDM-REQ-F-058, TTRDM-REQ-F-059, TTRDM-REQ-F-060, TTRDM-REQ-F-061, TTRDM-REQ-F-062, TTRDM-REQ-F-063, TTRDM-REQ-F-064_
-- [ ] TTRDM-C08-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-056, TTRDM-REQ-F-059, TTRDM-REQ-F-060, TTRDM-REQ-F-061, TTRDM-REQ-F-062, TTRDM-REQ-F-063_
-  - _Rules: TTRDM-BR-065, TTRDM-BR-068, TTRDM-BR-069, TTRDM-BR-070, TTRDM-BR-071, TTRDM-BR-072_
-  - _After: TTRDM-C08-T1_
-- [ ] TTRDM-C08-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: TTRDM-REQ-F-064_
-  - _Rules: TTRDM-BR-073_
-  - _After: TTRDM-C08-T1_
-- [ ] TTRDM-C08-T4 [api] Build the services behind the screens
-  - TTRDM-BR-066: When the filters are unchanged, go through the 7 submitted rows and count three things: rows with any non-blank action, rows marked 'D' and rows marked 'U'. The counts drive the 'only one action' and invalid-code checks.
-  - TTRDM-BR-067: Record the index of the top-most row marked 'D' or 'U' (0 if none) as the selected row in session state. Compare it with the selected row saved from the previous screen and set a 'selection changed' flag, which the F10 confirmation step uses.
-  - _Requirements: TTRDM-REQ-F-057, TTRDM-REQ-F-058_
-  - _Rules: TTRDM-BR-066, TTRDM-BR-067_
-  - _After: TTRDM-C08-T1, TTRDM-C08-T2, TTRDM-C08-T3_
-- [ ] TTRDM-C08-T5 [ui-modernization] Build the screen Transaction types (S-TRANTYPE-LIST)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-LIST.
-  - form "Filter transaction types"
-  - button "Edit description": One row action at a time, so the legacy errors 'Please select only 1 action' and 'Action code selected is invalid' cannot occur.
-  - button "Save"
-  - button "Delete"
-  - _Requirements: TTRDM-REQ-F-056, TTRDM-REQ-F-057, TTRDM-REQ-F-058, TTRDM-REQ-F-059, TTRDM-REQ-F-060, TTRDM-REQ-F-061, TTRDM-REQ-F-062, TTRDM-REQ-F-063, TTRDM-REQ-F-064_
-  - _Rules: TTRDM-BR-065, TTRDM-BR-066, TTRDM-BR-067, TTRDM-BR-068, TTRDM-BR-069, TTRDM-BR-070, TTRDM-BR-071, TTRDM-BR-072, TTRDM-BR-073_
-  - _After: TTRDM-C08-T2, TTRDM-C08-T3, TTRDM-C08-T4_
-- [ ] TTRDM-C08-T6 [test-generation] Write a test for every acceptance criterion
-  - 12 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-056, TTRDM-REQ-F-057, TTRDM-REQ-F-058, TTRDM-REQ-F-059, TTRDM-REQ-F-060, TTRDM-REQ-F-061, TTRDM-REQ-F-062, TTRDM-REQ-F-063, TTRDM-REQ-F-064_
-  - _Criteria: TTRDM-C08-AC-01, TTRDM-C08-AC-02, TTRDM-C08-AC-03, TTRDM-C08-AC-04, TTRDM-C08-AC-05, TTRDM-C08-AC-06, TTRDM-C08-AC-07, TTRDM-C08-AC-08, TTRDM-C08-AC-09, TTRDM-C08-AC-10, TTRDM-C08-AC-11, TTRDM-C08-AC-12_
-  - _After: TTRDM-C08-T1, TTRDM-C08-T2, TTRDM-C08-T3, TTRDM-C08-T4, TTRDM-C08-T5_
-
-## TTRDM-C09 Confirm and apply a list update or delete (draft)
-
-- [ ] TTRDM-C09-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSDB2RPY, CSDB2RWY, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-065, TTRDM-REQ-F-066, TTRDM-REQ-F-067, TTRDM-REQ-F-068, TTRDM-REQ-F-069, TTRDM-REQ-F-070, TTRDM-REQ-F-071, TTRDM-REQ-F-072, TTRDM-REQ-F-073, TTRDM-REQ-F-074, TTRDM-REQ-F-075, TTRDM-REQ-F-076, TTRDM-REQ-F-077_
-- [ ] TTRDM-C09-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-065, TTRDM-REQ-F-066, TTRDM-REQ-F-067, TTRDM-REQ-F-068, TTRDM-REQ-F-074, TTRDM-REQ-F-075_
-  - _Rules: TTRDM-BR-074, TTRDM-BR-075, TTRDM-BR-076, TTRDM-BR-077, TTRDM-BR-078, TTRDM-BR-084_
-  - _After: TTRDM-C09-T1_
-- [ ] TTRDM-C09-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: TTRDM-REQ-F-071, TTRDM-REQ-F-072, TTRDM-REQ-F-073, TTRDM-REQ-F-076, TTRDM-REQ-F-077, TTRDM-REQ-F-069, TTRDM-REQ-F-070_
-  - _Rules: TTRDM-BR-079, TTRDM-BR-080, TTRDM-BR-081, TTRDM-BR-082, TTRDM-BR-083, TTRDM-BR-085, TTRDM-BR-086_
-  - _After: TTRDM-C09-T1_
-- [ ] TTRDM-C09-T4 [ui-modernization] Build the screen Transaction types (S-TRANTYPE-LIST)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-LIST.
-  - dialog "Update this transaction type?"
-  - dialog "Delete this transaction type?"
-  - message "Change result"
-  - _Requirements: TTRDM-REQ-F-065, TTRDM-REQ-F-066, TTRDM-REQ-F-067, TTRDM-REQ-F-068, TTRDM-REQ-F-069, TTRDM-REQ-F-070, TTRDM-REQ-F-071, TTRDM-REQ-F-072, TTRDM-REQ-F-073, TTRDM-REQ-F-074, TTRDM-REQ-F-075, TTRDM-REQ-F-076, TTRDM-REQ-F-077_
-  - _Rules: TTRDM-BR-074, TTRDM-BR-075, TTRDM-BR-076, TTRDM-BR-077, TTRDM-BR-078, TTRDM-BR-079, TTRDM-BR-080, TTRDM-BR-081, TTRDM-BR-082, TTRDM-BR-083, TTRDM-BR-084, TTRDM-BR-085, TTRDM-BR-086_
-  - _After: TTRDM-C09-T2, TTRDM-C09-T3_
-- [ ] TTRDM-C09-T5 [test-generation] Write a test for every acceptance criterion
-  - 15 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-065, TTRDM-REQ-F-066, TTRDM-REQ-F-067, TTRDM-REQ-F-068, TTRDM-REQ-F-069, TTRDM-REQ-F-070, TTRDM-REQ-F-071, TTRDM-REQ-F-072, TTRDM-REQ-F-073, TTRDM-REQ-F-074, TTRDM-REQ-F-075, TTRDM-REQ-F-076, TTRDM-REQ-F-077_
-  - _Criteria: TTRDM-C09-AC-01, TTRDM-C09-AC-02, TTRDM-C09-AC-03, TTRDM-C09-AC-04, TTRDM-C09-AC-05, TTRDM-C09-AC-06, TTRDM-C09-AC-07, TTRDM-C09-AC-08, TTRDM-C09-AC-09, TTRDM-C09-AC-10, TTRDM-C09-AC-11, TTRDM-C09-AC-12, TTRDM-C09-AC-13, TTRDM-C09-AC-14, TTRDM-C09-AC-15_
-  - _After: TTRDM-C09-T1, TTRDM-C09-T2, TTRDM-C09-T3, TTRDM-C09-T4_
-
-## TTRDM-C10 Navigate from the transaction type list (draft)
+**Order of replacement:** 9 of 144, read-only. Read-only, so first: it touches reporting only; low risk. Follows Confirm and submit the report job: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
 
 - [ ] TTRDM-C10-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSDB2RPY, CSDB2RWY, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-078, TTRDM-REQ-F-079_
-- [ ] TTRDM-C10-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-078, TTRDM-REQ-F-079_
-  - _Rules: TTRDM-BR-087, TTRDM-BR-088_
-  - _After: TTRDM-C10-T1_
-- [ ] TTRDM-C10-T3 [ui-modernization] Build the screen Transaction types (S-TRANTYPE-LIST)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-LIST.
-  - button "Add transaction type"
-  - _Requirements: TTRDM-REQ-F-079_
-  - _Rules: TTRDM-BR-088_
-  - _After: TTRDM-C10-T2_
-- [ ] TTRDM-C10-T4 [ui-modernization] Build the screen Transaction type (S-TRANTYPE-EDIT)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-EDIT.
-  - link "Back to transaction types"
-  - _Requirements: TTRDM-REQ-F-078_
-  - _Rules: TTRDM-BR-087_
-  - _After: TTRDM-C10-T2_
-- [ ] TTRDM-C10-T5 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
-  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
-  - nav "Main navigation"
-  - _Requirements: TTRDM-REQ-F-078_
-  - _Rules: TTRDM-BR-087_
-  - _After: TTRDM-C10-T2_
-- [ ] TTRDM-C10-T6 [test-generation] Write a test for every acceptance criterion
-  - 2 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-078, TTRDM-REQ-F-079_
-  - _Criteria: TTRDM-C10-AC-01, TTRDM-C10-AC-02_
-  - _After: TTRDM-C10-T1, TTRDM-C10-T2, TTRDM-C10-T3, TTRDM-C10-T4, TTRDM-C10-T5_
-
-## TTRDM-C11 Look up a transaction type to maintain (draft)
-
-- [ ] TTRDM-C11-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y (see data-contracts.md).
+  - Stored records (file records, tables or entities): CSMSG02Y, TRANSACTION_TYPE, TRANSACTION_TYPE_CATEGORY (see data-contracts.md).
   - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-080, TTRDM-REQ-F-081, TTRDM-REQ-F-082, TTRDM-REQ-F-083, TTRDM-REQ-F-084, TTRDM-REQ-F-085, TTRDM-REQ-F-086, TTRDM-REQ-F-087, TTRDM-REQ-F-088, TTRDM-REQ-F-089, TTRDM-REQ-F-090_
-- [ ] TTRDM-C11-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - Ask the owner before carrying the historical artifacts: TTRDM-BR-102.
-  - _Requirements: TTRDM-REQ-F-080, TTRDM-REQ-F-081, TTRDM-REQ-F-082, TTRDM-REQ-F-084, TTRDM-REQ-F-088, TTRDM-REQ-F-089, TTRDM-REQ-F-090_
-  - _Rules: TTRDM-BR-089, TTRDM-BR-090, TTRDM-BR-091, TTRDM-BR-094, TTRDM-BR-098, TTRDM-BR-099, TTRDM-BR-100, TTRDM-BR-101, TTRDM-BR-102_
-  - _After: TTRDM-C11-T1_
-- [ ] TTRDM-C11-T3 [business-rules] Implement error handling and messages
+  - _Requirements: TTRDM-REQ-F-085, TTRDM-REQ-F-086, TTRDM-REQ-F-087, TTRDM-REQ-F-088, TTRDM-REQ-F-089, TTRDM-REQ-F-090, TTRDM-REQ-F-091, TTRDM-REQ-F-092_
+- [ ] TTRDM-C10-T2 [business-rules] Implement error handling and messages
   - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: TTRDM-REQ-F-083_
-  - _Rules: TTRDM-BR-092, TTRDM-BR-093_
-  - _After: TTRDM-C11-T1_
-- [ ] TTRDM-C11-T4 [api] Build the services behind the screens
-  - TTRDM-BR-095: Before each lookup by type code, clear the saved 'original' transaction type and the info message in the screen's session state, so that a failed lookup cannot leave the previous type's values behind.
-  - TTRDM-BR-096: Look up the transaction type by its primary key (the two-digit type code). On a hit, set a 'found' flag and keep the code and description as the values on file, used for display and change detection.
-  - TTRDM-BR-097: On a successful lookup, save the stored code and description, at its full stored length, as the 'original' snapshot in session state; later edits are compared against it. When the lookup finds nothing or fails, save no snapshot.
-  - TTRDM-BR-100: In the not-found state, if the same code is submitted again without F5, keep the code and description already in session state and ignore the posted form values, including any typed description, before the code is looked up again.
-  - _Requirements: TTRDM-REQ-F-085, TTRDM-REQ-F-086, TTRDM-REQ-F-087_
-  - _Rules: TTRDM-BR-095, TTRDM-BR-096, TTRDM-BR-097_
-  - _After: TTRDM-C11-T1, TTRDM-C11-T2, TTRDM-C11-T3_
-- [ ] TTRDM-C11-T5 [ui-modernization] Build the screen Transaction type (S-TRANTYPE-EDIT)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-EDIT.
+  - _Requirements: TTRDM-REQ-F-085, TTRDM-REQ-F-086, TTRDM-REQ-F-087, TTRDM-REQ-F-088, TTRDM-REQ-F-089, TTRDM-REQ-F-090, TTRDM-REQ-F-091, TTRDM-REQ-F-092_
+  - _Rules: TTRDM-BR-108, TTRDM-BR-109, TTRDM-BR-110, TTRDM-BR-111, TTRDM-BR-112, TTRDM-BR-113, TTRDM-BR-114, TTRDM-BR-115, TTRDM-BR-116, TTRDM-BR-117, TTRDM-BR-118_
+  - _After: TTRDM-C10-T1_
+- [ ] TTRDM-C10-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: TTRDM-REQ-F-085, TTRDM-REQ-F-086, TTRDM-REQ-F-087, TTRDM-REQ-F-088, TTRDM-REQ-F-089, TTRDM-REQ-F-090, TTRDM-REQ-F-091, TTRDM-REQ-F-092_
+  - _Rules: TTRDM-BR-108, TTRDM-BR-109, TTRDM-BR-110, TTRDM-BR-111, TTRDM-BR-112, TTRDM-BR-113, TTRDM-BR-114, TTRDM-BR-115, TTRDM-BR-116, TTRDM-BR-117, TTRDM-BR-118_
+  - _After: TTRDM-C10-T1, TTRDM-C10-T2_
+- [ ] TTRDM-C10-T4 [ui-modernization] Build the screen Transaction type details (S-TRANTYPE-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-TRANTYPE-DETAIL.
   - form "Find a transaction type"
-  - text "Type code": Required; a number other than zero. Messages: 'Enter a type code.' (legacy 'Tran Type code must be supplied.'), 'Type code must be a number.' (legacy 'Tran Type code must be numeric.'), 'Type code must not be 00.' (legacy 'Tran Type code must not be zero.'). Only the first problem is shown.
-  - button "Find"
-  - message "Type not on file": Code must exist to change or delete: 'No transaction type with this code.' (legacy 'No record found for this key in database')
-  - button "Add as new type"
-  - _Requirements: TTRDM-REQ-F-080, TTRDM-REQ-F-081, TTRDM-REQ-F-082, TTRDM-REQ-F-083, TTRDM-REQ-F-084, TTRDM-REQ-F-085, TTRDM-REQ-F-086, TTRDM-REQ-F-087, TTRDM-REQ-F-088, TTRDM-REQ-F-089, TTRDM-REQ-F-090_
-  - _Rules: TTRDM-BR-089, TTRDM-BR-090, TTRDM-BR-091, TTRDM-BR-092, TTRDM-BR-093, TTRDM-BR-094, TTRDM-BR-095, TTRDM-BR-096, TTRDM-BR-097, TTRDM-BR-098, TTRDM-BR-099, TTRDM-BR-100, TTRDM-BR-101, TTRDM-BR-102_
-  - _After: TTRDM-C11-T2, TTRDM-C11-T3, TTRDM-C11-T4_
-- [ ] TTRDM-C11-T6 [test-generation] Write a test for every acceptance criterion
-  - 11 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-080, TTRDM-REQ-F-081, TTRDM-REQ-F-082, TTRDM-REQ-F-083, TTRDM-REQ-F-084, TTRDM-REQ-F-085, TTRDM-REQ-F-086, TTRDM-REQ-F-087, TTRDM-REQ-F-088, TTRDM-REQ-F-089, TTRDM-REQ-F-090_
-  - _Criteria: TTRDM-C11-AC-01, TTRDM-C11-AC-02, TTRDM-C11-AC-03, TTRDM-C11-AC-04, TTRDM-C11-AC-05, TTRDM-C11-AC-06, TTRDM-C11-AC-07, TTRDM-C11-AC-08, TTRDM-C11-AC-09, TTRDM-C11-AC-10, TTRDM-C11-AC-11_
-  - _After: TTRDM-C11-T1, TTRDM-C11-T2, TTRDM-C11-T3, TTRDM-C11-T4, TTRDM-C11-T5_
+  - button "Add this transaction type"
+  - text "Description": Required: 'Transaction Desc must be supplied.'; letters, digits and spaces only: 'Transaction Desc can have numbers or alphabets only.'; must differ from the stored value ignoring case and surrounding spaces, else 'No change detected with respect to database values.'. Shown under the field; nothing is saved until fixed.
+  - button "Cancel"
+  - message "Result": Save: 'Could not lock record for update' - Changes unsuccessful, try again; 'Error updating: TRANSACTION_TYPE Table. SQLCODE:<code>:<database text>'; 'Error inserting record into: TRANSACTION_TYPE Table. SQLCODE:<code>:<database text>'. Delete: 'Please delete associated child records first:SQLCODE' with the detail - remove the type's categories first; 'Delete failed with message:SQLCODE :' with the detail - Changes unsuccessful.
+  - _Requirements: TTRDM-REQ-F-085, TTRDM-REQ-F-086, TTRDM-REQ-F-087, TTRDM-REQ-F-088, TTRDM-REQ-F-089, TTRDM-REQ-F-090, TTRDM-REQ-F-091, TTRDM-REQ-F-092_
+  - _Rules: TTRDM-BR-108, TTRDM-BR-109, TTRDM-BR-110, TTRDM-BR-111, TTRDM-BR-112, TTRDM-BR-113, TTRDM-BR-114, TTRDM-BR-115, TTRDM-BR-116, TTRDM-BR-117, TTRDM-BR-118_
+  - _After: TTRDM-C10-T2, TTRDM-C10-T3_
+- [ ] TTRDM-C10-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 12 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TTRDM-C10.json: 14 cases, 5 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-085, TTRDM-REQ-F-086, TTRDM-REQ-F-087, TTRDM-REQ-F-088, TTRDM-REQ-F-089, TTRDM-REQ-F-090, TTRDM-REQ-F-091, TTRDM-REQ-F-092_
+  - _Criteria: TTRDM-C10-AC-01, TTRDM-C10-AC-02, TTRDM-C10-AC-03, TTRDM-C10-AC-04, TTRDM-C10-AC-05, TTRDM-C10-AC-06, TTRDM-C10-AC-07, TTRDM-C10-AC-08, TTRDM-C10-AC-09, TTRDM-C10-AC-10, TTRDM-C10-AC-11, TTRDM-C10-AC-12_
+  - _Golden cases: TTRDM-C10-GD-01, TTRDM-C10-GD-02, TTRDM-C10-GD-03, TTRDM-C10-GD-04, TTRDM-C10-GD-05, TTRDM-C10-GD-06, TTRDM-C10-GD-07, TTRDM-C10-GD-08, TTRDM-C10-GD-09, TTRDM-C10-GD-10, TTRDM-C10-GD-11, TTRDM-C10-GD-12, TTRDM-C10-GD-13, TTRDM-C10-GD-14_
+  - _After: TTRDM-C10-T1, TTRDM-C10-T2, TTRDM-C10-T3, TTRDM-C10-T4_
 
-## TTRDM-C12 Show maintenance screen values and messages (draft)
+## TTRDM-C12 Find a transaction type to maintain (draft)
+
+**Order of replacement:** 10 of 144, read-only. Read-only, so first: it touches nothing on the list; low risk. Follows Confirm and submit the report job: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
 
 - [ ] TTRDM-C12-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y (see data-contracts.md).
+  - Stored records (file records, tables or entities): CSMSG02Y, TRANSACTION_TYPE, TRANSACTION_TYPE_CATEGORY (see data-contracts.md).
   - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-091, TTRDM-REQ-F-092, TTRDM-REQ-F-093, TTRDM-REQ-F-094, TTRDM-REQ-F-095, TTRDM-REQ-F-096, TTRDM-REQ-F-097, TTRDM-REQ-F-098, TTRDM-REQ-F-099_
+  - _Requirements: TTRDM-REQ-F-095, TTRDM-REQ-F-096, TTRDM-REQ-F-097, TTRDM-REQ-F-098, TTRDM-REQ-F-099, TTRDM-REQ-F-100, TTRDM-REQ-F-101, TTRDM-REQ-F-102, TTRDM-REQ-F-103, TTRDM-REQ-F-104, TTRDM-REQ-F-105, TTRDM-REQ-F-106_
 - [ ] TTRDM-C12-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-098_
-  - _Rules: TTRDM-BR-109_
+  - _Requirements: TTRDM-REQ-F-098, TTRDM-REQ-F-099, TTRDM-REQ-F-100, TTRDM-REQ-F-101, TTRDM-REQ-F-103, TTRDM-REQ-F-105_
+  - _Rules: TTRDM-BR-124, TTRDM-BR-125, TTRDM-BR-126, TTRDM-BR-127, TTRDM-BR-129, TTRDM-BR-131_
   - _After: TTRDM-C12-T1_
 - [ ] TTRDM-C12-T3 [business-rules] Implement error handling and messages
   - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: TTRDM-REQ-F-091, TTRDM-REQ-F-092, TTRDM-REQ-F-093, TTRDM-REQ-F-094, TTRDM-REQ-F-095, TTRDM-REQ-F-096, TTRDM-REQ-F-097_
-  - _Rules: TTRDM-BR-093, TTRDM-BR-103, TTRDM-BR-104, TTRDM-BR-105, TTRDM-BR-106, TTRDM-BR-107, TTRDM-BR-108_
+  - _Requirements: TTRDM-REQ-F-106, TTRDM-REQ-F-095, TTRDM-REQ-F-096, TTRDM-REQ-F-102_
+  - _Rules: TTRDM-BR-121, TTRDM-BR-122, TTRDM-BR-128, TTRDM-BR-132_
   - _After: TTRDM-C12-T1_
 - [ ] TTRDM-C12-T4 [api] Build the services behind the screens
-  - TTRDM-BR-110: The maintenance screen handler has a default path for actions without a dedicated handler (exit, first entry, delete, save, cancel, or a key not allowed in the current state): bind the posted form, validate it, work out the next state, and render the screen again.
-  - TTRDM-BR-111: Route each request on the pair (action pressed, current screen state). Any pair without a specific handler falls through to the default: bind and validate the input, decide the next action, render again. A state machine with an explicit fallback transition is the natural way to build this.
-  - _Requirements: TTRDM-REQ-F-099_
-  - _Rules: TTRDM-BR-110, TTRDM-BR-111_
+  - TTRDM-BR-123: Input normalisation for the code field: trim the entry and map '*' or blank to 'not supplied' before validation (same helper as the list's description field).
+  - TTRDM-BR-130: Hold the fetched code and description in the editing session as the original values (blank when not found); later change detection and the delete use these originals rather than the screen values, and can serve as an optimistic-concurrency check.
+  - _Requirements: TTRDM-REQ-F-097, TTRDM-REQ-F-104_
+  - _Rules: TTRDM-BR-123, TTRDM-BR-130_
   - _After: TTRDM-C12-T1, TTRDM-C12-T2, TTRDM-C12-T3_
-- [ ] TTRDM-C12-T5 [ui-modernization] Build the screen Transaction types (S-TRANTYPE-LIST)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-LIST.
-  - table "Transaction types"
-  - _Requirements: TTRDM-REQ-F-095_
-  - _Rules: TTRDM-BR-106_
-  - _After: TTRDM-C12-T2, TTRDM-C12-T3, TTRDM-C12-T4_
-- [ ] TTRDM-C12-T6 [ui-modernization] Build the screen Transaction type (S-TRANTYPE-EDIT)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-EDIT.
+- [ ] TTRDM-C12-T5 [ui-modernization] Build the screen Transaction type details (S-TRANTYPE-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-TRANTYPE-DETAIL.
   - form "Find a transaction type"
-  - text "Description": Required; letters, digits and spaces only. Messages: 'Enter a description.' (legacy 'Transaction Desc must be supplied.'), 'Description can only contain letters, digits and spaces.' (legacy 'Transaction Desc can have numbers or alphabets only.')
-  - button "Save": Actions not available in the current step are disabled rather than rejected (legacy 'Invalid key pressed').
-  - button "Cancel"
-  - _Requirements: TTRDM-REQ-F-091, TTRDM-REQ-F-092, TTRDM-REQ-F-093, TTRDM-REQ-F-094, TTRDM-REQ-F-095, TTRDM-REQ-F-096, TTRDM-REQ-F-097, TTRDM-REQ-F-098, TTRDM-REQ-F-099_
-  - _Rules: TTRDM-BR-093, TTRDM-BR-103, TTRDM-BR-104, TTRDM-BR-105, TTRDM-BR-106, TTRDM-BR-107, TTRDM-BR-108, TTRDM-BR-109, TTRDM-BR-110, TTRDM-BR-111_
+  - text "Transaction type code": Required: 'Tran Type code must be supplied.'; digits only: 'Tran Type code must be numeric.'; not zero: 'Tran Type code must not be zero.' Shown under the field with the field marked in error; only the first failing check is shown.
+  - button "Find"
+  - message "Not on file": 'No record found for this key in database' - add it or change the code; if the table cannot be read: 'Error accessing: TRANSACTION_TYPE table. SQLCODE:' with the code and text.
+  - _Requirements: TTRDM-REQ-F-095, TTRDM-REQ-F-096, TTRDM-REQ-F-097, TTRDM-REQ-F-098, TTRDM-REQ-F-099, TTRDM-REQ-F-100, TTRDM-REQ-F-101, TTRDM-REQ-F-102, TTRDM-REQ-F-103, TTRDM-REQ-F-104, TTRDM-REQ-F-105, TTRDM-REQ-F-106_
+  - _Rules: TTRDM-BR-121, TTRDM-BR-122, TTRDM-BR-123, TTRDM-BR-124, TTRDM-BR-125, TTRDM-BR-126, TTRDM-BR-127, TTRDM-BR-128, TTRDM-BR-129, TTRDM-BR-130, TTRDM-BR-131, TTRDM-BR-132_
   - _After: TTRDM-C12-T2, TTRDM-C12-T3, TTRDM-C12-T4_
-- [ ] TTRDM-C12-T7 [test-generation] Write a test for every acceptance criterion
-  - 12 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-091, TTRDM-REQ-F-092, TTRDM-REQ-F-093, TTRDM-REQ-F-094, TTRDM-REQ-F-095, TTRDM-REQ-F-096, TTRDM-REQ-F-097, TTRDM-REQ-F-098, TTRDM-REQ-F-099_
-  - _Criteria: TTRDM-C12-AC-01, TTRDM-C12-AC-02, TTRDM-C12-AC-03, TTRDM-C12-AC-04, TTRDM-C12-AC-05, TTRDM-C12-AC-06, TTRDM-C12-AC-07, TTRDM-C12-AC-08, TTRDM-C12-AC-09, TTRDM-C12-AC-10, TTRDM-C12-AC-11, TTRDM-C12-AC-12_
+- [ ] TTRDM-C12-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - link "Find or add a transaction type"
+  - _Requirements: TTRDM-REQ-F-095_
+  - _Rules: TTRDM-BR-121_
+  - _After: TTRDM-C12-T2, TTRDM-C12-T3, TTRDM-C12-T4_
+- [ ] TTRDM-C12-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 16 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TTRDM-C12.json: 9 cases, 4 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-095, TTRDM-REQ-F-096, TTRDM-REQ-F-097, TTRDM-REQ-F-098, TTRDM-REQ-F-099, TTRDM-REQ-F-100, TTRDM-REQ-F-101, TTRDM-REQ-F-102, TTRDM-REQ-F-103, TTRDM-REQ-F-104, TTRDM-REQ-F-105, TTRDM-REQ-F-106_
+  - _Criteria: TTRDM-C12-AC-01, TTRDM-C12-AC-02, TTRDM-C12-AC-03, TTRDM-C12-AC-04, TTRDM-C12-AC-05, TTRDM-C12-AC-06, TTRDM-C12-AC-07, TTRDM-C12-AC-08, TTRDM-C12-AC-09, TTRDM-C12-AC-10, TTRDM-C12-AC-11, TTRDM-C12-AC-12, TTRDM-C12-AC-13, TTRDM-C12-AC-14, TTRDM-C12-AC-15, TTRDM-C12-AC-16_
+  - _Golden cases: TTRDM-C12-GD-01, TTRDM-C12-GD-02, TTRDM-C12-GD-03, TTRDM-C12-GD-04, TTRDM-C12-GD-05, TTRDM-C12-GD-06, TTRDM-C12-GD-07, TTRDM-C12-GD-08, TTRDM-C12-GD-09_
   - _After: TTRDM-C12-T1, TTRDM-C12-T2, TTRDM-C12-T3, TTRDM-C12-T4, TTRDM-C12-T5, TTRDM-C12-T6_
 
-## TTRDM-C13 Detect changes to a fetched transaction type (draft)
+## TTRDM-C16 Navigate the maintenance screen with function keys (draft)
 
-- [ ] TTRDM-C13-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-100, TTRDM-REQ-F-101, TTRDM-REQ-F-102_
-- [ ] TTRDM-C13-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-100, TTRDM-REQ-F-101, TTRDM-REQ-F-102_
-  - _Rules: TTRDM-BR-112, TTRDM-BR-113, TTRDM-BR-114, TTRDM-BR-115_
-  - _After: TTRDM-C13-T1_
-- [ ] TTRDM-C13-T3 [ui-modernization] Build the screen Transaction type (S-TRANTYPE-EDIT)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-EDIT.
-  - message "No changes": Description must differ from the stored value (ignoring case and surrounding spaces): 'No changes to save.' (legacy 'No change detected with respect to values fetched.')
-  - _Requirements: TTRDM-REQ-F-100, TTRDM-REQ-F-101, TTRDM-REQ-F-102_
-  - _Rules: TTRDM-BR-112, TTRDM-BR-113, TTRDM-BR-114, TTRDM-BR-115_
-  - _After: TTRDM-C13-T2_
-- [ ] TTRDM-C13-T4 [test-generation] Write a test for every acceptance criterion
-  - 6 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-100, TTRDM-REQ-F-101, TTRDM-REQ-F-102_
-  - _Criteria: TTRDM-C13-AC-01, TTRDM-C13-AC-02, TTRDM-C13-AC-03, TTRDM-C13-AC-04, TTRDM-C13-AC-05, TTRDM-C13-AC-06_
-  - _After: TTRDM-C13-T1, TTRDM-C13-T2, TTRDM-C13-T3_
-
-## TTRDM-C14 Cancel a pending maintenance change (draft)
-
-- [ ] TTRDM-C14-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-103, TTRDM-REQ-F-104, TTRDM-REQ-F-105_
-- [ ] TTRDM-C14-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - Ask the owner before carrying the historical artifacts: TTRDM-BR-118.
-  - _Requirements: TTRDM-REQ-F-103, TTRDM-REQ-F-104, TTRDM-REQ-F-105_
-  - _Rules: TTRDM-BR-116, TTRDM-BR-117, TTRDM-BR-118_
-  - _After: TTRDM-C14-T1_
-- [ ] TTRDM-C14-T3 [ui-modernization] Build the screen Transaction type (S-TRANTYPE-EDIT)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-EDIT.
-  - button "Cancel"
-  - dialog "Save this transaction type?"
-  - dialog "Delete this transaction type?"
-  - _Requirements: TTRDM-REQ-F-103, TTRDM-REQ-F-104, TTRDM-REQ-F-105_
-  - _Rules: TTRDM-BR-116, TTRDM-BR-117, TTRDM-BR-118_
-  - _After: TTRDM-C14-T2_
-- [ ] TTRDM-C14-T4 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-103, TTRDM-REQ-F-104, TTRDM-REQ-F-105_
-  - _Criteria: TTRDM-C14-AC-01, TTRDM-C14-AC-02, TTRDM-C14-AC-03_
-  - _After: TTRDM-C14-T1, TTRDM-C14-T2, TTRDM-C14-T3_
-
-## TTRDM-C15 Exit the maintenance screen (draft)
-
-- [ ] TTRDM-C15-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-106, TTRDM-REQ-F-107_
-- [ ] TTRDM-C15-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-107_
-  - _Rules: TTRDM-BR-120_
-  - _After: TTRDM-C15-T1_
-- [ ] TTRDM-C15-T3 [api] Build the services behind the screens
-  - TTRDM-BR-119: The exit action has to close any open database transaction with a commit before it navigates. The target is the calling screen recorded in the user's session, or the Admin menu when none is recorded. The new application needs a session-held 'return to' value and a default route to the Admin menu.
-  - _Requirements: TTRDM-REQ-F-106_
-  - _Rules: TTRDM-BR-119_
-  - _After: TTRDM-C15-T1, TTRDM-C15-T2_
-- [ ] TTRDM-C15-T4 [ui-modernization] Build the screen Transaction type (S-TRANTYPE-EDIT)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-EDIT.
-  - link "Back to transaction types"
-  - _Requirements: TTRDM-REQ-F-106, TTRDM-REQ-F-107_
-  - _Rules: TTRDM-BR-119, TTRDM-BR-120_
-  - _After: TTRDM-C15-T2, TTRDM-C15-T3_
-- [ ] TTRDM-C15-T5 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
-  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
-  - link "Maintain a transaction type"
-  - _Requirements: TTRDM-REQ-F-107_
-  - _Rules: TTRDM-BR-120_
-  - _After: TTRDM-C15-T2, TTRDM-C15-T3_
-- [ ] TTRDM-C15-T6 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-106, TTRDM-REQ-F-107_
-  - _Criteria: TTRDM-C15-AC-01, TTRDM-C15-AC-02, TTRDM-C15-AC-03_
-  - _After: TTRDM-C15-T1, TTRDM-C15-T2, TTRDM-C15-T3, TTRDM-C15-T4, TTRDM-C15-T5_
-
-## TTRDM-C16 Find a transaction type to maintain (draft)
+**Order of replacement:** 11 of 144, read-only. Read-only, so first: it touches nothing on the list; low risk. Follows Confirm and submit the report job: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
 
 - [ ] TTRDM-C16-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y (see data-contracts.md).
+  - Stored records (file records, tables or entities): CSMSG02Y, TRANSACTION_TYPE, TRANSACTION_TYPE_CATEGORY (see data-contracts.md).
   - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-108, TTRDM-REQ-F-109, TTRDM-REQ-F-110, TTRDM-REQ-F-111, TTRDM-REQ-F-112, TTRDM-REQ-F-113, TTRDM-REQ-F-114, TTRDM-REQ-F-115, TTRDM-REQ-F-116_
+  - _Requirements: TTRDM-REQ-F-124, TTRDM-REQ-F-125, TTRDM-REQ-F-126, TTRDM-REQ-F-127, TTRDM-REQ-F-128, TTRDM-REQ-F-129, TTRDM-REQ-F-130_
 - [ ] TTRDM-C16-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-110, TTRDM-REQ-F-111, TTRDM-REQ-F-112, TTRDM-REQ-F-113, TTRDM-REQ-F-115, TTRDM-REQ-F-116_
-  - _Rules: TTRDM-BR-123, TTRDM-BR-124, TTRDM-BR-125, TTRDM-BR-126, TTRDM-BR-128, TTRDM-BR-129_
+  - _Requirements: TTRDM-REQ-F-125, TTRDM-REQ-F-126, TTRDM-REQ-F-129, TTRDM-REQ-F-130_
+  - _Rules: TTRDM-BR-153, TTRDM-BR-154, TTRDM-BR-157, TTRDM-BR-158_
   - _After: TTRDM-C16-T1_
-- [ ] TTRDM-C16-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: TTRDM-REQ-F-108, TTRDM-REQ-F-114_
-  - _Rules: TTRDM-BR-121, TTRDM-BR-127_
-  - _After: TTRDM-C16-T1_
-- [ ] TTRDM-C16-T4 [api] Build the services behind the screens
-  - TTRDM-BR-122: Code validation needs to run before the lookup, as a step in the search action. It applies only when the screen is neither adding a new record nor waiting for confirmation of changes. In those two modes, an Enter press must not re-validate the search code or look it up again.
-  - _Requirements: TTRDM-REQ-F-109_
-  - _Rules: TTRDM-BR-122_
-  - _After: TTRDM-C16-T1, TTRDM-C16-T2, TTRDM-C16-T3_
-- [ ] TTRDM-C16-T5 [ui-modernization] Build the screen Transaction type (S-TRANTYPE-EDIT)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-EDIT.
-  - form "Find a transaction type"
-  - text "Type code": Required; a number other than zero. Messages: 'Enter a type code.' (legacy 'Tran Type code must be supplied.'), 'Type code must be a number.' (legacy 'Tran Type code must be numeric.'), 'Type code must not be 00.' (legacy 'Tran Type code must not be zero.'). Only the first problem is shown.
-  - button "Find"
-  - _Requirements: TTRDM-REQ-F-108, TTRDM-REQ-F-109, TTRDM-REQ-F-110, TTRDM-REQ-F-111, TTRDM-REQ-F-112, TTRDM-REQ-F-113, TTRDM-REQ-F-114, TTRDM-REQ-F-115, TTRDM-REQ-F-116_
-  - _Rules: TTRDM-BR-121, TTRDM-BR-122, TTRDM-BR-123, TTRDM-BR-124, TTRDM-BR-125, TTRDM-BR-126, TTRDM-BR-127, TTRDM-BR-128, TTRDM-BR-129_
-  - _After: TTRDM-C16-T2, TTRDM-C16-T3, TTRDM-C16-T4_
-- [ ] TTRDM-C16-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
-  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
-  - link "Maintain a transaction type"
-  - _Requirements: TTRDM-REQ-F-108_
-  - _Rules: TTRDM-BR-121_
-  - _After: TTRDM-C16-T2, TTRDM-C16-T3, TTRDM-C16-T4_
-- [ ] TTRDM-C16-T7 [test-generation] Write a test for every acceptance criterion
-  - 12 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-108, TTRDM-REQ-F-109, TTRDM-REQ-F-110, TTRDM-REQ-F-111, TTRDM-REQ-F-112, TTRDM-REQ-F-113, TTRDM-REQ-F-114, TTRDM-REQ-F-115, TTRDM-REQ-F-116_
-  - _Criteria: TTRDM-C16-AC-01, TTRDM-C16-AC-02, TTRDM-C16-AC-03, TTRDM-C16-AC-04, TTRDM-C16-AC-05, TTRDM-C16-AC-06, TTRDM-C16-AC-07, TTRDM-C16-AC-08, TTRDM-C16-AC-09, TTRDM-C16-AC-10, TTRDM-C16-AC-11, TTRDM-C16-AC-12_
-  - _After: TTRDM-C16-T1, TTRDM-C16-T2, TTRDM-C16-T3, TTRDM-C16-T4, TTRDM-C16-T5, TTRDM-C16-T6_
-
-## TTRDM-C17 Change a transaction type description (draft)
-
-- [ ] TTRDM-C17-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-117, TTRDM-REQ-F-118, TTRDM-REQ-F-119, TTRDM-REQ-F-120, TTRDM-REQ-F-121, TTRDM-REQ-F-122, TTRDM-REQ-F-123, TTRDM-REQ-F-124, TTRDM-REQ-F-125, TTRDM-REQ-F-126, TTRDM-REQ-F-127, TTRDM-REQ-F-128, TTRDM-REQ-F-129_
-- [ ] TTRDM-C17-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-117, TTRDM-REQ-F-119, TTRDM-REQ-F-120, TTRDM-REQ-F-121, TTRDM-REQ-F-122, TTRDM-REQ-F-123, TTRDM-REQ-F-124, TTRDM-REQ-F-125, TTRDM-REQ-F-127, TTRDM-REQ-F-128, TTRDM-REQ-F-129_
-  - _Rules: TTRDM-BR-130, TTRDM-BR-132, TTRDM-BR-133, TTRDM-BR-134, TTRDM-BR-135, TTRDM-BR-136, TTRDM-BR-137, TTRDM-BR-138, TTRDM-BR-139, TTRDM-BR-141, TTRDM-BR-142_
-  - _After: TTRDM-C17-T1_
-- [ ] TTRDM-C17-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: TTRDM-REQ-F-126_
-  - _Rules: TTRDM-BR-140_
-  - _After: TTRDM-C17-T1_
-- [ ] TTRDM-C17-T4 [api] Build the services behind the screens
-  - TTRDM-BR-131: Description input needs normalising before validation and comparison. Remove leading and trailing spaces, and treat an empty value or a lone '*' as 'not supplied' (null). Validation then sees a missing description rather than a literal '*' or blanks.
-  - _Requirements: TTRDM-REQ-F-118_
-  - _Rules: TTRDM-BR-131_
-  - _After: TTRDM-C17-T1, TTRDM-C17-T2, TTRDM-C17-T3_
-- [ ] TTRDM-C17-T5 [ui-modernization] Build the screen Transaction type (S-TRANTYPE-EDIT)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-EDIT.
-  - text "Description": Required; letters, digits and spaces only. Messages: 'Enter a description.' (legacy 'Transaction Desc must be supplied.'), 'Description can only contain letters, digits and spaces.' (legacy 'Transaction Desc can have numbers or alphabets only.')
-  - message "No changes": Description must differ from the stored value (ignoring case and surrounding spaces): 'No changes to save.' (legacy 'No change detected with respect to values fetched.')
-  - button "Save": Actions not available in the current step are disabled rather than rejected (legacy 'Invalid key pressed').
-  - dialog "Save this transaction type?"
-  - message "Result"
-  - _Requirements: TTRDM-REQ-F-117, TTRDM-REQ-F-118, TTRDM-REQ-F-119, TTRDM-REQ-F-120, TTRDM-REQ-F-121, TTRDM-REQ-F-122, TTRDM-REQ-F-123, TTRDM-REQ-F-124, TTRDM-REQ-F-125, TTRDM-REQ-F-126, TTRDM-REQ-F-127, TTRDM-REQ-F-128, TTRDM-REQ-F-129_
-  - _Rules: TTRDM-BR-130, TTRDM-BR-131, TTRDM-BR-132, TTRDM-BR-133, TTRDM-BR-134, TTRDM-BR-135, TTRDM-BR-136, TTRDM-BR-137, TTRDM-BR-138, TTRDM-BR-139, TTRDM-BR-140, TTRDM-BR-141, TTRDM-BR-142_
-  - _After: TTRDM-C17-T2, TTRDM-C17-T3, TTRDM-C17-T4_
-- [ ] TTRDM-C17-T6 [test-generation] Write a test for every acceptance criterion
-  - 14 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-117, TTRDM-REQ-F-118, TTRDM-REQ-F-119, TTRDM-REQ-F-120, TTRDM-REQ-F-121, TTRDM-REQ-F-122, TTRDM-REQ-F-123, TTRDM-REQ-F-124, TTRDM-REQ-F-125, TTRDM-REQ-F-126, TTRDM-REQ-F-127, TTRDM-REQ-F-128, TTRDM-REQ-F-129_
-  - _Criteria: TTRDM-C17-AC-01, TTRDM-C17-AC-02, TTRDM-C17-AC-03, TTRDM-C17-AC-04, TTRDM-C17-AC-05, TTRDM-C17-AC-06, TTRDM-C17-AC-07, TTRDM-C17-AC-08, TTRDM-C17-AC-09, TTRDM-C17-AC-10, TTRDM-C17-AC-11, TTRDM-C17-AC-12, TTRDM-C17-AC-13, TTRDM-C17-AC-14_
-  - _After: TTRDM-C17-T1, TTRDM-C17-T2, TTRDM-C17-T3, TTRDM-C17-T4, TTRDM-C17-T5_
-
-## TTRDM-C18 Add a new transaction type (draft)
-
-- [ ] TTRDM-C18-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-130, TTRDM-REQ-F-131, TTRDM-REQ-F-132_
-- [ ] TTRDM-C18-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-130, TTRDM-REQ-F-131_
-  - _Rules: TTRDM-BR-143, TTRDM-BR-144_
-  - _After: TTRDM-C18-T1_
-- [ ] TTRDM-C18-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: TTRDM-REQ-F-132_
-  - _Rules: TTRDM-BR-140_
-  - _After: TTRDM-C18-T1_
-- [ ] TTRDM-C18-T4 [ui-modernization] Build the screen Transaction type (S-TRANTYPE-EDIT)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-EDIT.
-  - button "Add as new type"
-  - dialog "Save this transaction type?"
-  - message "Result"
-  - _Requirements: TTRDM-REQ-F-130, TTRDM-REQ-F-131, TTRDM-REQ-F-132_
-  - _Rules: TTRDM-BR-140, TTRDM-BR-143, TTRDM-BR-144_
-  - _After: TTRDM-C18-T2, TTRDM-C18-T3_
-- [ ] TTRDM-C18-T5 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-130, TTRDM-REQ-F-131, TTRDM-REQ-F-132_
-  - _Criteria: TTRDM-C18-AC-01, TTRDM-C18-AC-02, TTRDM-C18-AC-03_
-  - _After: TTRDM-C18-T1, TTRDM-C18-T2, TTRDM-C18-T3, TTRDM-C18-T4_
-
-## TTRDM-C19 Delete a transaction type (draft)
-
-- [ ] TTRDM-C19-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-133, TTRDM-REQ-F-134, TTRDM-REQ-F-135, TTRDM-REQ-F-136, TTRDM-REQ-F-137, TTRDM-REQ-F-138, TTRDM-REQ-F-139_
-- [ ] TTRDM-C19-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-133, TTRDM-REQ-F-134, TTRDM-REQ-F-135, TTRDM-REQ-F-138_
-  - _Rules: TTRDM-BR-145, TTRDM-BR-146, TTRDM-BR-147, TTRDM-BR-150_
-  - _After: TTRDM-C19-T1_
-- [ ] TTRDM-C19-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: TTRDM-REQ-F-136, TTRDM-REQ-F-137, TTRDM-REQ-F-139_
-  - _Rules: TTRDM-BR-148, TTRDM-BR-149, TTRDM-BR-151_
-  - _After: TTRDM-C19-T1_
-- [ ] TTRDM-C19-T4 [ui-modernization] Build the screen Transaction type (S-TRANTYPE-EDIT)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-EDIT.
-  - button "Delete"
-  - dialog "Delete this transaction type?"
-  - message "Result"
-  - _Requirements: TTRDM-REQ-F-133, TTRDM-REQ-F-134, TTRDM-REQ-F-135, TTRDM-REQ-F-136, TTRDM-REQ-F-137, TTRDM-REQ-F-138, TTRDM-REQ-F-139_
-  - _Rules: TTRDM-BR-145, TTRDM-BR-146, TTRDM-BR-147, TTRDM-BR-148, TTRDM-BR-149, TTRDM-BR-150, TTRDM-BR-151_
-  - _After: TTRDM-C19-T2, TTRDM-C19-T3_
-- [ ] TTRDM-C19-T5 [test-generation] Write a test for every acceptance criterion
-  - 7 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-133, TTRDM-REQ-F-134, TTRDM-REQ-F-135, TTRDM-REQ-F-136, TTRDM-REQ-F-137, TTRDM-REQ-F-138, TTRDM-REQ-F-139_
-  - _Criteria: TTRDM-C19-AC-01, TTRDM-C19-AC-02, TTRDM-C19-AC-03, TTRDM-C19-AC-04, TTRDM-C19-AC-05, TTRDM-C19-AC-06, TTRDM-C19-AC-07_
-  - _After: TTRDM-C19-T1, TTRDM-C19-T2, TTRDM-C19-T3, TTRDM-C19-T4_
-
-## TTRDM-C20 Control maintenance screen keys and flow (draft)
-
-- [ ] TTRDM-C20-T1 [data] Model the data the capability reads and writes
-  - File records: CSMSG02Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
-  - _Requirements: TTRDM-REQ-F-140, TTRDM-REQ-F-141, TTRDM-REQ-F-142, TTRDM-REQ-F-143, TTRDM-REQ-F-144_
-- [ ] TTRDM-C20-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-140, TTRDM-REQ-F-141, TTRDM-REQ-F-142, TTRDM-REQ-F-143_
-  - _Rules: TTRDM-BR-152, TTRDM-BR-153, TTRDM-BR-154, TTRDM-BR-155_
-  - _After: TTRDM-C20-T1_
-- [ ] TTRDM-C20-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: TTRDM-REQ-F-144_
-  - _Rules: TTRDM-BR-156_
-  - _After: TTRDM-C20-T1_
-- [ ] TTRDM-C20-T4 [ui-modernization] Build the screen Transaction type (S-TRANTYPE-EDIT)
-  - To the prototype: ui-reference/index.html#/S-TRANTYPE-EDIT.
-  - button "Find"
-  - button "Add as new type"
-  - button "Save": Actions not available in the current step are disabled rather than rejected (legacy 'Invalid key pressed').
-  - button "Delete"
+- [ ] TTRDM-C16-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: TTRDM-REQ-F-125, TTRDM-REQ-F-126, TTRDM-REQ-F-129, TTRDM-REQ-F-130_
+  - _Rules: TTRDM-BR-153, TTRDM-BR-154, TTRDM-BR-157, TTRDM-BR-158_
+  - _After: TTRDM-C16-T1, TTRDM-C16-T2_
+- [ ] TTRDM-C16-T4 [ui-modernization] Build the screen Transaction type details (S-TRANTYPE-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-TRANTYPE-DETAIL.
+  - button "Save": Offered only when there is a change to save, so 'Invalid key pressed' cannot arise.
   - button "Cancel"
-  - message "Result"
-  - _Requirements: TTRDM-REQ-F-140, TTRDM-REQ-F-141, TTRDM-REQ-F-142, TTRDM-REQ-F-143, TTRDM-REQ-F-144_
-  - _Rules: TTRDM-BR-152, TTRDM-BR-153, TTRDM-BR-154, TTRDM-BR-155, TTRDM-BR-156_
-  - _After: TTRDM-C20-T2, TTRDM-C20-T3_
-- [ ] TTRDM-C20-T5 [test-generation] Write a test for every acceptance criterion
+  - message "Result": Save: 'Could not lock record for update' - Changes unsuccessful, try again; 'Error updating: TRANSACTION_TYPE Table. SQLCODE:<code>:<database text>'; 'Error inserting record into: TRANSACTION_TYPE Table. SQLCODE:<code>:<database text>'. Delete: 'Please delete associated child records first:SQLCODE' with the detail - remove the type's categories first; 'Delete failed with message:SQLCODE :' with the detail - Changes unsuccessful.
+  - _Requirements: TTRDM-REQ-F-125, TTRDM-REQ-F-126, TTRDM-REQ-F-127, TTRDM-REQ-F-128, TTRDM-REQ-F-129, TTRDM-REQ-F-130, TTRDM-REQ-F-124_
+  - _Rules: TTRDM-BR-152, TTRDM-BR-153, TTRDM-BR-154, TTRDM-BR-155, TTRDM-BR-156, TTRDM-BR-157, TTRDM-BR-158_
+  - _After: TTRDM-C16-T2, TTRDM-C16-T3_
+- [ ] TTRDM-C16-T5 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - link "Admin menu"
+  - _Requirements: TTRDM-REQ-F-124_
+  - _Rules: TTRDM-BR-152_
+  - _After: TTRDM-C16-T2, TTRDM-C16-T3_
+- [ ] TTRDM-C16-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
   - 7 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-140, TTRDM-REQ-F-141, TTRDM-REQ-F-142, TTRDM-REQ-F-143, TTRDM-REQ-F-144_
-  - _Criteria: TTRDM-C20-AC-01, TTRDM-C20-AC-02, TTRDM-C20-AC-03, TTRDM-C20-AC-04, TTRDM-C20-AC-05, TTRDM-C20-AC-06, TTRDM-C20-AC-07_
-  - _After: TTRDM-C20-T1, TTRDM-C20-T2, TTRDM-C20-T3, TTRDM-C20-T4_
+  - Golden dataset golden/TTRDM-C16.json: 17 cases, 8 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-124, TTRDM-REQ-F-125, TTRDM-REQ-F-126, TTRDM-REQ-F-127, TTRDM-REQ-F-128, TTRDM-REQ-F-129, TTRDM-REQ-F-130_
+  - _Criteria: TTRDM-C16-AC-01, TTRDM-C16-AC-02, TTRDM-C16-AC-03, TTRDM-C16-AC-04, TTRDM-C16-AC-05, TTRDM-C16-AC-06, TTRDM-C16-AC-07_
+  - _Golden cases: TTRDM-C16-GD-01, TTRDM-C16-GD-02, TTRDM-C16-GD-03, TTRDM-C16-GD-04, TTRDM-C16-GD-05, TTRDM-C16-GD-06, TTRDM-C16-GD-07, TTRDM-C16-GD-08, TTRDM-C16-GD-09, TTRDM-C16-GD-10, TTRDM-C16-GD-11, TTRDM-C16-GD-12, TTRDM-C16-GD-13, TTRDM-C16-GD-14, TTRDM-C16-GD-15, TTRDM-C16-GD-16, TTRDM-C16-GD-17_
+  - _After: TTRDM-C16-T1, TTRDM-C16-T2, TTRDM-C16-T3, TTRDM-C16-T4, TTRDM-C16-T5_
 
-## TTRDM-C21 Maintain transaction types in batch (draft)
+## TIRC-C13 Date check result codes (draft)
 
-- [ ] TTRDM-C21-T1 [business-rules] Implement the business rules
+**Order of replacement:** 12 of 144, read-only. Read-only, so first: it touches nothing on the list; low risk.
+
+- [ ] TIRC-C13-T1 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-146_
-  - _Rules: TTRDM-BR-158_
-- [ ] TTRDM-C21-T2 [api] Build the scheduled job
-  - TTRDM-BR-157: The new application needs a batch job, run on demand or on a schedule, that reads a maintenance request file without locking it and applies the requests to the transaction type table. It must write a run log that operations can read after the job.
-  - _Requirements: TTRDM-REQ-F-145_
-  - _Rules: TTRDM-BR-157_
-  - _After: TTRDM-C21-T1_
-- [ ] TTRDM-C21-T3 [test-generation] Write a test for every acceptance criterion
-  - 2 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-145, TTRDM-REQ-F-146_
-  - _Criteria: TTRDM-C21-AC-01, TTRDM-C21-AC-02_
-  - _After: TTRDM-C21-T1, TTRDM-C21-T2_
-
-## TTRDM-C22 Set up reference data backups (draft)
-
-- [ ] TTRDM-C22-T1 [api] Build the scheduled job
-  - TTRDM-BR-159: The new application needs versioned backup storage for the transaction type reference data, such as dated snapshots or object versions. It must keep at most 5 versions and remove the oldest automatically when a sixth is written. The retention policy has to exist before any backup is written.
-  - TTRDM-BR-160: This is a setup step that runs only after the retention policy step succeeds. It copies the current transaction type extract (60-character records) into the first backup version and records it so later jobs can find it.
-  - TTRDM-BR-161: This setup step runs only if every earlier step succeeded. It snapshots the current transaction category extract (60-character records) as the first backup version of the category data.
-  - TTRDM-BR-162: This setup step runs only if every earlier step succeeded. It snapshots the current disclosure group extract (50-character records) as the first backup version of the disclosure group data.
-  - _Requirements: TTRDM-REQ-F-147, TTRDM-REQ-F-148, TTRDM-REQ-F-149, TTRDM-REQ-F-150_
-  - _Rules: TTRDM-BR-159, TTRDM-BR-160, TTRDM-BR-161, TTRDM-BR-162_
-- [ ] TTRDM-C22-T2 [test-generation] Write a test for every acceptance criterion
+  - Ask the owner before carrying the historical artifacts: TIRC-BR-139, TIRC-BR-140, TIRC-BR-141, TIRC-BR-142, TIRC-BR-143, TIRC-BR-144, TIRC-BR-145.
+  - _Requirements: TIRC-REQ-F-140, TIRC-REQ-F-141, TIRC-REQ-F-142, TIRC-REQ-F-143, TIRC-REQ-F-144, TIRC-REQ-F-145, TIRC-REQ-F-146, TIRC-REQ-N-004_
+  - _Rules: TIRC-BR-139, TIRC-BR-140, TIRC-BR-141, TIRC-BR-142, TIRC-BR-143, TIRC-BR-144, TIRC-BR-145_
+- [ ] TIRC-C13-T2 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: TIRC-REQ-F-140, TIRC-REQ-F-141, TIRC-REQ-F-142, TIRC-REQ-F-143, TIRC-REQ-F-144, TIRC-REQ-F-145, TIRC-REQ-F-146, TIRC-REQ-N-004_
+  - _Rules: TIRC-BR-139, TIRC-BR-140, TIRC-BR-141, TIRC-BR-142, TIRC-BR-143, TIRC-BR-144, TIRC-BR-145_
+  - _After: TIRC-C13-T1_
+- [ ] TIRC-C13-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
   - 7 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-147, TTRDM-REQ-F-148, TTRDM-REQ-F-149, TTRDM-REQ-F-150_
-  - _Criteria: TTRDM-C22-AC-01, TTRDM-C22-AC-02, TTRDM-C22-AC-03, TTRDM-C22-AC-04, TTRDM-C22-AC-05, TTRDM-C22-AC-06, TTRDM-C22-AC-07_
-  - _After: TTRDM-C22-T1_
+  - Golden dataset golden/TIRC-C13.json: 14 cases, 7 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-140, TIRC-REQ-F-141, TIRC-REQ-F-142, TIRC-REQ-F-143, TIRC-REQ-F-144, TIRC-REQ-F-145, TIRC-REQ-F-146, TIRC-REQ-N-004_
+  - _Criteria: TIRC-C13-AC-01, TIRC-C13-AC-02, TIRC-C13-AC-03, TIRC-C13-AC-04, TIRC-C13-AC-05, TIRC-C13-AC-06, TIRC-C13-AC-07_
+  - _Golden cases: TIRC-C13-GD-01, TIRC-C13-GD-02, TIRC-C13-GD-03, TIRC-C13-GD-04, TIRC-C13-GD-05, TIRC-C13-GD-06, TIRC-C13-GD-07, TIRC-C13-GD-08, TIRC-C13-GD-09, TIRC-C13-GD-10, TIRC-C13-GD-11, TIRC-C13-GD-12, TIRC-C13-GD-13, TIRC-C13-GD-14_
+  - _After: TIRC-C13-T1, TIRC-C13-T2_
 
-## TTRDM-C23 Extract transaction types and categories to files (draft)
+## CADFM-C08 Answer system date and time requests (draft)
 
-- [ ] TTRDM-C23-T1 [business-rules] Implement the business rules
+**Order of replacement:** 13 of 144, read-only. Read-only, so first: it touches reporting only; low risk.
+
+- [ ] CADFM-C08-T1 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: TTRDM-REQ-F-154, TTRDM-REQ-F-157_
-  - _Rules: TTRDM-BR-166, TTRDM-BR-169_
-- [ ] TTRDM-C23-T2 [business-rules] Implement error handling and messages
+  - _Requirements: CADFM-REQ-F-055, CADFM-REQ-F-058_
+  - _Rules: CADFM-BR-053, CADFM-BR-056_
+- [ ] CADFM-C08-T2 [business-rules] Implement error handling and messages
   - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: TTRDM-REQ-F-153, TTRDM-REQ-F-156, TTRDM-REQ-F-159_
-  - _Rules: TTRDM-BR-165, TTRDM-BR-168, TTRDM-BR-171_
-- [ ] TTRDM-C23-T3 [api] Build the scheduled job
-  - TTRDM-BR-163: The first step of the scheduled extract job copies the current transaction type file to a new backup version, under the retention policy set up for these backups, before any new file is produced.
-  - TTRDM-BR-164: This step runs only if every earlier step of the job succeeded. It copies the current transaction category file to a new backup version. The job needs step-level success tracking so this step can be skipped.
-  - TTRDM-BR-167: This is a sorted extract of the transaction type table in a fixed-width layout. Each record is the 2-character type code, the description padded to 50 characters, and eight '0' filler characters, 60 characters in total. Downstream readers depend on this exact layout.
-  - TTRDM-BR-170: This is a sorted extract of the transaction category table in a fixed-width layout. Each record is the type code, the category code, the category description padded to 50 characters, and four '0' filler characters, 60 characters in total.
-  - _Requirements: TTRDM-REQ-F-151, TTRDM-REQ-F-152, TTRDM-REQ-F-155, TTRDM-REQ-F-158_
-  - _Rules: TTRDM-BR-163, TTRDM-BR-164, TTRDM-BR-167, TTRDM-BR-170_
-  - _After: TTRDM-C23-T1, TTRDM-C23-T2_
-- [ ] TTRDM-C23-T4 [test-generation] Write a test for every acceptance criterion
-  - 11 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-151, TTRDM-REQ-F-152, TTRDM-REQ-F-153, TTRDM-REQ-F-154, TTRDM-REQ-F-155, TTRDM-REQ-F-156, TTRDM-REQ-F-157, TTRDM-REQ-F-158, TTRDM-REQ-F-159_
-  - _Criteria: TTRDM-C23-AC-01, TTRDM-C23-AC-02, TTRDM-C23-AC-03, TTRDM-C23-AC-04, TTRDM-C23-AC-05, TTRDM-C23-AC-06, TTRDM-C23-AC-07, TTRDM-C23-AC-08, TTRDM-C23-AC-09, TTRDM-C23-AC-10, TTRDM-C23-AC-11_
-  - _After: TTRDM-C23-T1, TTRDM-C23-T2, TTRDM-C23-T3_
+  - _Requirements: CADFM-REQ-F-052, CADFM-REQ-F-054, CADFM-REQ-F-059, CADFM-REQ-F-061, CADFM-REQ-F-062, CADFM-REQ-F-056_
+  - _Rules: CADFM-BR-050, CADFM-BR-052, CADFM-BR-054, CADFM-BR-057, CADFM-BR-059, CADFM-BR-060_
+- [ ] CADFM-C08-T3 [api] Build the services behind the screens
+  - CADFM-BR-048: A message-driven service started when requests arrive: it connects to the error channel, the request channel and 'CARD.DEMO.REPLY.DATE', drains requests one at a time, then disconnects and ends.
+  - CADFM-BR-049: The request channel comes from the triggering event (or listener configuration); the reply channel is fixed configuration 'CARD.DEMO.REPLY.DATE'.
+  - CADFM-BR-051: Receive with a 5-second timeout; a timeout with no message means the channel is drained and the service ends normally.
+  - CADFM-BR-055: Send the reply as a text message in the channel's character set, with the request's message ID and correlation ID, inside the same transaction as consuming the request.
+  - CADFM-BR-058: One transaction per request: consume the request and send its reply, then commit before receiving the next.
+  - _Requirements: CADFM-REQ-F-050, CADFM-REQ-F-051, CADFM-REQ-F-053, CADFM-REQ-F-057, CADFM-REQ-F-060_
+  - _Rules: CADFM-BR-048, CADFM-BR-049, CADFM-BR-051, CADFM-BR-055, CADFM-BR-058_
+  - _After: CADFM-C08-T1, CADFM-C08-T2_
+- [ ] CADFM-C08-T4 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 14 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CADFM-C08.json: 9 cases, 6 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-050, CADFM-REQ-F-051, CADFM-REQ-F-052, CADFM-REQ-F-053, CADFM-REQ-F-054, CADFM-REQ-F-055, CADFM-REQ-F-056, CADFM-REQ-F-057, CADFM-REQ-F-058, CADFM-REQ-F-059, CADFM-REQ-F-060, CADFM-REQ-F-061, CADFM-REQ-F-062_
+  - _Criteria: CADFM-C08-AC-01, CADFM-C08-AC-02, CADFM-C08-AC-03, CADFM-C08-AC-04, CADFM-C08-AC-05, CADFM-C08-AC-06, CADFM-C08-AC-07, CADFM-C08-AC-08, CADFM-C08-AC-09, CADFM-C08-AC-10, CADFM-C08-AC-11, CADFM-C08-AC-12, CADFM-C08-AC-13, CADFM-C08-AC-14_
+  - _Golden cases: CADFM-C08-GD-01, CADFM-C08-GD-02, CADFM-C08-GD-03, CADFM-C08-GD-04, CADFM-C08-GD-05, CADFM-C08-GD-06, CADFM-C08-GD-07, CADFM-C08-GD-08, CADFM-C08-GD-09_
+  - _After: CADFM-C08-T1, CADFM-C08-T2, CADFM-C08-T3_
 
-## TTRDM-C24 Load reference data into keyed files (draft)
+## SSOU-C05 Back up the FTP test file and submit the follow-on job (draft)
 
-- [ ] TTRDM-C24-T1 [api] Build the scheduled job
-  - TTRDM-BR-172: A scheduled job does a full replace of the transaction category lookup store from the category flat file. The store is cleared, then every 60-character record is loaded, keyed by its first 6 characters (type code plus category code). Other writers are kept out while it loads, and the source file is read without locking it.
-  - TTRDM-BR-173: A scheduled job does a full replace of the transaction type lookup store from the transaction type flat file. The store is cleared, then every 60-character record is loaded, keyed by its first 2 characters (the type code), so readers get a keyed lookup by type code. Other writers are kept out while it loads.
-  - _Requirements: TTRDM-REQ-F-160, TTRDM-REQ-F-161_
-  - _Rules: TTRDM-BR-172, TTRDM-BR-173_
-- [ ] TTRDM-C24-T2 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: TTRDM-REQ-F-160, TTRDM-REQ-F-161_
-  - _Criteria: TTRDM-C24-AC-01, TTRDM-C24-AC-02, TTRDM-C24-AC-03_
-  - _After: TTRDM-C24-T1_
+**Order of replacement:** 14 of 144, read-only. Read-only, so first: it touches nothing on the list; low risk.
 
-## UP-C01 Build screen map copybooks (draft)
+- [ ] SSOU-C05-T1 [api] Build the scheduled job
+  - SSOU-BR-009: A file-copy step that writes every record of the FTP test file into the existing backup location, such as an object-store key or file, without blocking other readers. It reports how many records it copied.
+  - SSOU-BR-010: Job chaining in the scheduler or workflow engine: the backup job triggers the named follow-on job definition (INTRDRJ2) as a new, separately tracked run, instead of writing job text to a submission queue.
+  - SSOU-BR-011: The trigger for the follow-on job is unconditional: it fires on success or failure of the backup step, for example an 'always' or 'on completion' dependency rather than 'on success'.
+  - SSOU-BR-012: A file-copy step in the follow-on job that writes every record of the FTP test backup into the existing second-copy location, without blocking other readers. It reports how many records it copied.
+  - _Requirements: SSOU-REQ-F-008, SSOU-REQ-F-009, SSOU-REQ-F-010, SSOU-REQ-F-011_
+  - _Rules: SSOU-BR-009, SSOU-BR-010, SSOU-BR-011, SSOU-BR-012_
+- [ ] SSOU-C05-T2 [test-generation] Write a test for every acceptance criterion
+  - 4 acceptance criteria, each a test named by its ID.
+  - _Requirements: SSOU-REQ-F-008, SSOU-REQ-F-009, SSOU-REQ-F-010, SSOU-REQ-F-011_
+  - _Criteria: SSOU-C05-AC-01, SSOU-C05-AC-02, SSOU-C05-AC-03, SSOU-C05-AC-04_
+  - _After: SSOU-C05-T1_
+
+## UP-C01 Build batch COBOL programs (draft)
+
+**Order of replacement:** 15 of 144, read-only. Read-only, so first: it touches nothing on the list; low risk.
 
 - [ ] UP-C01-T1 [api] Build the scheduled job
-  - UP-BR-001: A build-pipeline step that generates the screen's field-layout (view model / DTO) definition from the screen source. It produces only that definition, not an executable artefact. In the new stack this belongs in the UI build or code generation, not in a runtime job.
-  - UP-BR-002: Write the generated layout to the shared source location under the screen's name, replacing the previous version atomically so nothing else writes it at the same time. Keep the build log or listing as a build artefact named after the screen.
-  - _Requirements: UP-REQ-F-001, UP-REQ-F-002_
+  - UP-BR-001: A build pipeline step compiles the named program from version-controlled source together with its shared definitions, keeps the compiler listing as a build artifact named after the program, and hands the intermediate output only to the packaging step.
+  - UP-BR-002: The packaging and publishing step runs only when the compile step reports success or warnings only (legacy threshold: return code 8 or lower). It publishes the artifact under the program's name to the runnable artifact store and cleans up intermediate output. On a compile error it publishes nothing and the store stays as it was.
+  - _Requirements: UP-REQ-F-001, UP-REQ-F-002, UP-REQ-F-003_
   - _Rules: UP-BR-001, UP-BR-002_
 - [ ] UP-C01-T2 [test-generation] Write a test for every acceptance criterion
-  - 2 acceptance criteria, each a test named by its ID.
-  - _Requirements: UP-REQ-F-001, UP-REQ-F-002_
-  - _Criteria: UP-C01-AC-01, UP-C01-AC-02_
+  - 3 acceptance criteria, each a test named by its ID.
+  - _Requirements: UP-REQ-F-001, UP-REQ-F-002, UP-REQ-F-003_
+  - _Criteria: UP-C01-AC-01, UP-C01-AC-02, UP-C01-AC-03_
   - _After: UP-C01-T1_
 
-## UP-C02 List card master records (draft)
+## UP-C02 Build screen maps (draft)
 
-- [ ] UP-C02-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT02Y, CVACT03Y (see data-contracts.md).
-  - _Requirements: UP-REQ-F-003, UP-REQ-F-004, UP-REQ-F-005, UP-REQ-F-006, UP-REQ-F-007, UP-REQ-F-008, UP-REQ-F-009_
-- [ ] UP-C02-T2 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: UP-REQ-F-007, UP-REQ-F-008, UP-REQ-F-009, UP-REQ-F-004_
-  - _Rules: UP-BR-004, UP-BR-005, UP-BR-009, UP-BR-010, UP-BR-011_
-  - _After: UP-C02-T1_
-- [ ] UP-C02-T3 [api] Build the scheduled job
-  - UP-BR-003: A scheduled or on-demand report job that reads the card store through a read-only connection, so it can run while online users are working. Its progress messages and the listing go to the job's log or report output.
-  - UP-BR-006: Each successful fetch of the next card in the ordered read is written to the report. The new application needs a sequential read of all cards, ordered by card number.
-  - UP-BR-007: When the cursor or stream runs out of cards, the job ends normally. End of data is the normal way to finish, not an error.
-  - UP-BR-008: Iterate until there are no more rows and write nothing for the empty fetch, so no blank or repeated line appears after the last card.
-  - _Requirements: UP-REQ-F-003, UP-REQ-F-005, UP-REQ-F-006_
-  - _Rules: UP-BR-003, UP-BR-006, UP-BR-007, UP-BR-008_
-  - _After: UP-C02-T1, UP-C02-T2_
-- [ ] UP-C02-T4 [test-generation] Write a test for every acceptance criterion
-  - 10 acceptance criteria, each a test named by its ID.
-  - _Requirements: UP-REQ-F-003, UP-REQ-F-004, UP-REQ-F-005, UP-REQ-F-006, UP-REQ-F-007, UP-REQ-F-008, UP-REQ-F-009_
-  - _Criteria: UP-C02-AC-01, UP-C02-AC-02, UP-C02-AC-03, UP-C02-AC-04, UP-C02-AC-05, UP-C02-AC-06, UP-C02-AC-07, UP-C02-AC-08, UP-C02-AC-09, UP-C02-AC-10_
-  - _After: UP-C02-T1, UP-C02-T2, UP-C02-T3_
-- [ ] UP-C02-T5 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: UP-REQ-F-003, UP-REQ-F-004, UP-REQ-F-005, UP-REQ-F-006, UP-REQ-F-007, UP-REQ-F-008, UP-REQ-F-009_
-  - _After: UP-C02-T1, UP-C02-T2, UP-C02-T3_
+**Order of replacement:** 16 of 144, read-only. Read-only, so first: it touches nothing on the list; low risk.
 
-## UP-C03 List card cross-reference records (draft)
-
-- [ ] UP-C03-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT03Y (see data-contracts.md).
-  - _Requirements: UP-REQ-F-010, UP-REQ-F-011, UP-REQ-F-012_
-- [ ] UP-C03-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - Ask the owner before carrying the historical artifacts: UP-BR-014.
-  - _Requirements: UP-REQ-F-012_
-  - _Rules: UP-BR-014_
-  - _After: UP-C03-T1_
-- [ ] UP-C03-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: UP-REQ-F-011_
-  - _Rules: UP-BR-013_
-  - _After: UP-C03-T1_
-- [ ] UP-C03-T4 [api] Build the scheduled job
-  - UP-BR-012: A report job that reads the full card-to-account/customer link table through a read-only connection, from start to end, and writes every link to the job's report output. It changes nothing.
-  - _Requirements: UP-REQ-F-010_
-  - _Rules: UP-BR-012_
-  - _After: UP-C03-T1, UP-C03-T2, UP-C03-T3_
-- [ ] UP-C03-T5 [test-generation] Write a test for every acceptance criterion
+- [ ] UP-C02-T1 [api] Build the scheduled job
+  - UP-BR-003: A build step generates the runnable screen layout from the screen definition source as an intermediate artifact passed to the publishing step. In the new application this is the generation or compilation of the screen or view template from its definition.
+  - UP-BR-004: A publishing step stores the generated screen layout in the runnable artifact store under the screen's name, keeps a cross-reference listing, and removes the intermediate artifact.
+  - UP-BR-005: A code-generation step produces the screen's field model (a typed view model or DTO) from the same definition. It is stored in the shared definitions area under the screen's name, with its listing kept. No runnable artifact is produced. The generated field model and the published layout must come from the same source version.
+  - _Requirements: UP-REQ-F-004, UP-REQ-F-005, UP-REQ-F-006_
+  - _Rules: UP-BR-003, UP-BR-004, UP-BR-005_
+- [ ] UP-C02-T2 [test-generation] Write a test for every acceptance criterion
   - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: UP-REQ-F-010, UP-REQ-F-011, UP-REQ-F-012_
-  - _Criteria: UP-C03-AC-01, UP-C03-AC-02, UP-C03-AC-03_
-  - _After: UP-C03-T1, UP-C03-T2, UP-C03-T3, UP-C03-T4_
-- [ ] UP-C03-T6 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: UP-REQ-F-010, UP-REQ-F-011, UP-REQ-F-012_
-  - _After: UP-C03-T1, UP-C03-T2, UP-C03-T3, UP-C03-T4_
+  - _Requirements: UP-REQ-F-004, UP-REQ-F-005, UP-REQ-F-006_
+  - _Criteria: UP-C02-AC-01, UP-C02-AC-02, UP-C02-AC-03_
+  - _After: UP-C02-T1_
 
-## UP-C04 List customer records (draft)
+## UP-C08 Convert dates between YYYYMMDD and YYYY-MM-DD (draft)
 
-- [ ] UP-C04-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - _Requirements: UP-REQ-F-013, UP-REQ-F-014_
-- [ ] UP-C04-T2 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: UP-REQ-F-013, UP-REQ-F-014_
-  - _Rules: UP-BR-005, UP-BR-015, UP-BR-016_
-  - _After: UP-C04-T1_
-- [ ] UP-C04-T3 [api] Build the scheduled job
-  - Expose the rules as the service the screens call.
-  - _Requirements: UP-REQ-F-013, UP-REQ-F-014_
-  - _Rules: UP-BR-005, UP-BR-015, UP-BR-016_
-  - _After: UP-C04-T1, UP-C04-T2_
-- [ ] UP-C04-T4 [test-generation] Write a test for every acceptance criterion
-  - 5 acceptance criteria, each a test named by its ID.
-  - _Requirements: UP-REQ-F-013, UP-REQ-F-014_
-  - _Criteria: UP-C04-AC-01, UP-C04-AC-02, UP-C04-AC-03, UP-C04-AC-04, UP-C04-AC-05_
-  - _After: UP-C04-T1, UP-C04-T2, UP-C04-T3_
-- [ ] UP-C04-T5 [compliance] Review the handling of personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: UP-REQ-F-013, UP-REQ-F-014_
-  - _After: UP-C04-T1, UP-C04-T2, UP-C04-T3_
-
-## UP-C05 Verify daily transaction cards and accounts (draft)
-
-- [ ] UP-C05-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT03Y, CVTRA06Y (see data-contracts.md).
-  - Working records it passes or builds: CVACT02Y, CVCUS01Y, CVTRA05Y.
-  - _Requirements: UP-REQ-F-015, UP-REQ-F-016, UP-REQ-F-017, UP-REQ-F-018, UP-REQ-F-019, UP-REQ-F-020, UP-REQ-F-021, UP-REQ-F-022, UP-REQ-F-023, UP-REQ-F-024_
-- [ ] UP-C05-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - Ask the owner before carrying the historical artifacts: UP-BR-025.
-  - _Requirements: UP-REQ-F-017, UP-REQ-F-019, UP-REQ-F-020, UP-REQ-F-023_
-  - _Rules: UP-BR-019, UP-BR-021, UP-BR-022, UP-BR-025_
-  - _After: UP-C05-T1_
-- [ ] UP-C05-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: UP-REQ-F-016, UP-REQ-F-021, UP-REQ-F-022, UP-REQ-F-018, UP-REQ-F-024_
-  - _Rules: UP-BR-018, UP-BR-020, UP-BR-023, UP-BR-024, UP-BR-026_
-  - _After: UP-C05-T1_
-- [ ] UP-C05-T4 [api] Build the service
-  - UP-BR-017: A batch job that streams the day's transaction feed in file order, one record at a time. It logs each record and runs card verification on it, and it finishes when the feed is used up. End of feed is the normal way to finish.
-  - _Requirements: UP-REQ-F-015_
-  - _Rules: UP-BR-017_
-  - _After: UP-C05-T1, UP-C05-T2, UP-C05-T3_
-- [ ] UP-C05-T5 [test-generation] Write a test for every acceptance criterion
-  - 11 acceptance criteria, each a test named by its ID.
-  - _Requirements: UP-REQ-F-015, UP-REQ-F-016, UP-REQ-F-017, UP-REQ-F-018, UP-REQ-F-019, UP-REQ-F-020, UP-REQ-F-021, UP-REQ-F-022, UP-REQ-F-023, UP-REQ-F-024_
-  - _Criteria: UP-C05-AC-01, UP-C05-AC-02, UP-C05-AC-03, UP-C05-AC-04, UP-C05-AC-05, UP-C05-AC-06, UP-C05-AC-07, UP-C05-AC-08, UP-C05-AC-09, UP-C05-AC-10, UP-C05-AC-11_
-  - _After: UP-C05-T1, UP-C05-T2, UP-C05-T3, UP-C05-T4_
-- [ ] UP-C05-T6 [compliance] Review the handling of card data, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: UP-REQ-F-015, UP-REQ-F-016, UP-REQ-F-017, UP-REQ-F-018, UP-REQ-F-019, UP-REQ-F-020, UP-REQ-F-021, UP-REQ-F-022, UP-REQ-F-023, UP-REQ-F-024_
-  - _After: UP-C05-T1, UP-C05-T2, UP-C05-T3, UP-C05-T4_
-
-## UP-C06 Build and deploy online programs (draft)
-
-- [ ] UP-C06-T1 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: UP-REQ-F-028_
-  - _Rules: UP-BR-030_
-- [ ] UP-C06-T2 [api] Build the scheduled job
-  - UP-BR-027: A CI/CD deploy step. When the build succeeds (warnings allowed, no errors), roll out the new version to the running online service, for example by a rolling restart or a hot reload, so new requests use the new code.
-  - UP-BR-028: Run this only when every build step succeeded without warnings. It registers or refreshes the program's database access against the CARDDEMO schema, replacing the previous version, using read-committed isolation. In a modern stack this is usually a schema migration or a step that grants database permissions, gated on a green build.
-  - UP-BR-029: After the database access step succeeds (warnings allowed), refresh the application-level database binding that covers all CARDDEMO programs. Keep the existing permissions and use the same CARDDEMO schema and isolation. In a modern stack this is the deploy-time database configuration or role setup, and it must not reset grants.
-  - _Requirements: UP-REQ-F-025, UP-REQ-F-026, UP-REQ-F-027_
-  - _Rules: UP-BR-027, UP-BR-028, UP-BR-029_
-  - _After: UP-C06-T1_
-- [ ] UP-C06-T3 [test-generation] Write a test for every acceptance criterion
-  - 7 acceptance criteria, each a test named by its ID.
-  - _Requirements: UP-REQ-F-025, UP-REQ-F-026, UP-REQ-F-027, UP-REQ-F-028_
-  - _Criteria: UP-C06-AC-01, UP-C06-AC-02, UP-C06-AC-03, UP-C06-AC-04, UP-C06-AC-05, UP-C06-AC-06, UP-C06-AC-07_
-  - _After: UP-C06-T1, UP-C06-T2_
-- [ ] UP-C06-T4 [compliance] Review the handling of security
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: UP-REQ-F-025, UP-REQ-F-026, UP-REQ-F-027, UP-REQ-F-028_
-  - _After: UP-C06-T1, UP-C06-T2_
-
-## UP-C07 Convert date formats (draft)
-
-- [ ] UP-C07-T1 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: UP-REQ-F-029, UP-REQ-F-031, UP-REQ-F-033_
-  - _Rules: UP-BR-031, UP-BR-032, UP-BR-034, UP-BR-036_
-- [ ] UP-C07-T2 [api] Build the scheduled job
-  - UP-BR-033: A pure, reusable date-formatting function that takes YYYYMMDD and returns YYYY-MM-DD. Build it as a library function, not a separate service call.
-  - UP-BR-035: The same library function going the other way: it takes YYYY-MM-DD and returns YYYYMMDD by position (characters 1-4, 6-7 and 9-10). It does not validate the separators.
-  - UP-BR-037: The account extract calls the date-formatting function on the reissue date for every record it writes, so the extract carries the date as YYYYMMDD.
-  - _Requirements: UP-REQ-F-030, UP-REQ-F-032, UP-REQ-F-034_
-  - _Rules: UP-BR-033, UP-BR-035, UP-BR-037_
-  - _After: UP-C07-T1_
-- [ ] UP-C07-T3 [test-generation] Write a test for every acceptance criterion
-  - 6 acceptance criteria, each a test named by its ID.
-  - _Requirements: UP-REQ-F-029, UP-REQ-F-030, UP-REQ-F-031, UP-REQ-F-032, UP-REQ-F-033, UP-REQ-F-034_
-  - _Criteria: UP-C07-AC-01, UP-C07-AC-02, UP-C07-AC-03, UP-C07-AC-04, UP-C07-AC-05, UP-C07-AC-06_
-  - _After: UP-C07-T1, UP-C07-T2_
-
-## UP-C08 Pause a batch job (draft)
+**Order of replacement:** 17 of 144, read-only. Read-only, so first: it touches nothing on the list; low risk.
 
 - [ ] UP-C08-T1 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - Ask the owner before carrying the historical artifacts: UP-BR-040.
-  - _Requirements: UP-REQ-F-037_
-  - _Rules: UP-BR-040_
+  - _Requirements: UP-REQ-F-037, UP-REQ-F-038, UP-REQ-F-039, UP-REQ-F-040, UP-REQ-F-041_
+  - _Rules: UP-BR-037, UP-BR-038, UP-BR-039, UP-BR-040, UP-BR-041_
 - [ ] UP-C08-T2 [api] Build the scheduled job
-  - UP-BR-038: A configurable delay step in the job scheduler or workflow. It reads an 8-digit duration in hundredths of a second (for example 00000500 = 5 seconds), sleeps for that long, and always exits successfully. In most schedulers this is a built-in wait or delay task rather than custom code.
-  - UP-BR-039: The timer behind the delay step: suspend for the given number of hundredths of a second and then return success to the caller. A standard sleep in the job runtime covers it.
-  - _Requirements: UP-REQ-F-035, UP-REQ-F-036_
-  - _Rules: UP-BR-038, UP-BR-039_
+  - UP-BR-043: The account extract formats the reissue date as YYYYMMDD when writing each record. In the new application this is a shared date-formatting function the extract calls, not a separate program call.
+  - _Requirements: UP-REQ-F-043, UP-REQ-F-042_
+  - _Rules: UP-BR-043_
   - _After: UP-C08-T1_
-- [ ] UP-C08-T3 [test-generation] Write a test for every acceptance criterion
-  - 5 acceptance criteria, each a test named by its ID.
-  - _Requirements: UP-REQ-F-035, UP-REQ-F-036, UP-REQ-F-037_
-  - _Criteria: UP-C08-AC-01, UP-C08-AC-02, UP-C08-AC-03, UP-C08-AC-04, UP-C08-AC-05_
+- [ ] UP-C08-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 7 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/UP-C08.json: 6 cases, 4 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: UP-REQ-F-037, UP-REQ-F-038, UP-REQ-F-039, UP-REQ-F-040, UP-REQ-F-041, UP-REQ-F-042, UP-REQ-F-043_
+  - _Criteria: UP-C08-AC-01, UP-C08-AC-02, UP-C08-AC-03, UP-C08-AC-04, UP-C08-AC-05, UP-C08-AC-06, UP-C08-AC-07_
+  - _Golden cases: UP-C08-GD-01, UP-C08-GD-02, UP-C08-GD-03, UP-C08-GD-04, UP-C08-GD-05, UP-C08-GD-06_
   - _After: UP-C08-T1, UP-C08-T2_
 
-## UP-C09 Retain dataset generations (draft)
+## UP-C09 Pause processing for a set interval (draft)
 
-- [ ] UP-C09-T1 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: UP-REQ-F-046_
-  - _Rules: UP-BR-049_
-- [ ] UP-C09-T2 [api] Build the scheduled job
-  - UP-BR-041: Keep each run's daily rejected-transactions output as a versioned object, for example a dated file in object storage. A retention policy keeps the latest 5 and deletes older ones.
-  - UP-BR-042: Version the combined transaction file (the transaction backup merged with system-generated transactions) per run. Keep the latest 5 and delete the data of older versions automatically.
-  - UP-BR-043: Version the daily transaction input per run. Keep the latest 5 and delete older versions automatically.
-  - UP-BR-044: Version the transaction report per run and keep the latest 5. Another set-up job defines the same report history with 10 versions (rule bc474731…), so the team must choose one limit.
-  - UP-BR-045: A retention policy for the daily transaction report that keeps the latest 10 versions; the oldest goes when an eleventh is created. This conflicts with the 5-version definition in the main set-up (rule 1b564856…), so the team must decide which one applies.
-  - UP-BR-046: Take a versioned backup of the transaction category balances on each run. Keep the latest 5 and delete older ones automatically.
-  - UP-BR-047: Take a versioned backup of the transaction master on each run. Keep the latest 5 and delete older ones automatically.
-  - UP-BR-048: Version the system-generated transaction file per run. Keep the latest 5 and delete older ones automatically.
-  - _Requirements: UP-REQ-F-038, UP-REQ-F-039, UP-REQ-F-040, UP-REQ-F-041, UP-REQ-F-042, UP-REQ-F-043, UP-REQ-F-044, UP-REQ-F-045_
-  - _Rules: UP-BR-041, UP-BR-042, UP-BR-043, UP-BR-044, UP-BR-045, UP-BR-046, UP-BR-047, UP-BR-048_
+**Order of replacement:** 18 of 144, read-only. Read-only, so first: it touches nothing on the list; low risk.
+
+- [ ] UP-C09-T1 [api] Build the scheduled job
+  - UP-BR-044: A wait step in the job scheduler (or a delay task) that reads its duration, an 8-digit value in hundredths of a second, from the job's parameters, waits that long, and completes with exit code 0.
+  - UP-BR-045: A shared delay function that callers invoke with a duration in hundredths of a second. It suspends the caller for that interval and returns success (code 0). A non-blocking timer or scheduler delay is acceptable when the caller is asynchronous.
+  - _Requirements: UP-REQ-F-044, UP-REQ-F-045_
+  - _Rules: UP-BR-044, UP-BR-045_
+- [ ] UP-C09-T2 [test-generation] Write a test for every acceptance criterion
+  - 2 acceptance criteria, each a test named by its ID.
+  - _Requirements: UP-REQ-F-044, UP-REQ-F-045_
+  - _Criteria: UP-C09-AC-01, UP-C09-AC-02_
   - _After: UP-C09-T1_
-- [ ] UP-C09-T3 [test-generation] Write a test for every acceptance criterion
-  - 10 acceptance criteria, each a test named by its ID.
-  - _Requirements: UP-REQ-F-038, UP-REQ-F-039, UP-REQ-F-040, UP-REQ-F-041, UP-REQ-F-042, UP-REQ-F-043, UP-REQ-F-044, UP-REQ-F-045, UP-REQ-F-046_
-  - _Criteria: UP-C09-AC-01, UP-C09-AC-02, UP-C09-AC-03, UP-C09-AC-04, UP-C09-AC-05, UP-C09-AC-06, UP-C09-AC-07, UP-C09-AC-08, UP-C09-AC-09, UP-C09-AC-10_
-  - _After: UP-C09-T1, UP-C09-T2_
 
-## UP-C10 List the CardDemo dataset catalog (draft)
+## UP-C11 Retain generations of transaction files and reports (draft)
 
-- [ ] UP-C10-T1 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: UP-REQ-F-047_
-  - _Rules: UP-BR-050_
-- [ ] UP-C10-T2 [api] Build the scheduled job
-  - Expose the rules as the service the screens call.
-  - _Requirements: UP-REQ-F-047_
-  - _Rules: UP-BR-050_
-  - _After: UP-C10-T1_
-- [ ] UP-C10-T3 [test-generation] Write a test for every acceptance criterion
-  - 2 acceptance criteria, each a test named by its ID.
-  - _Requirements: UP-REQ-F-047_
-  - _Criteria: UP-C10-AC-01, UP-C10-AC-02_
-  - _After: UP-C10-T1, UP-C10-T2_
+**Order of replacement:** 19 of 144, read-only. Read-only, so first: it touches nothing on the list; low risk.
 
-## UP-C11 Read transactions by processed timestamp (draft)
-
-- [ ] UP-C11-T1 [api] Build the scheduled job
-  - UP-BR-051: A non-unique secondary index on the transaction table's processed-timestamp column, covering every existing row. In a relational database this is a CREATE INDEX, which the database keeps up to date, not a separate rebuild job.
-  - UP-BR-052: Expose a query or repository method that reads transactions by processed timestamp (exact match or range, in timestamp order) using that non-unique index. It must allow many transactions per timestamp.
-  - _Requirements: UP-REQ-F-048, UP-REQ-F-049_
-  - _Rules: UP-BR-051, UP-BR-052_
-- [ ] UP-C11-T2 [test-generation] Write a test for every acceptance criterion
-  - 2 acceptance criteria, each a test named by its ID.
-  - _Requirements: UP-REQ-F-048, UP-REQ-F-049_
-  - _Criteria: UP-C11-AC-01, UP-C11-AC-02_
+- [ ] UP-C11-T1 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: UP-REQ-F-047, UP-REQ-F-048, UP-REQ-F-049, UP-REQ-F-050, UP-REQ-F-051, UP-REQ-F-052_
+  - _Rules: UP-BR-047, UP-BR-048, UP-BR-049, UP-BR-050, UP-BR-051, UP-BR-052_
+- [ ] UP-C11-T2 [api] Build the scheduled job
+  - UP-BR-053: Store transaction reports as versioned objects (for example, dated files in object storage) under a retention policy that keeps the 10 most recent and removes older ones automatically. This conflicts with the 5-report limit of the CardDemo setup, so the retention count must be confirmed with the owner.
+  - _Requirements: UP-REQ-F-053_
+  - _Rules: UP-BR-053_
   - _After: UP-C11-T1_
+- [ ] UP-C11-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 8 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/UP-C11.json: 7 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: UP-REQ-F-047, UP-REQ-F-048, UP-REQ-F-049, UP-REQ-F-050, UP-REQ-F-051, UP-REQ-F-052, UP-REQ-F-053_
+  - _Criteria: UP-C11-AC-01, UP-C11-AC-02, UP-C11-AC-03, UP-C11-AC-04, UP-C11-AC-05, UP-C11-AC-06, UP-C11-AC-07, UP-C11-AC-08_
+  - _Golden cases: UP-C11-GD-01, UP-C11-GD-02, UP-C11-GD-03, UP-C11-GD-04, UP-C11-GD-05, UP-C11-GD-06, UP-C11-GD-07_
+  - _After: UP-C11-T1, UP-C11-T2_
 
-## CAFM-C01 Purge expired pending authorizations (draft)
+## UP-C12 Read transactions by processed timestamp (draft)
 
-- [ ] CAFM-C01-T1 [data] Model the data the capability reads and writes
-  - File records: CIPAUSMY (see data-contracts.md).
-  - Working records it passes or builds: CIPAUDTY.
-  - _Requirements: CAFM-REQ-F-001, CAFM-REQ-N-001, CAFM-REQ-F-002, CAFM-REQ-F-003, CAFM-REQ-F-004, CAFM-REQ-F-005, CAFM-REQ-F-006, CAFM-REQ-F-007, CAFM-REQ-F-008, CAFM-REQ-F-009, CAFM-REQ-F-010, CAFM-REQ-F-011, CAFM-REQ-F-012, CAFM-REQ-F-013_
-- [ ] CAFM-C01-T2 [business-rules] Implement the business rules
+**Order of replacement:** 20 of 144, read-only. Read-only, so first: it touches nothing on the list; low risk.
+
+- [ ] UP-C12-T1 [api] Build the service
+  - UP-BR-054: A secondary index on the transaction table over the processed timestamp, built over all existing rows when it is created.
+  - UP-BR-055: The index key is the 26-character processed timestamp (a timestamp column). It is non-unique and maintained automatically by the database on every insert, update and delete, so no separate rebuild job is needed.
+  - UP-BR-056: Programs read transactions through the timestamp index with an ordered query (ORDER BY processed timestamp) or a repository method. No separate access-path object is needed.
+  - _Requirements: UP-REQ-F-054, UP-REQ-F-055, UP-REQ-F-056_
+  - _Rules: UP-BR-054, UP-BR-055, UP-BR-056_
+- [ ] UP-C12-T2 [test-generation] Write a test for every acceptance criterion
+  - 4 acceptance criteria, each a test named by its ID.
+  - _Requirements: UP-REQ-F-054, UP-REQ-F-055, UP-REQ-F-056_
+  - _Criteria: UP-C12-AC-01, UP-C12-AC-02, UP-C12-AC-03, UP-C12-AC-04_
+  - _After: UP-C12-T1_
+
+## ABTP-C05 Validate customer date of birth (draft)
+
+**Order of replacement:** 21 of 144, updates. It changes data, so after the read-only capabilities: it touches personal data; medium risk.
+
+- [ ] ABTP-C05-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-050_
+- [ ] ABTP-C05-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: CAFM-REQ-F-002, CAFM-REQ-F-004, CAFM-REQ-F-005, CAFM-REQ-F-006, CAFM-REQ-F-007, CAFM-REQ-F-009, CAFM-REQ-F-010, CAFM-REQ-F-011, CAFM-REQ-F-012, CAFM-REQ-F-013_
-  - _Rules: CAFM-BR-003, CAFM-BR-005, CAFM-BR-006, CAFM-BR-007, CAFM-BR-009, CAFM-BR-010, CAFM-BR-011, CAFM-BR-012_
-  - _After: CAFM-C01-T1_
-- [ ] CAFM-C01-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-008_
-  - _Rules: CAFM-BR-008_
-  - _After: CAFM-C01-T1_
-- [ ] CAFM-C01-T4 [api] Build the scheduled job
-  - CAFM-BR-001: The job needs a parameter setup step at start-up: record today's date as the run date, take expiry days from the job parameters when numeric or else use 5, and set the checkpoint frequency to 5 when it is missing, blank or 0. Expose these as validated job configuration, not as positional text.
-  - CAFM-BR-002: Run the purge as a scheduled batch job with write access to the pending authorization store (summaries and their details). The legacy IMS batch program, PSB and DBD library setup becomes the job's scheduler entry and its database credentials and permissions.
-  - CAFM-BR-004: The job needs a full pass over all pending authorization summaries, one account at a time, with each summary's child details checked and expired ones deleted before it moves to the next summary. Commit progress at the configured checkpoint frequency so the job can restart after a failure without starting over.
-  - _Requirements: CAFM-REQ-F-001, CAFM-REQ-N-001, CAFM-REQ-F-003_
-  - _Rules: CAFM-BR-001, CAFM-BR-002, CAFM-BR-004_
-  - _After: CAFM-C01-T1, CAFM-C01-T2, CAFM-C01-T3_
-- [ ] CAFM-C01-T5 [test-generation] Write a test for every acceptance criterion
-  - 18 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-001, CAFM-REQ-N-001, CAFM-REQ-F-002, CAFM-REQ-F-003, CAFM-REQ-F-004, CAFM-REQ-F-005, CAFM-REQ-F-006, CAFM-REQ-F-007, CAFM-REQ-F-008, CAFM-REQ-F-009, CAFM-REQ-F-010, CAFM-REQ-F-011, CAFM-REQ-F-012, CAFM-REQ-F-013_
-  - _Criteria: CAFM-C01-AC-01, CAFM-C01-AC-02, CAFM-C01-AC-03, CAFM-C01-AC-04, CAFM-C01-AC-05, CAFM-C01-AC-06, CAFM-C01-AC-07, CAFM-C01-AC-08, CAFM-C01-AC-09, CAFM-C01-AC-10, CAFM-C01-AC-11, CAFM-C01-AC-12, CAFM-C01-AC-13, CAFM-C01-AC-14, CAFM-C01-AC-15, CAFM-C01-AC-16, CAFM-C01-AC-17, CAFM-C01-AC-18_
-  - _After: CAFM-C01-T1, CAFM-C01-T2, CAFM-C01-T3, CAFM-C01-T4_
-- [ ] CAFM-C01-T6 [compliance] Review the handling of money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-001, CAFM-REQ-N-001, CAFM-REQ-F-002, CAFM-REQ-F-003, CAFM-REQ-F-004, CAFM-REQ-F-005, CAFM-REQ-F-006, CAFM-REQ-F-007, CAFM-REQ-F-008, CAFM-REQ-F-009, CAFM-REQ-F-010, CAFM-REQ-F-011, CAFM-REQ-F-012, CAFM-REQ-F-013_
-  - _After: CAFM-C01-T1, CAFM-C01-T2, CAFM-C01-T3, CAFM-C01-T4_
-
-## CAFM-C02 Answer account inquiry requests from the queue (draft)
-
-- [ ] CAFM-C02-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y (see data-contracts.md).
-  - _Requirements: CAFM-REQ-F-014, CAFM-REQ-F-015, CAFM-REQ-N-002, CAFM-REQ-F-016, CAFM-REQ-F-017, CAFM-REQ-F-018, CAFM-REQ-F-019, CAFM-REQ-F-020, CAFM-REQ-F-021, CAFM-REQ-F-022, CAFM-REQ-F-023, CAFM-REQ-F-024, CAFM-REQ-F-025, CAFM-REQ-F-026, CAFM-REQ-F-027, CAFM-REQ-F-028_
-- [ ] CAFM-C02-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - Ask the owner before carrying the historical artifacts: CAFM-BR-017.
-  - _Requirements: CAFM-REQ-F-015, CAFM-REQ-F-020, CAFM-REQ-F-021, CAFM-REQ-F-024, CAFM-REQ-F-017_
-  - _Rules: CAFM-BR-014, CAFM-BR-017, CAFM-BR-019, CAFM-BR-020, CAFM-BR-021, CAFM-BR-024_
-  - _After: CAFM-C02-T1_
-- [ ] CAFM-C02-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-025, CAFM-REQ-F-026, CAFM-REQ-F-027, CAFM-REQ-F-028, CAFM-REQ-F-022, CAFM-REQ-F-023_
-  - _Rules: CAFM-BR-022, CAFM-BR-023, CAFM-BR-025, CAFM-BR-026, CAFM-BR-027, CAFM-BR-028, CAFM-BR-029, CAFM-BR-030_
-  - _After: CAFM-C02-T1_
-- [ ] CAFM-C02-T4 [api] Build the services behind the screens
-  - CAFM-BR-013: Run the service as a consumer started when messages arrive on the account inquiry request queue. Take the request queue from the start-up event or configuration, and send replies to the fixed queue 'CARD.DEMO.REPLY.ACCT' and error records to 'CARD.DEMO.ERROR'.
-  - CAFM-BR-015: Treat consuming one request and publishing its reply as one transaction, committed before the next request is taken. A failure then never loses a request or sends a reply twice, and the last request's transaction is committed when the consumer stops.
-  - CAFM-BR-016: Parse each request as fixed-position text: characters 1-4 are the function code and the next 11 digits are the account number. Keep the message id and correlation id so the reply can be matched to the request.
-  - CAFM-BR-018: Publish each reply to 'CARD.DEMO.REPLY.ACCT' with the request's message id and correlation id, so the requester can match it. If the publish fails, record 'MQPUT ERR', send the error to the error queue and stop the consumer.
-  - _Requirements: CAFM-REQ-F-014, CAFM-REQ-N-002, CAFM-REQ-F-016, CAFM-REQ-F-018, CAFM-REQ-F-019_
-  - _Rules: CAFM-BR-013, CAFM-BR-015, CAFM-BR-016, CAFM-BR-018_
-  - _After: CAFM-C02-T1, CAFM-C02-T2, CAFM-C02-T3_
-- [ ] CAFM-C02-T5 [test-generation] Write a test for every acceptance criterion
-  - 20 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-014, CAFM-REQ-F-015, CAFM-REQ-N-002, CAFM-REQ-F-016, CAFM-REQ-F-017, CAFM-REQ-F-018, CAFM-REQ-F-019, CAFM-REQ-F-020, CAFM-REQ-F-021, CAFM-REQ-F-022, CAFM-REQ-F-023, CAFM-REQ-F-024, CAFM-REQ-F-025, CAFM-REQ-F-026, CAFM-REQ-F-027, CAFM-REQ-F-028_
-  - _Criteria: CAFM-C02-AC-01, CAFM-C02-AC-02, CAFM-C02-AC-03, CAFM-C02-AC-04, CAFM-C02-AC-05, CAFM-C02-AC-06, CAFM-C02-AC-07, CAFM-C02-AC-08, CAFM-C02-AC-09, CAFM-C02-AC-10, CAFM-C02-AC-11, CAFM-C02-AC-12, CAFM-C02-AC-13, CAFM-C02-AC-14, CAFM-C02-AC-15, CAFM-C02-AC-16, CAFM-C02-AC-17, CAFM-C02-AC-18, CAFM-C02-AC-19, CAFM-C02-AC-20_
-  - _After: CAFM-C02-T1, CAFM-C02-T2, CAFM-C02-T3, CAFM-C02-T4_
-- [ ] CAFM-C02-T6 [compliance] Review the handling of money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-014, CAFM-REQ-F-015, CAFM-REQ-N-002, CAFM-REQ-F-016, CAFM-REQ-F-017, CAFM-REQ-F-018, CAFM-REQ-F-019, CAFM-REQ-F-020, CAFM-REQ-F-021, CAFM-REQ-F-022, CAFM-REQ-F-023, CAFM-REQ-F-024, CAFM-REQ-F-025, CAFM-REQ-F-026, CAFM-REQ-F-027, CAFM-REQ-F-028_
-  - _After: CAFM-C02-T1, CAFM-C02-T2, CAFM-C02-T3, CAFM-C02-T4_
-
-## CAFM-C03 Answer system date requests from the queue (draft)
-
-- [ ] CAFM-C03-T1 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-034, CAFM-REQ-F-035, CAFM-REQ-F-036, CAFM-REQ-F-037, CAFM-REQ-F-038, CAFM-REQ-F-039, CAFM-REQ-F-031_
-  - _Rules: CAFM-BR-033, CAFM-BR-036, CAFM-BR-037, CAFM-BR-038, CAFM-BR-039, CAFM-BR-040, CAFM-BR-041_
-- [ ] CAFM-C03-T2 [api] Build the services behind the screens
-  - CAFM-BR-031: Run the service as a consumer started when messages arrive on the date request queue. Read the request queue name from the start-up event, and always send replies to the fixed queue 'CARD.DEMO.REPLY.DATE'.
-  - CAFM-BR-032: Drain the queue: take requests one at a time, commit each read-and-reply as one transaction before taking the next, and stop once no message arrives within 5 seconds.
-  - CAFM-BR-034: Publish the reply as a text message to 'CARD.DEMO.REPLY.DATE' with the request's message id and correlation id, inside the same transaction as consuming the request. Ignore any reply-to address the request names.
-  - CAFM-BR-035: On shutdown, release every queue connection (request, reply, error) that was opened successfully and leave the others alone, so connections are not leaked across runs.
-  - _Requirements: CAFM-REQ-F-029, CAFM-REQ-F-030, CAFM-REQ-F-032, CAFM-REQ-F-033_
-  - _Rules: CAFM-BR-031, CAFM-BR-032, CAFM-BR-034, CAFM-BR-035_
-  - _After: CAFM-C03-T1_
-- [ ] CAFM-C03-T3 [test-generation] Write a test for every acceptance criterion
-  - 13 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-029, CAFM-REQ-F-030, CAFM-REQ-F-031, CAFM-REQ-F-032, CAFM-REQ-F-033, CAFM-REQ-F-034, CAFM-REQ-F-035, CAFM-REQ-F-036, CAFM-REQ-F-037, CAFM-REQ-F-038, CAFM-REQ-F-039_
-  - _Criteria: CAFM-C03-AC-01, CAFM-C03-AC-02, CAFM-C03-AC-03, CAFM-C03-AC-04, CAFM-C03-AC-05, CAFM-C03-AC-06, CAFM-C03-AC-07, CAFM-C03-AC-08, CAFM-C03-AC-09, CAFM-C03-AC-10, CAFM-C03-AC-11, CAFM-C03-AC-12, CAFM-C03-AC-13_
-  - _After: CAFM-C03-T1, CAFM-C03-T2_
-
-## CAFM-C04 Receive and prepare card authorization requests (draft)
-
-- [ ] CAFM-C04-T1 [data] Model the data the capability reads and writes
-  - File records: CCPAUERY, CCPAURQY, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: CCPAURLY, CIPAUDTY, CIPAUSMY.
-  - _Requirements: CAFM-REQ-F-040, CAFM-REQ-F-041, CAFM-REQ-F-042, CAFM-REQ-F-043, CAFM-REQ-F-044, CAFM-REQ-F-045, CAFM-REQ-F-046, CAFM-REQ-F-047, CAFM-REQ-F-048, CAFM-REQ-F-049, CAFM-REQ-F-050, CAFM-REQ-F-051_
-- [ ] CAFM-C04-T2 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-044, CAFM-REQ-F-045, CAFM-REQ-F-047, CAFM-REQ-F-048, CAFM-REQ-F-050_
-  - _Rules: CAFM-BR-046, CAFM-BR-047, CAFM-BR-049, CAFM-BR-050, CAFM-BR-052_
-  - _After: CAFM-C04-T1_
-- [ ] CAFM-C04-T3 [api] Build the services behind the screens
-  - CAFM-BR-042: Each consumer run handles at most 501 messages (the limit of 500 is tested as 'more than'), committing after each message. Leave the remaining messages on the queue for the next start-up so one run cannot hold the queue indefinitely.
-  - CAFM-BR-043: Read the request queue with a 5-second wait, and end the run when no message arrives in that time.
-  - CAFM-BR-044: Provide a parser that splits the comma-delimited request into named fields and converts the amount text to an exact decimal (not floating point) transaction amount.
-  - CAFM-BR-045: Look up the account record by the account id taken from the card cross-reference, and return found or not found as a flag for the decision step.
-  - CAFM-BR-048: Look up the customer record by the customer id taken from the card cross-reference, and return found or not found as a flag for the decision step.
-  - CAFM-BR-051: Look up the account's pending authorization summary by account id, with three outcomes: found, not found, or error. Only an error ends the task (critical 'I002'). The legacy IMS statuses blank/'FW' mean found and 'GE' means not found.
-  - CAFM-BR-053: Authorization details must be read newest first. The legacy store did this with an inverted key: date = 99999 minus the YYDDD value, time = 999999999 minus (time x 1000 + milliseconds). The new store can use a descending index on the authorization timestamp, but any shared or migrated keys must keep this formula, because the purge works out an authorization's age from the inverted date.
-  - _Requirements: CAFM-REQ-F-040, CAFM-REQ-F-041, CAFM-REQ-F-042, CAFM-REQ-F-043, CAFM-REQ-F-046, CAFM-REQ-F-049, CAFM-REQ-F-051_
-  - _Rules: CAFM-BR-042, CAFM-BR-043, CAFM-BR-044, CAFM-BR-045, CAFM-BR-048, CAFM-BR-051, CAFM-BR-053_
-  - _After: CAFM-C04-T1, CAFM-C04-T2_
-- [ ] CAFM-C04-T4 [test-generation] Write a test for every acceptance criterion
-  - 15 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-040, CAFM-REQ-F-041, CAFM-REQ-F-042, CAFM-REQ-F-043, CAFM-REQ-F-044, CAFM-REQ-F-045, CAFM-REQ-F-046, CAFM-REQ-F-047, CAFM-REQ-F-048, CAFM-REQ-F-049, CAFM-REQ-F-050, CAFM-REQ-F-051_
-  - _Criteria: CAFM-C04-AC-01, CAFM-C04-AC-02, CAFM-C04-AC-03, CAFM-C04-AC-04, CAFM-C04-AC-05, CAFM-C04-AC-06, CAFM-C04-AC-07, CAFM-C04-AC-08, CAFM-C04-AC-09, CAFM-C04-AC-10, CAFM-C04-AC-11, CAFM-C04-AC-12, CAFM-C04-AC-13, CAFM-C04-AC-14, CAFM-C04-AC-15_
-  - _After: CAFM-C04-T1, CAFM-C04-T2, CAFM-C04-T3_
-- [ ] CAFM-C04-T5 [compliance] Review the handling of card data, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-040, CAFM-REQ-F-041, CAFM-REQ-F-042, CAFM-REQ-F-043, CAFM-REQ-F-044, CAFM-REQ-F-045, CAFM-REQ-F-046, CAFM-REQ-F-047, CAFM-REQ-F-048, CAFM-REQ-F-049, CAFM-REQ-F-050, CAFM-REQ-F-051_
-  - _After: CAFM-C04-T1, CAFM-C04-T2, CAFM-C04-T3_
-
-## CAFM-C05 Decide and reply to card authorization requests (draft)
-
-- [ ] CAFM-C05-T1 [data] Model the data the capability reads and writes
-  - File records: CCPAUERY, CCPAURQY, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: CCPAURLY, CIPAUDTY, CIPAUSMY.
-  - _Requirements: CAFM-REQ-F-052, CAFM-REQ-F-053, CAFM-REQ-F-054, CAFM-REQ-F-055, CAFM-REQ-F-056, CAFM-REQ-F-057, CAFM-REQ-F-058, CAFM-REQ-F-059, CAFM-REQ-F-060_
-- [ ] CAFM-C05-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CAFM-REQ-F-052, CAFM-REQ-F-053, CAFM-REQ-F-054, CAFM-REQ-F-055, CAFM-REQ-F-056, CAFM-REQ-F-057_
-  - _Rules: CAFM-BR-054, CAFM-BR-055, CAFM-BR-056, CAFM-BR-057, CAFM-BR-058_
-  - _After: CAFM-C05-T1_
-- [ ] CAFM-C05-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-058_
-  - _Rules: CAFM-BR-059_
-  - _After: CAFM-C05-T1_
-- [ ] CAFM-C05-T4 [api] Build the services behind the screens
-  - CAFM-BR-060: Send each reply as a one-off, non-persistent message to the reply address named in the request, with the request's correlation id and a short time-to-live (expiry 50, which is 5 seconds in MQ's tenths of a second). This way stale replies expire instead of piling up. If the send fails, log critical error 'M004'.
-  - _Requirements: CAFM-REQ-F-059, CAFM-REQ-F-060_
-  - _Rules: CAFM-BR-060_
-  - _After: CAFM-C05-T1, CAFM-C05-T2, CAFM-C05-T3_
-- [ ] CAFM-C05-T5 [test-generation] Write a test for every acceptance criterion
-  - 9 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-052, CAFM-REQ-F-053, CAFM-REQ-F-054, CAFM-REQ-F-055, CAFM-REQ-F-056, CAFM-REQ-F-057, CAFM-REQ-F-058, CAFM-REQ-F-059, CAFM-REQ-F-060_
-  - _Criteria: CAFM-C05-AC-01, CAFM-C05-AC-02, CAFM-C05-AC-03, CAFM-C05-AC-04, CAFM-C05-AC-05, CAFM-C05-AC-06, CAFM-C05-AC-07, CAFM-C05-AC-08, CAFM-C05-AC-09_
-  - _After: CAFM-C05-T1, CAFM-C05-T2, CAFM-C05-T3, CAFM-C05-T4_
-- [ ] CAFM-C05-T6 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-052, CAFM-REQ-F-053, CAFM-REQ-F-054, CAFM-REQ-F-055, CAFM-REQ-F-056, CAFM-REQ-F-057, CAFM-REQ-F-058, CAFM-REQ-F-059, CAFM-REQ-F-060_
-  - _After: CAFM-C05-T1, CAFM-C05-T2, CAFM-C05-T3, CAFM-C05-T4_
-
-## CAFM-C06 Decide a card authorization request (draft)
-
-- [ ] CAFM-C06-T1 [data] Model the data the capability reads and writes
-  - File records: CCPAUERY, CCPAURQY, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: CCPAURLY, CIPAUDTY, CIPAUSMY.
-  - _Requirements: CAFM-REQ-F-061, CAFM-REQ-F-062, CAFM-REQ-F-063, CAFM-REQ-F-064, CAFM-REQ-F-065, CAFM-REQ-F-066, CAFM-REQ-F-067, CAFM-REQ-F-068, CAFM-REQ-F-069, CAFM-REQ-F-070_
-- [ ] CAFM-C06-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - Ask the owner before carrying the historical artifacts: CAFM-BR-070.
-  - _Requirements: CAFM-REQ-F-061, CAFM-REQ-F-062, CAFM-REQ-F-063, CAFM-REQ-F-064, CAFM-REQ-F-067, CAFM-REQ-F-068, CAFM-REQ-F-069, CAFM-REQ-F-065, CAFM-REQ-F-070_
-  - _Rules: CAFM-BR-061, CAFM-BR-062, CAFM-BR-063, CAFM-BR-064, CAFM-BR-065, CAFM-BR-067, CAFM-BR-068, CAFM-BR-069, CAFM-BR-070_
-  - _After: CAFM-C06-T1_
-- [ ] CAFM-C06-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-066_
-  - _Rules: CAFM-BR-066_
-  - _After: CAFM-C06-T1_
-- [ ] CAFM-C06-T4 [test-generation] Write a test for every acceptance criterion
-  - 13 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-061, CAFM-REQ-F-062, CAFM-REQ-F-063, CAFM-REQ-F-064, CAFM-REQ-F-065, CAFM-REQ-F-066, CAFM-REQ-F-067, CAFM-REQ-F-068, CAFM-REQ-F-069, CAFM-REQ-F-070_
-  - _Criteria: CAFM-C06-AC-01, CAFM-C06-AC-02, CAFM-C06-AC-03, CAFM-C06-AC-04, CAFM-C06-AC-05, CAFM-C06-AC-06, CAFM-C06-AC-07, CAFM-C06-AC-08, CAFM-C06-AC-09, CAFM-C06-AC-10, CAFM-C06-AC-11, CAFM-C06-AC-12, CAFM-C06-AC-13_
-  - _After: CAFM-C06-T1, CAFM-C06-T2, CAFM-C06-T3_
-- [ ] CAFM-C06-T5 [compliance] Review the handling of audit, card data, money, security
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-061, CAFM-REQ-F-062, CAFM-REQ-F-063, CAFM-REQ-F-064, CAFM-REQ-F-065, CAFM-REQ-F-066, CAFM-REQ-F-067, CAFM-REQ-F-068, CAFM-REQ-F-069, CAFM-REQ-F-070_
-  - _After: CAFM-C06-T1, CAFM-C06-T2, CAFM-C06-T3_
-
-## CAFM-C07 Record pending authorization summary and detail (draft)
-
-- [ ] CAFM-C07-T1 [data] Model the data the capability reads and writes
-  - File records: CCPAUERY, CCPAURQY, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: CCPAURLY, CIPAUDTY, CIPAUSMY.
-  - _Requirements: CAFM-REQ-F-071, CAFM-REQ-F-072, CAFM-REQ-F-073, CAFM-REQ-F-074, CAFM-REQ-F-075, CAFM-REQ-F-076, CAFM-REQ-F-077, CAFM-REQ-F-078, CAFM-REQ-F-079_
-- [ ] CAFM-C07-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CAFM-REQ-F-071, CAFM-REQ-F-072, CAFM-REQ-F-073, CAFM-REQ-F-074, CAFM-REQ-F-077, CAFM-REQ-F-078_
-  - _Rules: CAFM-BR-071, CAFM-BR-072, CAFM-BR-073, CAFM-BR-074, CAFM-BR-075, CAFM-BR-079, CAFM-BR-080_
-  - _After: CAFM-C07-T1_
-- [ ] CAFM-C07-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-075, CAFM-REQ-F-079_
-  - _Rules: CAFM-BR-076, CAFM-BR-077, CAFM-BR-081_
-  - _After: CAFM-C07-T1_
-- [ ] CAFM-C07-T4 [api] Build the services behind the screens
-  - CAFM-BR-072: Save the pending authorization summary as an upsert keyed by account id: update it when it was found during lookup, or insert a new one when it did not exist. Report a failure as critical error 'I003' 'IMS UPDATE SUMRY FAILED'.
-  - CAFM-BR-078: Insert one authorization detail row as a child of the account's summary, built from the request and reply fields listed in the rule, and keyed so details are read newest first. Report a failure as critical error 'I004' 'IMS INSERT DETL FAILED'.
-  - _Requirements: CAFM-REQ-F-076_
-  - _Rules: CAFM-BR-078_
-  - _After: CAFM-C07-T1, CAFM-C07-T2, CAFM-C07-T3_
-- [ ] CAFM-C07-T5 [test-generation] Write a test for every acceptance criterion
-  - 13 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-071, CAFM-REQ-F-072, CAFM-REQ-F-073, CAFM-REQ-F-074, CAFM-REQ-F-075, CAFM-REQ-F-076, CAFM-REQ-F-077, CAFM-REQ-F-078, CAFM-REQ-F-079_
-  - _Criteria: CAFM-C07-AC-01, CAFM-C07-AC-02, CAFM-C07-AC-03, CAFM-C07-AC-04, CAFM-C07-AC-05, CAFM-C07-AC-06, CAFM-C07-AC-07, CAFM-C07-AC-08, CAFM-C07-AC-09, CAFM-C07-AC-10, CAFM-C07-AC-11, CAFM-C07-AC-12, CAFM-C07-AC-13_
-  - _After: CAFM-C07-T1, CAFM-C07-T2, CAFM-C07-T3, CAFM-C07-T4_
-- [ ] CAFM-C07-T6 [compliance] Review the handling of audit, card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-071, CAFM-REQ-F-072, CAFM-REQ-F-073, CAFM-REQ-F-074, CAFM-REQ-F-075, CAFM-REQ-F-076, CAFM-REQ-F-077, CAFM-REQ-F-078, CAFM-REQ-F-079_
-  - _After: CAFM-C07-T1, CAFM-C07-T2, CAFM-C07-T3, CAFM-C07-T4_
-
-## CAFM-C08 Log errors and stop on critical failures (draft)
-
-- [ ] CAFM-C08-T1 [data] Model the data the capability reads and writes
-  - File records: CCPAUERY, CCPAURQY, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: CCPAURLY, CIPAUDTY, CIPAUSMY.
-  - _Requirements: CAFM-REQ-F-080, CAFM-REQ-F-081_
-- [ ] CAFM-C08-T2 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-080, CAFM-REQ-F-081_
-  - _Rules: CAFM-BR-082, CAFM-BR-083_
-  - _After: CAFM-C08-T1_
-- [ ] CAFM-C08-T3 [test-generation] Write a test for every acceptance criterion
+  - _Requirements: ABTP-REQ-F-050_
+  - _Rules: ABTP-BR-059, ABTP-BR-060_
+  - _After: ABTP-C05-T1_
+- [ ] ABTP-C05-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: ABTP-REQ-F-050_
+  - _Rules: ABTP-BR-059, ABTP-BR-060_
+  - _After: ABTP-C05-T1, ABTP-C05-T2_
+- [ ] ABTP-C05-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - date "Date of birth": The same calendar-date checks as Open date, with messages naming Date of Birth (e.g. 'Date of Birth : Year must be supplied.', 'Date of Birth:Not a leap year.Cannot have 29 days in this month.'). Must be earlier than today, otherwise day, month and year are flagged: the date cannot be in the future.
+  - _Requirements: ABTP-REQ-F-050_
+  - _Rules: ABTP-BR-059, ABTP-BR-060_
+  - _After: ABTP-C05-T2, ABTP-C05-T3_
+- [ ] ABTP-C05-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
   - 2 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-080, CAFM-REQ-F-081_
-  - _Criteria: CAFM-C08-AC-01, CAFM-C08-AC-02_
-  - _After: CAFM-C08-T1, CAFM-C08-T2_
-- [ ] CAFM-C08-T4 [compliance] Review the handling of audit
+  - Golden dataset golden/ABTP-C05.json: 2 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-050_
+  - _Criteria: ABTP-C05-AC-01, ABTP-C05-AC-02_
+  - _Golden cases: ABTP-C05-GD-01, ABTP-C05-GD-02_
+  - _After: ABTP-C05-T1, ABTP-C05-T2, ABTP-C05-T3, ABTP-C05-T4_
+- [ ] ABTP-C05-T6 [compliance] Review the handling of personal data
   - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-080, CAFM-REQ-F-081_
-  - _After: CAFM-C08-T1, CAFM-C08-T2_
+  - _Requirements: ABTP-REQ-F-050_
+  - _After: ABTP-C05-T1, ABTP-C05-T2, ABTP-C05-T3, ABTP-C05-T4_
 
-## CAFM-C09 Inquire on an account's pending authorizations (draft)
+## ABTP-C09 Capture proposed changes to account and customer fields (draft)
 
-- [ ] CAFM-C09-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
-  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CVACT02Y.
-  - _Requirements: CAFM-REQ-F-082, CAFM-REQ-F-083, CAFM-REQ-F-084, CAFM-REQ-F-085, CAFM-REQ-F-086, CAFM-REQ-F-087, CAFM-REQ-F-088, CAFM-REQ-F-089, CAFM-REQ-F-090, CAFM-REQ-F-091, CAFM-REQ-F-092, CAFM-REQ-F-093, CAFM-REQ-F-094, CAFM-REQ-F-095, CAFM-REQ-F-096, CAFM-REQ-F-097, CAFM-REQ-F-098, CAFM-REQ-F-099, CAFM-REQ-F-100_
-- [ ] CAFM-C09-T2 [business-rules] Implement the business rules
+**Order of replacement:** 22 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, personal data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSMSG02Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVACT01Y, CVACT03Y, CVCRD01Y, CVCUS01Y, S-ACCOUNT-EDIT.
+
+- [ ] ABTP-C09-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-078, ABTP-REQ-F-079, ABTP-REQ-F-080, ABTP-REQ-F-081, ABTP-REQ-F-082, ABTP-REQ-F-083, ABTP-REQ-F-084, ABTP-REQ-F-085_
+- [ ] ABTP-C09-T2 [api] Build the services behind the screens
+  - ABTP-BR-092: Edit-form binding for address line 2: blank or '*' binds to 'no change' (null), and anything else binds to the proposed value.
+  - ABTP-BR-093: Edit-form binding for address line 1: blank or '*' binds to 'no change', and anything else binds to the proposed value.
+  - ABTP-BR-094: Edit-form binding for the city, which is stored as the customer's address line 3: blank or '*' means no change.
+  - ABTP-BR-095: Edit-form binding for the country code: blank or '*' means no change, and anything else is the proposed country code.
+  - ABTP-BR-096: Edit-form binding for the ZIP code: blank or '*' means no change, and anything else is the proposed ZIP.
+  - ABTP-BR-097: Edit-form binding for the state code: blank or '*' means no change, and anything else is the proposed state.
+  - ABTP-BR-098: Edit-form binding for the area code, prefix and line number of both phones, one part at a time: blank or '*' means that part is not supplied.
+  - ABTP-BR-099: Edit-form binding for the year, month and day parts of the expiry date: blank or '*' means that part is not supplied.
+  - ABTP-BR-100: Edit-form binding for the year, month and day parts of the card reissue date: blank or '*' means that part is not supplied.
+  - ABTP-BR-101: Edit-form binding for the year, month and day parts of the open date: blank or '*' means that part is not supplied.
+  - ABTP-BR-102: Edit-form binding for the three SSN parts: blank or '*' means that part is not supplied. Keep SSN handling within the application's controls for sensitive data.
+  - ABTP-BR-103: Edit-form binding for the first, middle and last name: blank or '*' means no change.
+  - ABTP-BR-104: Edit-form binding for the government-issued id: blank or '*' means no change.
+  - ABTP-BR-105: The same blank-or-'*' binding applies to both the government-issued id and the EFT account id. One shared input normaliser can serve all of these fields.
+  - ABTP-BR-106: Edit-form binding for the EFT account id: blank or '*' means no change.
+  - ABTP-BR-107: Edit-form binding for the primary card holder flag: blank or '*' means no change.
+  - ABTP-BR-108: Edit-form binding for the account group: blank or '*' means no change.
+  - _Requirements: ABTP-REQ-F-078, ABTP-REQ-F-079, ABTP-REQ-F-080, ABTP-REQ-F-081, ABTP-REQ-F-082, ABTP-REQ-F-083, ABTP-REQ-F-084, ABTP-REQ-F-085_
+  - _Rules: ABTP-BR-092, ABTP-BR-093, ABTP-BR-094, ABTP-BR-095, ABTP-BR-096, ABTP-BR-097, ABTP-BR-098, ABTP-BR-099, ABTP-BR-100, ABTP-BR-101, ABTP-BR-102, ABTP-BR-103, ABTP-BR-104, ABTP-BR-105, ABTP-BR-106, ABTP-BR-107, ABTP-BR-108_
+  - _After: ABTP-C09-T1_
+- [ ] ABTP-C09-T3 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - text "Account group"
+  - text "SSN": Each part required, numeric and not zero ('SSN must be supplied.', 'SSN must be all numeric.', 'SSN must not be zero.'); the first 3 digits cannot be 000, 666 or 900-999: 'SSN: should not be 000, 666, or between 900 and 999'.
+  - text "First name": Required: 'First Name must be supplied.' Letters and spaces only: 'First Name can have alphabets only.'
+  - text "Address line 1": Required: 'Address Line 1 must be supplied.'
+  - text "Address line 2 (optional)"
+  - select "State": Required: 'State must be supplied.' Letters only: 'State can have alphabets only.' Must be a US state or territory code: 'State: is not a valid state code'.
+  - text "Phone 1 (optional)": Optional: accepted blank when area code and prefix are empty. Otherwise each part is checked: 'Phone Number 1: Area code must be supplied.', 'Phone Number 1: Area code must be A 3 digit number.', 'Phone Number 1: Area code cannot be zero', 'Phone Number 1: Not valid North America general purpose area code', 'Phone Number 1: Prefix code must be supplied.', 'Phone Number 1: Prefix code must be A 3 digit number.', 'Phone Number 1: Prefix code cannot be zero', 'Phone Number 1: Line number code must be supplied.', 'Phone Number 1: Line number code must be A 4 digit number.', 'Phone Number 1: Line number code cannot be zero'. The part in error is highlighted.
+  - text "Phone 2 (optional)": The same checks as Phone 1, with messages naming Phone Number 2 (e.g. 'Phone Number 2: Area code must be supplied.').
+  - text "Government-issued ID"
+  - text "EFT account ID": Required: 'EFT Account Id must be supplied.' Digits only: 'EFT Account Id must be all numeric.' Not zero: 'EFT Account Id must not be zero.'
+  - button "Review changes"
+  - _Requirements: ABTP-REQ-F-078, ABTP-REQ-F-079, ABTP-REQ-F-080, ABTP-REQ-F-081, ABTP-REQ-F-082, ABTP-REQ-F-083, ABTP-REQ-F-084, ABTP-REQ-F-085_
+  - _Rules: ABTP-BR-092, ABTP-BR-093, ABTP-BR-094, ABTP-BR-095, ABTP-BR-096, ABTP-BR-097, ABTP-BR-098, ABTP-BR-099, ABTP-BR-100, ABTP-BR-101, ABTP-BR-102, ABTP-BR-103, ABTP-BR-104, ABTP-BR-105, ABTP-BR-106, ABTP-BR-107, ABTP-BR-108_
+  - _After: ABTP-C09-T2_
+- [ ] ABTP-C09-T4 [test-generation] Write a test for every acceptance criterion
+  - 22 acceptance criteria, each a test named by its ID.
+  - _Requirements: ABTP-REQ-F-078, ABTP-REQ-F-079, ABTP-REQ-F-080, ABTP-REQ-F-081, ABTP-REQ-F-082, ABTP-REQ-F-083, ABTP-REQ-F-084, ABTP-REQ-F-085_
+  - _Criteria: ABTP-C09-AC-01, ABTP-C09-AC-02, ABTP-C09-AC-03, ABTP-C09-AC-04, ABTP-C09-AC-05, ABTP-C09-AC-06, ABTP-C09-AC-07, ABTP-C09-AC-08, ABTP-C09-AC-09, ABTP-C09-AC-10, ABTP-C09-AC-11, ABTP-C09-AC-12, ABTP-C09-AC-13, ABTP-C09-AC-14, ABTP-C09-AC-15, ABTP-C09-AC-16, ABTP-C09-AC-17, ABTP-C09-AC-18, ABTP-C09-AC-19, ABTP-C09-AC-20, ABTP-C09-AC-21, ABTP-C09-AC-22_
+  - _After: ABTP-C09-T1, ABTP-C09-T2, ABTP-C09-T3_
+- [ ] ABTP-C09-T5 [compliance] Review the handling of card data, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-078, ABTP-REQ-F-079, ABTP-REQ-F-080, ABTP-REQ-F-081, ABTP-REQ-F-082, ABTP-REQ-F-083, ABTP-REQ-F-084, ABTP-REQ-F-085_
+  - _After: ABTP-C09-T1, ABTP-C09-T2, ABTP-C09-T3_
+
+## ABTP-C10 Validate proposed account and customer changes (draft)
+
+**Order of replacement:** 23 of 144, updates. It changes data, so after the read-only capabilities: it touches personal data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSMSG02Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVACT01Y, CVACT03Y, CVCRD01Y, CVCUS01Y, S-ACCOUNT-EDIT.
+
+- [ ] ABTP-C10-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-086, ABTP-REQ-F-087, ABTP-REQ-F-088, ABTP-REQ-F-089, ABTP-REQ-F-090, ABTP-REQ-F-091, ABTP-REQ-F-092, ABTP-REQ-F-093, ABTP-REQ-F-094, ABTP-REQ-F-095_
+- [ ] ABTP-C10-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: CAFM-REQ-F-083, CAFM-REQ-F-084, CAFM-REQ-F-085, CAFM-REQ-F-086, CAFM-REQ-F-099, CAFM-REQ-F-100_
-  - _Rules: CAFM-BR-085, CAFM-BR-086, CAFM-BR-087, CAFM-BR-088, CAFM-BR-089, CAFM-BR-103, CAFM-BR-104_
-  - _After: CAFM-C09-T1_
-- [ ] CAFM-C09-T3 [business-rules] Implement error handling and messages
+  - _Requirements: ABTP-REQ-F-086, ABTP-REQ-F-087, ABTP-REQ-F-088, ABTP-REQ-F-089, ABTP-REQ-F-090, ABTP-REQ-F-091, ABTP-REQ-F-092, ABTP-REQ-F-093, ABTP-REQ-F-094, ABTP-REQ-F-095_
+  - _Rules: ABTP-BR-109, ABTP-BR-110, ABTP-BR-111, ABTP-BR-112, ABTP-BR-113, ABTP-BR-114, ABTP-BR-115, ABTP-BR-116, ABTP-BR-117, ABTP-BR-118, ABTP-BR-119_
+  - _After: ABTP-C10-T1_
+- [ ] ABTP-C10-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: ABTP-REQ-F-086, ABTP-REQ-F-087, ABTP-REQ-F-088, ABTP-REQ-F-089, ABTP-REQ-F-090, ABTP-REQ-F-091, ABTP-REQ-F-092, ABTP-REQ-F-093, ABTP-REQ-F-094, ABTP-REQ-F-095_
+  - _Rules: ABTP-BR-109, ABTP-BR-110, ABTP-BR-111, ABTP-BR-112, ABTP-BR-113, ABTP-BR-114, ABTP-BR-115, ABTP-BR-116, ABTP-BR-117, ABTP-BR-118, ABTP-BR-119_
+  - _After: ABTP-C10-T1, ABTP-C10-T2_
+- [ ] ABTP-C10-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - message "Fix these fields"
+  - text "SSN": Each part required, numeric and not zero ('SSN must be supplied.', 'SSN must be all numeric.', 'SSN must not be zero.'); the first 3 digits cannot be 000, 666 or 900-999: 'SSN: should not be 000, 666, or between 900 and 999'.
+  - date "Date of birth": The same calendar-date checks as Open date, with messages naming Date of Birth (e.g. 'Date of Birth : Year must be supplied.', 'Date of Birth:Not a leap year.Cannot have 29 days in this month.'). Must be earlier than today, otherwise day, month and year are flagged: the date cannot be in the future.
+  - text "First name": Required: 'First Name must be supplied.' Letters and spaces only: 'First Name can have alphabets only.'
+  - select "State": Required: 'State must be supplied.' Letters only: 'State can have alphabets only.' Must be a US state or territory code: 'State: is not a valid state code'.
+  - text "Phone 1 (optional)": Optional: accepted blank when area code and prefix are empty. Otherwise each part is checked: 'Phone Number 1: Area code must be supplied.', 'Phone Number 1: Area code must be A 3 digit number.', 'Phone Number 1: Area code cannot be zero', 'Phone Number 1: Not valid North America general purpose area code', 'Phone Number 1: Prefix code must be supplied.', 'Phone Number 1: Prefix code must be A 3 digit number.', 'Phone Number 1: Prefix code cannot be zero', 'Phone Number 1: Line number code must be supplied.', 'Phone Number 1: Line number code must be A 4 digit number.', 'Phone Number 1: Line number code cannot be zero'. The part in error is highlighted.
+  - button "Review changes"
+  - _Requirements: ABTP-REQ-F-086, ABTP-REQ-F-087, ABTP-REQ-F-089, ABTP-REQ-F-090, ABTP-REQ-F-091, ABTP-REQ-F-092_
+  - _Rules: ABTP-BR-109, ABTP-BR-110, ABTP-BR-112, ABTP-BR-113, ABTP-BR-114, ABTP-BR-115, ABTP-BR-116_
+  - _After: ABTP-C10-T2, ABTP-C10-T3_
+- [ ] ABTP-C10-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 13 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C10.json: 16 cases, 13 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-086, ABTP-REQ-F-087, ABTP-REQ-F-088, ABTP-REQ-F-089, ABTP-REQ-F-090, ABTP-REQ-F-091, ABTP-REQ-F-092, ABTP-REQ-F-093, ABTP-REQ-F-094, ABTP-REQ-F-095_
+  - _Criteria: ABTP-C10-AC-01, ABTP-C10-AC-02, ABTP-C10-AC-03, ABTP-C10-AC-04, ABTP-C10-AC-05, ABTP-C10-AC-06, ABTP-C10-AC-07, ABTP-C10-AC-08, ABTP-C10-AC-09, ABTP-C10-AC-10, ABTP-C10-AC-11, ABTP-C10-AC-12, ABTP-C10-AC-13_
+  - _Golden cases: ABTP-C10-GD-01, ABTP-C10-GD-02, ABTP-C10-GD-03, ABTP-C10-GD-04, ABTP-C10-GD-05, ABTP-C10-GD-06, ABTP-C10-GD-07, ABTP-C10-GD-08, ABTP-C10-GD-09, ABTP-C10-GD-10, ABTP-C10-GD-11, ABTP-C10-GD-12, ABTP-C10-GD-13, ABTP-C10-GD-14, ABTP-C10-GD-15, ABTP-C10-GD-16_
+  - _After: ABTP-C10-T1, ABTP-C10-T2, ABTP-C10-T3, ABTP-C10-T4_
+- [ ] ABTP-C10-T6 [compliance] Review the handling of personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-086, ABTP-REQ-F-087, ABTP-REQ-F-088, ABTP-REQ-F-089, ABTP-REQ-F-090, ABTP-REQ-F-091, ABTP-REQ-F-092, ABTP-REQ-F-093, ABTP-REQ-F-094, ABTP-REQ-F-095_
+  - _After: ABTP-C10-T1, ABTP-C10-T2, ABTP-C10-T3, ABTP-C10-T4_
+
+## ABTP-C14 Validate account and customer dates (draft)
+
+**Order of replacement:** 24 of 144, updates. It changes data, so after the read-only capabilities: it touches personal data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSMSG02Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVACT01Y, CVACT03Y, CVCRD01Y, CVCUS01Y, S-ACCOUNT-EDIT.
+
+- [ ] ABTP-C14-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-111, ABTP-REQ-F-112, ABTP-REQ-F-113, ABTP-REQ-F-114, ABTP-REQ-F-115, ABTP-REQ-F-116, ABTP-REQ-F-117, ABTP-REQ-F-118, ABTP-REQ-F-119, ABTP-REQ-F-120, ABTP-REQ-F-121, ABTP-REQ-F-122, ABTP-REQ-F-123, ABTP-REQ-F-124, ABTP-REQ-F-125, ABTP-REQ-F-126_
+- [ ] ABTP-C14-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-F-111, ABTP-REQ-F-112, ABTP-REQ-F-113, ABTP-REQ-F-114, ABTP-REQ-F-115, ABTP-REQ-F-116, ABTP-REQ-F-117, ABTP-REQ-F-118, ABTP-REQ-F-119, ABTP-REQ-F-120, ABTP-REQ-F-121, ABTP-REQ-F-122, ABTP-REQ-F-123, ABTP-REQ-F-124_
+  - _Rules: ABTP-BR-135, ABTP-BR-136, ABTP-BR-137, ABTP-BR-138, ABTP-BR-139, ABTP-BR-140, ABTP-BR-141, ABTP-BR-142, ABTP-BR-143, ABTP-BR-144, ABTP-BR-145, ABTP-BR-146, ABTP-BR-147, ABTP-BR-148_
+  - _After: ABTP-C14-T1_
+- [ ] ABTP-C14-T3 [business-rules] Implement error handling and messages
   - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-095, CAFM-REQ-F-096, CAFM-REQ-F-097, CAFM-REQ-F-098, CAFM-REQ-F-082, CAFM-REQ-F-087, CAFM-REQ-F-090, CAFM-REQ-F-091, CAFM-REQ-F-092, CAFM-REQ-F-093, CAFM-REQ-F-094_
-  - _Rules: CAFM-BR-084, CAFM-BR-090, CAFM-BR-093, CAFM-BR-094, CAFM-BR-095, CAFM-BR-096, CAFM-BR-097, CAFM-BR-098, CAFM-BR-099, CAFM-BR-100, CAFM-BR-101, CAFM-BR-102_
-  - _After: CAFM-C09-T1_
-- [ ] CAFM-C09-T4 [api] Build the services behind the screens
-  - CAFM-BR-091: The screen's load endpoint does keyed lookups in order: card cross-reference by account id (an alternate index on account), account by account id, customer by the customer id from the cross-reference, then pending authorization summary by account id. It fetches the first page of authorizations only when a summary exists.
-  - CAFM-BR-092: Keep the customer id and card number from the cross-reference in the operator's session state, so the detail and fraud screens can use them without looking them up again.
-  - _Requirements: CAFM-REQ-F-088, CAFM-REQ-F-089_
-  - _Rules: CAFM-BR-091, CAFM-BR-092_
-  - _After: CAFM-C09-T1, CAFM-C09-T2, CAFM-C09-T3_
-- [ ] CAFM-C09-T5 [ui-modernization] Build the screen Pending authorizations (S-PENDING-AUTHS)
-  - To the prototype: ui-reference/index.html#/S-PENDING-AUTHS.
-  - search "Account ID": Required: 'Please enter Acct Id...'. Digits only: 'Acct Id must be Numeric ...'. On error focus returns to Account ID and no account details or authorizations are loaded.
-  - button "Look up"
-  - message "Account lookup problem": 'Account:<account> not found in XREF file...', 'Account:<account> not found in ACCT file...', 'Customer:<customer> not found in CUST file...', ' System error while reading AUTH Summary: Code:<code>'
-  - display "Customer name"
+  - _Requirements: ABTP-REQ-F-125, ABTP-REQ-F-126_
+  - _Rules: ABTP-BR-149, ABTP-BR-150_
+  - _After: ABTP-C14-T1_
+- [ ] ABTP-C14-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: ABTP-REQ-F-111, ABTP-REQ-F-112, ABTP-REQ-F-113, ABTP-REQ-F-114, ABTP-REQ-F-115, ABTP-REQ-F-116, ABTP-REQ-F-117, ABTP-REQ-F-118, ABTP-REQ-F-119, ABTP-REQ-F-120, ABTP-REQ-F-121, ABTP-REQ-F-122, ABTP-REQ-F-123, ABTP-REQ-F-124, ABTP-REQ-F-125, ABTP-REQ-F-126_
+  - _Rules: ABTP-BR-135, ABTP-BR-136, ABTP-BR-137, ABTP-BR-138, ABTP-BR-139, ABTP-BR-140, ABTP-BR-141, ABTP-BR-142, ABTP-BR-143, ABTP-BR-144, ABTP-BR-145, ABTP-BR-146, ABTP-BR-147, ABTP-BR-148, ABTP-BR-149, ABTP-BR-150_
+  - _After: ABTP-C14-T1, ABTP-C14-T2, ABTP-C14-T3_
+- [ ] ABTP-C14-T5 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - message "Fix these fields"
+  - date "Open date": Checked as a calendar date (year, month and day each flagged): 'Open Date : Year must be supplied.', 'Open Date must be 4 digit number.', 'Open Date : Century is not valid.' (year must start 19 or 20), 'Open Date : Month must be supplied.', 'Open Date: Month must be a number between 1 and 12.', 'Open Date : Day must be supplied.', 'Open Date:day must be a number between 1 and 31.', 'Open Date:Cannot have 31 days in this month.', 'Open Date:Cannot have 30 days in this month.', 'Open Date:Not a leap year.Cannot have 29 days in this month.', then confirmed by the date service ('Open Date validation error').
+  - date "Expiry date": The same calendar-date checks as Open date, with messages naming Expiry Date (e.g. 'Expiry Date : Year must be supplied.', 'Expiry Date:Not a leap year.Cannot have 29 days in this month.').
+  - date "Reissue date": The same calendar-date checks as Open date, with messages naming Reissue Date (e.g. 'Reissue Date : Year must be supplied.', 'Reissue Date:Not a leap year.Cannot have 29 days in this month.').
+  - date "Date of birth": The same calendar-date checks as Open date, with messages naming Date of Birth (e.g. 'Date of Birth : Year must be supplied.', 'Date of Birth:Not a leap year.Cannot have 29 days in this month.'). Must be earlier than today, otherwise day, month and year are flagged: the date cannot be in the future.
+  - _Requirements: ABTP-REQ-F-111, ABTP-REQ-F-112, ABTP-REQ-F-113, ABTP-REQ-F-126_
+  - _Rules: ABTP-BR-135, ABTP-BR-136, ABTP-BR-137, ABTP-BR-150_
+  - _After: ABTP-C14-T2, ABTP-C14-T3, ABTP-C14-T4_
+- [ ] ABTP-C14-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 17 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C14.json: 16 cases, 14 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-111, ABTP-REQ-F-112, ABTP-REQ-F-113, ABTP-REQ-F-114, ABTP-REQ-F-115, ABTP-REQ-F-116, ABTP-REQ-F-117, ABTP-REQ-F-118, ABTP-REQ-F-119, ABTP-REQ-F-120, ABTP-REQ-F-121, ABTP-REQ-F-122, ABTP-REQ-F-123, ABTP-REQ-F-124, ABTP-REQ-F-125, ABTP-REQ-F-126_
+  - _Criteria: ABTP-C14-AC-01, ABTP-C14-AC-02, ABTP-C14-AC-03, ABTP-C14-AC-04, ABTP-C14-AC-05, ABTP-C14-AC-06, ABTP-C14-AC-07, ABTP-C14-AC-08, ABTP-C14-AC-09, ABTP-C14-AC-10, ABTP-C14-AC-11, ABTP-C14-AC-12, ABTP-C14-AC-13, ABTP-C14-AC-14, ABTP-C14-AC-15, ABTP-C14-AC-16, ABTP-C14-AC-17_
+  - _Golden cases: ABTP-C14-GD-01, ABTP-C14-GD-02, ABTP-C14-GD-03, ABTP-C14-GD-04, ABTP-C14-GD-05, ABTP-C14-GD-06, ABTP-C14-GD-07, ABTP-C14-GD-08, ABTP-C14-GD-09, ABTP-C14-GD-10, ABTP-C14-GD-11, ABTP-C14-GD-12, ABTP-C14-GD-13, ABTP-C14-GD-14, ABTP-C14-GD-15, ABTP-C14-GD-16_
+  - _After: ABTP-C14-T1, ABTP-C14-T2, ABTP-C14-T3, ABTP-C14-T4, ABTP-C14-T5_
+- [ ] ABTP-C14-T7 [compliance] Review the handling of personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-111, ABTP-REQ-F-112, ABTP-REQ-F-113, ABTP-REQ-F-114, ABTP-REQ-F-115, ABTP-REQ-F-116, ABTP-REQ-F-117, ABTP-REQ-F-118, ABTP-REQ-F-119, ABTP-REQ-F-120, ABTP-REQ-F-121, ABTP-REQ-F-122, ABTP-REQ-F-123, ABTP-REQ-F-124, ABTP-REQ-F-125, ABTP-REQ-F-126_
+  - _After: ABTP-C14-T1, ABTP-C14-T2, ABTP-C14-T3, ABTP-C14-T4, ABTP-C14-T5_
+
+## ABTP-C16 Validate customer names, address and phone numbers (draft)
+
+**Order of replacement:** 25 of 144, updates. It changes data, so after the read-only capabilities: it touches personal data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSMSG02Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVACT01Y, CVACT03Y, CVCRD01Y, CVCUS01Y, S-ACCOUNT-EDIT.
+
+- [ ] ABTP-C16-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-133, ABTP-REQ-F-134, ABTP-REQ-F-135, ABTP-REQ-F-136, ABTP-REQ-F-137, ABTP-REQ-F-138, ABTP-REQ-F-139, ABTP-REQ-F-140, ABTP-REQ-F-141, ABTP-REQ-F-142, ABTP-REQ-F-143, ABTP-REQ-F-144_
+- [ ] ABTP-C16-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-F-133, ABTP-REQ-F-134, ABTP-REQ-F-135, ABTP-REQ-F-136, ABTP-REQ-F-137, ABTP-REQ-F-138, ABTP-REQ-F-139, ABTP-REQ-F-140, ABTP-REQ-F-141, ABTP-REQ-F-142, ABTP-REQ-F-143, ABTP-REQ-F-144_
+  - _Rules: ABTP-BR-157, ABTP-BR-158, ABTP-BR-159, ABTP-BR-160, ABTP-BR-161, ABTP-BR-162, ABTP-BR-163, ABTP-BR-164, ABTP-BR-165, ABTP-BR-166, ABTP-BR-167, ABTP-BR-168, ABTP-BR-169_
+  - _After: ABTP-C16-T1_
+- [ ] ABTP-C16-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: ABTP-REQ-F-133, ABTP-REQ-F-134, ABTP-REQ-F-135, ABTP-REQ-F-136, ABTP-REQ-F-137, ABTP-REQ-F-138, ABTP-REQ-F-139, ABTP-REQ-F-140, ABTP-REQ-F-141, ABTP-REQ-F-142, ABTP-REQ-F-143, ABTP-REQ-F-144_
+  - _Rules: ABTP-BR-157, ABTP-BR-158, ABTP-BR-159, ABTP-BR-160, ABTP-BR-161, ABTP-BR-162, ABTP-BR-163, ABTP-BR-164, ABTP-BR-165, ABTP-BR-166, ABTP-BR-167, ABTP-BR-168, ABTP-BR-169_
+  - _After: ABTP-C16-T1, ABTP-C16-T2_
+- [ ] ABTP-C16-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - text "SSN": Each part required, numeric and not zero ('SSN must be supplied.', 'SSN must be all numeric.', 'SSN must not be zero.'); the first 3 digits cannot be 000, 666 or 900-999: 'SSN: should not be 000, 666, or between 900 and 999'.
+  - text "First name": Required: 'First Name must be supplied.' Letters and spaces only: 'First Name can have alphabets only.'
+  - text "Middle name (optional)": Optional; letters and spaces only: 'Middle Name can have alphabets only.'
+  - text "Last name": Required: 'Last Name must be supplied.' Letters and spaces only: 'Last Name can have alphabets only.'
+  - text "Address line 1": Required: 'Address Line 1 must be supplied.'
+  - text "City": Required: 'City must be supplied.' Letters and spaces only: 'City can have alphabets only.'
+  - select "State": Required: 'State must be supplied.' Letters only: 'State can have alphabets only.' Must be a US state or territory code: 'State: is not a valid state code'.
+  - text "ZIP code": Required: 'Zip must be supplied.' Digits only: 'Zip must be all numeric.' Not zero: 'Zip must not be zero.' The state and the first two ZIP digits must agree, else both are flagged: 'Invalid zip code for state'.
+  - text "Phone 1 (optional)": Optional: accepted blank when area code and prefix are empty. Otherwise each part is checked: 'Phone Number 1: Area code must be supplied.', 'Phone Number 1: Area code must be A 3 digit number.', 'Phone Number 1: Area code cannot be zero', 'Phone Number 1: Not valid North America general purpose area code', 'Phone Number 1: Prefix code must be supplied.', 'Phone Number 1: Prefix code must be A 3 digit number.', 'Phone Number 1: Prefix code cannot be zero', 'Phone Number 1: Line number code must be supplied.', 'Phone Number 1: Line number code must be A 4 digit number.', 'Phone Number 1: Line number code cannot be zero'. The part in error is highlighted.
+  - text "Phone 2 (optional)": The same checks as Phone 1, with messages naming Phone Number 2 (e.g. 'Phone Number 2: Area code must be supplied.').
+  - _Requirements: ABTP-REQ-F-133, ABTP-REQ-F-134, ABTP-REQ-F-135, ABTP-REQ-F-136, ABTP-REQ-F-137, ABTP-REQ-F-139, ABTP-REQ-F-140, ABTP-REQ-F-141, ABTP-REQ-F-142_
+  - _Rules: ABTP-BR-157, ABTP-BR-158, ABTP-BR-159, ABTP-BR-160, ABTP-BR-161, ABTP-BR-163, ABTP-BR-164, ABTP-BR-165, ABTP-BR-166, ABTP-BR-167_
+  - _After: ABTP-C16-T2, ABTP-C16-T3_
+- [ ] ABTP-C16-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 16 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C16.json: 18 cases, 17 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-133, ABTP-REQ-F-134, ABTP-REQ-F-135, ABTP-REQ-F-136, ABTP-REQ-F-137, ABTP-REQ-F-138, ABTP-REQ-F-139, ABTP-REQ-F-140, ABTP-REQ-F-141, ABTP-REQ-F-142, ABTP-REQ-F-143, ABTP-REQ-F-144_
+  - _Criteria: ABTP-C16-AC-01, ABTP-C16-AC-02, ABTP-C16-AC-03, ABTP-C16-AC-04, ABTP-C16-AC-05, ABTP-C16-AC-06, ABTP-C16-AC-07, ABTP-C16-AC-08, ABTP-C16-AC-09, ABTP-C16-AC-10, ABTP-C16-AC-11, ABTP-C16-AC-12, ABTP-C16-AC-13, ABTP-C16-AC-14, ABTP-C16-AC-15, ABTP-C16-AC-16_
+  - _Golden cases: ABTP-C16-GD-01, ABTP-C16-GD-02, ABTP-C16-GD-03, ABTP-C16-GD-04, ABTP-C16-GD-05, ABTP-C16-GD-06, ABTP-C16-GD-07, ABTP-C16-GD-08, ABTP-C16-GD-09, ABTP-C16-GD-10, ABTP-C16-GD-11, ABTP-C16-GD-12, ABTP-C16-GD-13, ABTP-C16-GD-14, ABTP-C16-GD-15, ABTP-C16-GD-16, ABTP-C16-GD-17, ABTP-C16-GD-18_
+  - _After: ABTP-C16-T1, ABTP-C16-T2, ABTP-C16-T3, ABTP-C16-T4_
+- [ ] ABTP-C16-T6 [compliance] Review the handling of personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-133, ABTP-REQ-F-134, ABTP-REQ-F-135, ABTP-REQ-F-136, ABTP-REQ-F-137, ABTP-REQ-F-138, ABTP-REQ-F-139, ABTP-REQ-F-140, ABTP-REQ-F-141, ABTP-REQ-F-142, ABTP-REQ-F-143, ABTP-REQ-F-144_
+  - _After: ABTP-C16-T1, ABTP-C16-T2, ABTP-C16-T3, ABTP-C16-T4_
+
+## ABTP-C19 Validate phone numbers on account update (draft)
+
+**Order of replacement:** 26 of 144, updates. It changes data, so after the read-only capabilities: it touches personal data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSMSG02Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVACT01Y, CVACT03Y, CVCRD01Y, CVCUS01Y, S-ACCOUNT-EDIT.
+
+- [ ] ABTP-C19-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-157, ABTP-REQ-F-158, ABTP-REQ-F-159, ABTP-REQ-F-160, ABTP-REQ-F-161, ABTP-REQ-F-162, ABTP-REQ-F-163, ABTP-REQ-F-164, ABTP-REQ-F-165_
+- [ ] ABTP-C19-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-F-157, ABTP-REQ-F-158, ABTP-REQ-F-159, ABTP-REQ-F-160, ABTP-REQ-F-161, ABTP-REQ-F-162, ABTP-REQ-F-163, ABTP-REQ-F-164, ABTP-REQ-F-165_
+  - _Rules: ABTP-BR-181, ABTP-BR-182, ABTP-BR-183, ABTP-BR-184, ABTP-BR-185, ABTP-BR-186, ABTP-BR-187, ABTP-BR-188_
+  - _After: ABTP-C19-T1_
+- [ ] ABTP-C19-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: ABTP-REQ-F-157, ABTP-REQ-F-158, ABTP-REQ-F-159, ABTP-REQ-F-160, ABTP-REQ-F-161, ABTP-REQ-F-162, ABTP-REQ-F-163, ABTP-REQ-F-164, ABTP-REQ-F-165_
+  - _Rules: ABTP-BR-181, ABTP-BR-182, ABTP-BR-183, ABTP-BR-184, ABTP-BR-185, ABTP-BR-186, ABTP-BR-187, ABTP-BR-188_
+  - _After: ABTP-C19-T1, ABTP-C19-T2_
+- [ ] ABTP-C19-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - text "Phone 1 (optional)": Optional: accepted blank when area code and prefix are empty. Otherwise each part is checked: 'Phone Number 1: Area code must be supplied.', 'Phone Number 1: Area code must be A 3 digit number.', 'Phone Number 1: Area code cannot be zero', 'Phone Number 1: Not valid North America general purpose area code', 'Phone Number 1: Prefix code must be supplied.', 'Phone Number 1: Prefix code must be A 3 digit number.', 'Phone Number 1: Prefix code cannot be zero', 'Phone Number 1: Line number code must be supplied.', 'Phone Number 1: Line number code must be A 4 digit number.', 'Phone Number 1: Line number code cannot be zero'. The part in error is highlighted.
+  - text "Phone 2 (optional)": The same checks as Phone 1, with messages naming Phone Number 2 (e.g. 'Phone Number 2: Area code must be supplied.').
+  - _Requirements: ABTP-REQ-F-157, ABTP-REQ-F-158, ABTP-REQ-F-159, ABTP-REQ-F-160, ABTP-REQ-F-161, ABTP-REQ-F-162, ABTP-REQ-F-163, ABTP-REQ-F-164, ABTP-REQ-F-165_
+  - _Rules: ABTP-BR-181, ABTP-BR-182, ABTP-BR-183, ABTP-BR-184, ABTP-BR-185, ABTP-BR-186, ABTP-BR-187, ABTP-BR-188_
+  - _After: ABTP-C19-T2, ABTP-C19-T3_
+- [ ] ABTP-C19-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 9 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C19.json: 9 cases, 9 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-157, ABTP-REQ-F-158, ABTP-REQ-F-159, ABTP-REQ-F-160, ABTP-REQ-F-161, ABTP-REQ-F-162, ABTP-REQ-F-163, ABTP-REQ-F-164, ABTP-REQ-F-165_
+  - _Criteria: ABTP-C19-AC-01, ABTP-C19-AC-02, ABTP-C19-AC-03, ABTP-C19-AC-04, ABTP-C19-AC-05, ABTP-C19-AC-06, ABTP-C19-AC-07, ABTP-C19-AC-08, ABTP-C19-AC-09_
+  - _Golden cases: ABTP-C19-GD-01, ABTP-C19-GD-02, ABTP-C19-GD-03, ABTP-C19-GD-04, ABTP-C19-GD-05, ABTP-C19-GD-06, ABTP-C19-GD-07, ABTP-C19-GD-08, ABTP-C19-GD-09_
+  - _After: ABTP-C19-T1, ABTP-C19-T2, ABTP-C19-T3, ABTP-C19-T4_
+- [ ] ABTP-C19-T6 [compliance] Review the handling of personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-157, ABTP-REQ-F-158, ABTP-REQ-F-159, ABTP-REQ-F-160, ABTP-REQ-F-161, ABTP-REQ-F-162, ABTP-REQ-F-163, ABTP-REQ-F-164, ABTP-REQ-F-165_
+  - _After: ABTP-C19-T1, ABTP-C19-T2, ABTP-C19-T3, ABTP-C19-T4_
+
+## ABTP-C20 Validate account changes before saving (draft)
+
+**Order of replacement:** 27 of 144, updates. It changes data, so after the read-only capabilities: it touches personal data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSMSG02Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVACT01Y, CVACT03Y, CVCRD01Y, CVCUS01Y, S-ACCOUNT-EDIT.
+
+- [ ] ABTP-C20-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-166, ABTP-REQ-F-167, ABTP-REQ-F-168, ABTP-REQ-F-169, ABTP-REQ-F-170, ABTP-REQ-F-171_
+- [ ] ABTP-C20-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-F-166, ABTP-REQ-F-167, ABTP-REQ-F-168, ABTP-REQ-F-169, ABTP-REQ-F-170, ABTP-REQ-F-171_
+  - _Rules: ABTP-BR-189, ABTP-BR-190, ABTP-BR-191, ABTP-BR-192, ABTP-BR-193, ABTP-BR-194_
+  - _After: ABTP-C20-T1_
+- [ ] ABTP-C20-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: ABTP-REQ-F-166, ABTP-REQ-F-167, ABTP-REQ-F-168, ABTP-REQ-F-169, ABTP-REQ-F-170, ABTP-REQ-F-171_
+  - _Rules: ABTP-BR-189, ABTP-BR-190, ABTP-BR-191, ABTP-BR-192, ABTP-BR-193, ABTP-BR-194_
+  - _After: ABTP-C20-T1, ABTP-C20-T2_
+- [ ] ABTP-C20-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - message "Status"
+  - message "Fix these fields"
+  - text "ZIP code": Required: 'Zip must be supplied.' Digits only: 'Zip must be all numeric.' Not zero: 'Zip must not be zero.' The state and the first two ZIP digits must agree, else both are flagged: 'Invalid zip code for state'.
+  - button "Review changes"
+  - _Requirements: ABTP-REQ-F-170, ABTP-REQ-F-171_
+  - _Rules: ABTP-BR-193, ABTP-BR-194_
+  - _After: ABTP-C20-T2, ABTP-C20-T3_
+- [ ] ABTP-C20-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 8 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C20.json: 9 cases, 5 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-166, ABTP-REQ-F-167, ABTP-REQ-F-168, ABTP-REQ-F-169, ABTP-REQ-F-170, ABTP-REQ-F-171_
+  - _Criteria: ABTP-C20-AC-01, ABTP-C20-AC-02, ABTP-C20-AC-03, ABTP-C20-AC-04, ABTP-C20-AC-05, ABTP-C20-AC-06, ABTP-C20-AC-07, ABTP-C20-AC-08_
+  - _Golden cases: ABTP-C20-GD-01, ABTP-C20-GD-02, ABTP-C20-GD-03, ABTP-C20-GD-04, ABTP-C20-GD-05, ABTP-C20-GD-06, ABTP-C20-GD-07, ABTP-C20-GD-08, ABTP-C20-GD-09_
+  - _After: ABTP-C20-T1, ABTP-C20-T2, ABTP-C20-T3, ABTP-C20-T4_
+- [ ] ABTP-C20-T6 [compliance] Review the handling of personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-166, ABTP-REQ-F-167, ABTP-REQ-F-168, ABTP-REQ-F-169, ABTP-REQ-F-170, ABTP-REQ-F-171_
+  - _After: ABTP-C20-T1, ABTP-C20-T2, ABTP-C20-T3, ABTP-C20-T4_
+
+## ABTP-C21 Save confirmed account and customer changes (draft)
+
+**Order of replacement:** 28 of 144, updates. It changes data, so after the read-only capabilities: it touches personal data, record updates; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSMSG02Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVACT01Y, CVACT03Y, CVCRD01Y, CVCUS01Y, S-ACCOUNT-EDIT.
+
+- [ ] ABTP-C21-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-172, ABTP-REQ-F-173, ABTP-REQ-F-174, ABTP-REQ-F-175, ABTP-REQ-F-176, ABTP-REQ-F-177, ABTP-REQ-F-178, ABTP-REQ-F-179_
+- [ ] ABTP-C21-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-F-172, ABTP-REQ-F-179_
+  - _Rules: ABTP-BR-195, ABTP-BR-203_
+  - _After: ABTP-C21-T1_
+- [ ] ABTP-C21-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-173, ABTP-REQ-F-174, ABTP-REQ-F-175, ABTP-REQ-F-176, ABTP-REQ-F-177, ABTP-REQ-F-178_
+  - _Rules: ABTP-BR-196, ABTP-BR-197, ABTP-BR-198, ABTP-BR-199, ABTP-BR-200, ABTP-BR-201, ABTP-BR-202_
+  - _After: ABTP-C21-T1_
+- [ ] ABTP-C21-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: ABTP-REQ-F-172, ABTP-REQ-F-173, ABTP-REQ-F-174, ABTP-REQ-F-175, ABTP-REQ-F-176, ABTP-REQ-F-177, ABTP-REQ-F-178, ABTP-REQ-F-179_
+  - _Rules: ABTP-BR-195, ABTP-BR-196, ABTP-BR-197, ABTP-BR-198, ABTP-BR-199, ABTP-BR-200, ABTP-BR-201, ABTP-BR-202, ABTP-BR-203_
+  - _After: ABTP-C21-T1, ABTP-C21-T2, ABTP-C21-T3_
+- [ ] ABTP-C21-T5 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - button "Save changes"
+  - message "Save result"
+  - _Requirements: ABTP-REQ-F-173, ABTP-REQ-F-174, ABTP-REQ-F-175_
+  - _Rules: ABTP-BR-196, ABTP-BR-197, ABTP-BR-198, ABTP-BR-199_
+  - _After: ABTP-C21-T2, ABTP-C21-T3, ABTP-C21-T4_
+- [ ] ABTP-C21-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 8 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C21.json: 14 cases, 8 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-172, ABTP-REQ-F-173, ABTP-REQ-F-174, ABTP-REQ-F-175, ABTP-REQ-F-176, ABTP-REQ-F-177, ABTP-REQ-F-178, ABTP-REQ-F-179_
+  - _Criteria: ABTP-C21-AC-01, ABTP-C21-AC-02, ABTP-C21-AC-03, ABTP-C21-AC-04, ABTP-C21-AC-05, ABTP-C21-AC-06, ABTP-C21-AC-07, ABTP-C21-AC-08_
+  - _Golden cases: ABTP-C21-GD-01, ABTP-C21-GD-02, ABTP-C21-GD-03, ABTP-C21-GD-04, ABTP-C21-GD-05, ABTP-C21-GD-06, ABTP-C21-GD-07, ABTP-C21-GD-08, ABTP-C21-GD-09, ABTP-C21-GD-10, ABTP-C21-GD-11, ABTP-C21-GD-12, ABTP-C21-GD-13, ABTP-C21-GD-14_
+  - _After: ABTP-C21-T1, ABTP-C21-T2, ABTP-C21-T3, ABTP-C21-T4, ABTP-C21-T5_
+- [ ] ABTP-C21-T7 [compliance] Review the handling of personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-172, ABTP-REQ-F-173, ABTP-REQ-F-174, ABTP-REQ-F-175, ABTP-REQ-F-176, ABTP-REQ-F-177, ABTP-REQ-F-178, ABTP-REQ-F-179_
+  - _After: ABTP-C21-T1, ABTP-C21-T2, ABTP-C21-T3, ABTP-C21-T4, ABTP-C21-T5_
+
+## ABTP-C22 Navigate the account update screen (draft)
+
+**Order of replacement:** 29 of 144, updates. It changes data, so after the read-only capabilities: it touches personal data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSMSG02Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVACT01Y, CVACT03Y, CVCRD01Y, CVCUS01Y, S-ACCOUNT-EDIT.
+
+- [ ] ABTP-C22-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-180, ABTP-REQ-F-181, ABTP-REQ-F-182, ABTP-REQ-F-183, ABTP-REQ-F-184, ABTP-REQ-F-185, ABTP-REQ-F-186, ABTP-REQ-F-187_
+- [ ] ABTP-C22-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-F-181, ABTP-REQ-F-183, ABTP-REQ-F-185, ABTP-REQ-F-187_
+  - _Rules: ABTP-BR-205, ABTP-BR-207, ABTP-BR-208, ABTP-BR-210, ABTP-BR-211, ABTP-BR-213_
+  - _After: ABTP-C22-T1_
+- [ ] ABTP-C22-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-180_
+  - _Rules: ABTP-BR-204_
+  - _After: ABTP-C22-T1_
+- [ ] ABTP-C22-T4 [api] Build the services behind the screens
+  - ABTP-BR-206: Model the update screen as a request/response state machine: each submission reads the inputs, runs the checks for the current state, computes the next state and renders the screen; first arrival, exit and post-save submissions are handled before this path.
+  - ABTP-BR-211: Enable actions by state: Submit and Exit always, Save only in 'validated awaiting confirmation', Reset only after details are fetched; any other action is handled as Submit. Enforce this on the server, not only by hiding buttons.
+  - ABTP-BR-212: Exit ends the edit session's open work and navigates to the calling screen recorded in the session, or to the main menu when none is recorded.
+  - _Requirements: ABTP-REQ-F-182, ABTP-REQ-F-186_
+  - _Rules: ABTP-BR-206, ABTP-BR-212_
+  - _After: ABTP-C22-T1, ABTP-C22-T2, ABTP-C22-T3_
+- [ ] ABTP-C22-T5 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - text "Account number": Required: 'No input received'. Must be an 11-digit number that is not all zeros: 'Account Number if supplied must be a 11 digit Non-Zero Number'.
+  - button "Load account"
+  - message "Status"
+  - button "Discard changes"
+  - dialog "Save these changes?"
+  - message "Save result"
+  - _Requirements: ABTP-REQ-F-183, ABTP-REQ-F-184_
+  - _Rules: ABTP-BR-207, ABTP-BR-208, ABTP-BR-209_
+  - _After: ABTP-C22-T2, ABTP-C22-T3, ABTP-C22-T4_
+- [ ] ABTP-C22-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - nav "Main navigation"
+  - _Requirements: ABTP-REQ-F-186_
+  - _Rules: ABTP-BR-212_
+  - _After: ABTP-C22-T2, ABTP-C22-T3, ABTP-C22-T4_
+- [ ] ABTP-C22-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 11 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C22.json: 14 cases, 3 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-180, ABTP-REQ-F-181, ABTP-REQ-F-182, ABTP-REQ-F-183, ABTP-REQ-F-184, ABTP-REQ-F-185, ABTP-REQ-F-186, ABTP-REQ-F-187_
+  - _Criteria: ABTP-C22-AC-01, ABTP-C22-AC-02, ABTP-C22-AC-03, ABTP-C22-AC-04, ABTP-C22-AC-05, ABTP-C22-AC-06, ABTP-C22-AC-07, ABTP-C22-AC-08, ABTP-C22-AC-09, ABTP-C22-AC-10, ABTP-C22-AC-11_
+  - _Golden cases: ABTP-C22-GD-01, ABTP-C22-GD-02, ABTP-C22-GD-03, ABTP-C22-GD-04, ABTP-C22-GD-05, ABTP-C22-GD-06, ABTP-C22-GD-07, ABTP-C22-GD-08, ABTP-C22-GD-09, ABTP-C22-GD-10, ABTP-C22-GD-11, ABTP-C22-GD-12, ABTP-C22-GD-13, ABTP-C22-GD-14_
+  - _After: ABTP-C22-T1, ABTP-C22-T2, ABTP-C22-T3, ABTP-C22-T4, ABTP-C22-T5, ABTP-C22-T6_
+- [ ] ABTP-C22-T8 [compliance] Review the handling of personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-180, ABTP-REQ-F-181, ABTP-REQ-F-182, ABTP-REQ-F-183, ABTP-REQ-F-184, ABTP-REQ-F-185, ABTP-REQ-F-186, ABTP-REQ-F-187_
+  - _After: ABTP-C22-T1, ABTP-C22-T2, ABTP-C22-T3, ABTP-C22-T4, ABTP-C22-T5, ABTP-C22-T6_
+
+## ABTP-C23 Look up an account to view (draft)
+
+**Order of replacement:** 30 of 144, updates. It changes data, so after the read-only capabilities: it touches personal data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSTRPFY, CSUSR01Y, CVACT01Y, CVACT03Y, CVCRD01Y, CVCUS01Y.
+
+- [ ] ABTP-C23-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-188, ABTP-REQ-F-189, ABTP-REQ-F-190, ABTP-REQ-F-191, ABTP-REQ-F-192, ABTP-REQ-F-193, ABTP-REQ-F-194, ABTP-REQ-F-195, ABTP-REQ-F-196, ABTP-REQ-F-197, ABTP-REQ-F-198_
+- [ ] ABTP-C23-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - Ask the owner before carrying the historical artifacts: ABTP-BR-217.
+  - _Requirements: ABTP-REQ-F-188, ABTP-REQ-F-190, ABTP-REQ-F-191, ABTP-REQ-F-192, ABTP-REQ-F-194, ABTP-REQ-F-195, ABTP-REQ-F-196, ABTP-REQ-F-189_
+  - _Rules: ABTP-BR-214, ABTP-BR-215, ABTP-BR-216, ABTP-BR-217, ABTP-BR-218, ABTP-BR-219, ABTP-BR-220, ABTP-BR-222, ABTP-BR-223, ABTP-BR-224_
+  - _After: ABTP-C23-T1_
+- [ ] ABTP-C23-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-197, ABTP-REQ-F-198_
+  - _Rules: ABTP-BR-225, ABTP-BR-226, ABTP-BR-227_
+  - _After: ABTP-C23-T1_
+- [ ] ABTP-C23-T4 [api] Build the services behind the screens
+  - ABTP-BR-221: A keyed lookup of the card cross-reference by account number (a secondary index on account) that returns the customer id and card number used for the customer lookup.
+  - _Requirements: ABTP-REQ-F-193_
+  - _Rules: ABTP-BR-221_
+  - _After: ABTP-C23-T1, ABTP-C23-T2, ABTP-C23-T3_
+- [ ] ABTP-C23-T5 [ui-modernization] Build the screen Account (S-ACCOUNT-VIEW)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-VIEW.
+  - text "Account number": Required: 'No input received' (the field is marked in error). Must be an 11-digit number that is not all zeros: 'Account Filter must be a non-zero 11 digit number'.
+  - button "Find account"
+  - message "Lookup result"
+  - _Requirements: ABTP-REQ-F-188, ABTP-REQ-F-189, ABTP-REQ-F-190, ABTP-REQ-F-192, ABTP-REQ-F-193, ABTP-REQ-F-194, ABTP-REQ-F-195, ABTP-REQ-F-196_
+  - _Rules: ABTP-BR-214, ABTP-BR-215, ABTP-BR-216, ABTP-BR-217, ABTP-BR-218, ABTP-BR-220, ABTP-BR-221, ABTP-BR-222, ABTP-BR-223, ABTP-BR-224_
+  - _After: ABTP-C23-T2, ABTP-C23-T3, ABTP-C23-T4_
+- [ ] ABTP-C23-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 15 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C23.json: 16 cases, 13 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-188, ABTP-REQ-F-189, ABTP-REQ-F-190, ABTP-REQ-F-191, ABTP-REQ-F-192, ABTP-REQ-F-193, ABTP-REQ-F-194, ABTP-REQ-F-195, ABTP-REQ-F-196, ABTP-REQ-F-197, ABTP-REQ-F-198_
+  - _Criteria: ABTP-C23-AC-01, ABTP-C23-AC-02, ABTP-C23-AC-03, ABTP-C23-AC-04, ABTP-C23-AC-05, ABTP-C23-AC-06, ABTP-C23-AC-07, ABTP-C23-AC-08, ABTP-C23-AC-09, ABTP-C23-AC-10, ABTP-C23-AC-11, ABTP-C23-AC-12, ABTP-C23-AC-13, ABTP-C23-AC-14, ABTP-C23-AC-15_
+  - _Golden cases: ABTP-C23-GD-01, ABTP-C23-GD-02, ABTP-C23-GD-03, ABTP-C23-GD-04, ABTP-C23-GD-05, ABTP-C23-GD-06, ABTP-C23-GD-07, ABTP-C23-GD-08, ABTP-C23-GD-09, ABTP-C23-GD-10, ABTP-C23-GD-11, ABTP-C23-GD-12, ABTP-C23-GD-13, ABTP-C23-GD-14, ABTP-C23-GD-15, ABTP-C23-GD-16_
+  - _After: ABTP-C23-T1, ABTP-C23-T2, ABTP-C23-T3, ABTP-C23-T4, ABTP-C23-T5_
+- [ ] ABTP-C23-T7 [compliance] Review the handling of personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-188, ABTP-REQ-F-189, ABTP-REQ-F-190, ABTP-REQ-F-191, ABTP-REQ-F-192, ABTP-REQ-F-193, ABTP-REQ-F-194, ABTP-REQ-F-195, ABTP-REQ-F-196, ABTP-REQ-F-197, ABTP-REQ-F-198_
+  - _After: ABTP-C23-T1, ABTP-C23-T2, ABTP-C23-T3, ABTP-C23-T4, ABTP-C23-T5_
+
+## TIRC-C08 Identify the account and card for a new transaction (draft)
+
+**Order of replacement:** 31 of 144, updates. It changes data, so after the read-only capabilities: it touches card data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVACT01Y, CVACT03Y.
+
+- [ ] TIRC-C08-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT03Y, CVTRA05Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVACT01Y.
+  - _Requirements: TIRC-REQ-F-089, TIRC-REQ-F-090, TIRC-REQ-F-091, TIRC-REQ-F-092, TIRC-REQ-F-093, TIRC-REQ-F-094, TIRC-REQ-F-095, TIRC-REQ-F-096_
+- [ ] TIRC-C08-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TIRC-REQ-F-089, TIRC-REQ-F-090, TIRC-REQ-F-091, TIRC-REQ-F-092, TIRC-REQ-F-093, TIRC-REQ-F-094, TIRC-REQ-F-095_
+  - _Rules: TIRC-BR-088, TIRC-BR-089, TIRC-BR-090, TIRC-BR-091, TIRC-BR-092, TIRC-BR-093, TIRC-BR-094_
+  - _After: TIRC-C08-T1_
+- [ ] TIRC-C08-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TIRC-REQ-F-096_
+  - _Rules: TIRC-BR-095_
+  - _After: TIRC-C08-T1_
+- [ ] TIRC-C08-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: TIRC-REQ-F-089, TIRC-REQ-F-090, TIRC-REQ-F-091, TIRC-REQ-F-092, TIRC-REQ-F-093, TIRC-REQ-F-094, TIRC-REQ-F-095, TIRC-REQ-F-096_
+  - _Rules: TIRC-BR-088, TIRC-BR-089, TIRC-BR-090, TIRC-BR-091, TIRC-BR-092, TIRC-BR-093, TIRC-BR-094, TIRC-BR-095_
+  - _After: TIRC-C08-T1, TIRC-C08-T2, TIRC-C08-T3_
+- [ ] TIRC-C08-T5 [ui-modernization] Build the screen Add transaction (S-TRANSACTION-ADD)
+  - To the prototype: ui-reference/index.html#/S-TRANSACTION-ADD.
+  - text "Account ID": Enter an account ID or a card number: 'Account or Card Number must be entered...'. Digits only: 'Account ID must be Numeric...'. Must exist: 'Account ID NOT found...'
+  - text "Card number": Digits only: 'Card Number must be Numeric...'. Must exist: 'Card Number NOT found...'
+  - _Requirements: TIRC-REQ-F-089, TIRC-REQ-F-090, TIRC-REQ-F-091, TIRC-REQ-F-092, TIRC-REQ-F-093, TIRC-REQ-F-095_
+  - _Rules: TIRC-BR-088, TIRC-BR-089, TIRC-BR-090, TIRC-BR-091, TIRC-BR-092, TIRC-BR-094_
+  - _After: TIRC-C08-T2, TIRC-C08-T3, TIRC-C08-T4_
+- [ ] TIRC-C08-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 10 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TIRC-C08.json: 17 cases, 13 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-089, TIRC-REQ-F-090, TIRC-REQ-F-091, TIRC-REQ-F-092, TIRC-REQ-F-093, TIRC-REQ-F-094, TIRC-REQ-F-095, TIRC-REQ-F-096_
+  - _Criteria: TIRC-C08-AC-01, TIRC-C08-AC-02, TIRC-C08-AC-03, TIRC-C08-AC-04, TIRC-C08-AC-05, TIRC-C08-AC-06, TIRC-C08-AC-07, TIRC-C08-AC-08, TIRC-C08-AC-09, TIRC-C08-AC-10_
+  - _Golden cases: TIRC-C08-GD-01, TIRC-C08-GD-02, TIRC-C08-GD-03, TIRC-C08-GD-04, TIRC-C08-GD-05, TIRC-C08-GD-06, TIRC-C08-GD-07, TIRC-C08-GD-08, TIRC-C08-GD-09, TIRC-C08-GD-10, TIRC-C08-GD-11, TIRC-C08-GD-12, TIRC-C08-GD-13, TIRC-C08-GD-14, TIRC-C08-GD-15, TIRC-C08-GD-16, TIRC-C08-GD-17_
+  - _After: TIRC-C08-T1, TIRC-C08-T2, TIRC-C08-T3, TIRC-C08-T4, TIRC-C08-T5_
+- [ ] TIRC-C08-T7 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: TIRC-REQ-F-089, TIRC-REQ-F-090, TIRC-REQ-F-091, TIRC-REQ-F-092, TIRC-REQ-F-093, TIRC-REQ-F-094, TIRC-REQ-F-095, TIRC-REQ-F-096_
+  - _After: TIRC-C08-T1, TIRC-C08-T2, TIRC-C08-T3, TIRC-C08-T4, TIRC-C08-T5_
+
+## CADFM-C04 Process authorization request messages from the queue (draft)
+
+**Order of replacement:** 32 of 144, updates. It changes data, so after the read-only capabilities: it touches card data; medium risk. Follows Validate customer date of birth: they share CVACT01Y, CVACT03Y, CVCUS01Y.
+
+- [ ] CADFM-C04-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CCPAUERY, CCPAURQY, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: CCPAURLY, CIPAUDTY, CIPAUSMY.
+  - _Requirements: CADFM-REQ-F-023, CADFM-REQ-F-024, CADFM-REQ-F-025_
+- [ ] CADFM-C04-T2 [api] Build the services behind the screens
+  - CADFM-BR-022: Define the authorization request as a message contract with the 18 named fields in fixed order and a numeric amount; parse and validate it at the channel adapter before the decision.
+  - CADFM-BR-023: A message consumer that takes one request per transaction and acknowledges it after commit, with a configurable per-invocation cap (501 today) so remaining messages stay on the request queue.
+  - CADFM-BR-024: The consumer polls with a 5-second receive timeout and ends its run when the timeout expires with no message.
+  - _Requirements: CADFM-REQ-F-023, CADFM-REQ-F-024, CADFM-REQ-F-025_
+  - _Rules: CADFM-BR-022, CADFM-BR-023, CADFM-BR-024_
+  - _After: CADFM-C04-T1_
+- [ ] CADFM-C04-T3 [test-generation] Write a test for every acceptance criterion
+  - 4 acceptance criteria, each a test named by its ID.
+  - _Requirements: CADFM-REQ-F-023, CADFM-REQ-F-024, CADFM-REQ-F-025_
+  - _Criteria: CADFM-C04-AC-01, CADFM-C04-AC-02, CADFM-C04-AC-03, CADFM-C04-AC-04_
+  - _After: CADFM-C04-T1, CADFM-C04-T2_
+- [ ] CADFM-C04-T4 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CADFM-REQ-F-023, CADFM-REQ-F-024, CADFM-REQ-F-025_
+  - _After: CADFM-C04-T1, CADFM-C04-T2_
+
+## CADFM-C10 Record each authorization as pending (draft)
+
+**Order of replacement:** 33 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, record updates; medium risk. Follows Validate customer date of birth: they share CVACT01Y, CVACT03Y, CVCUS01Y.
+
+- [ ] CADFM-C10-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CCPAUERY, CCPAURQY, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: CCPAURLY, CIPAUDTY, CIPAUSMY.
+  - _Requirements: CADFM-REQ-F-070, CADFM-REQ-F-071, CADFM-REQ-F-072, CADFM-REQ-N-002, CADFM-REQ-F-073_
+- [ ] CADFM-C10-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CADFM-REQ-F-070, CADFM-REQ-F-071, CADFM-REQ-F-072_
+  - _Rules: CADFM-BR-068, CADFM-BR-069_
+  - _After: CADFM-C10-T1_
+- [ ] CADFM-C10-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CADFM-REQ-F-073_
+  - _Rules: CADFM-BR-071_
+  - _After: CADFM-C10-T1_
+- [ ] CADFM-C10-T4 [api] Build the services behind the screens
+  - CADFM-BR-070: Store the authorization timestamp to the millisecond and index pending authorizations by account and timestamp descending; the inverted date/time key need not be reproduced.
+  - _Requirements: CADFM-REQ-N-002_
+  - _Rules: CADFM-BR-070_
+  - _After: CADFM-C10-T1, CADFM-C10-T2, CADFM-C10-T3_
+- [ ] CADFM-C10-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 5 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CADFM-C10.json: 4 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-070, CADFM-REQ-F-071, CADFM-REQ-F-072, CADFM-REQ-N-002, CADFM-REQ-F-073_
+  - _Criteria: CADFM-C10-AC-01, CADFM-C10-AC-02, CADFM-C10-AC-03, CADFM-C10-AC-04, CADFM-C10-AC-05_
+  - _Golden cases: CADFM-C10-GD-01, CADFM-C10-GD-02, CADFM-C10-GD-03, CADFM-C10-GD-04_
+  - _After: CADFM-C10-T1, CADFM-C10-T2, CADFM-C10-T3, CADFM-C10-T4_
+- [ ] CADFM-C10-T6 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CADFM-REQ-F-070, CADFM-REQ-F-071, CADFM-REQ-F-072, CADFM-REQ-N-002, CADFM-REQ-F-073_
+  - _After: CADFM-C10-T1, CADFM-C10-T2, CADFM-C10-T3, CADFM-C10-T4_
+
+## CADFM-C14 Mark or clear fraud on an authorization (draft)
+
+**Order of replacement:** 34 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, record updates; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y.
+
+- [ ] CADFM-C14-T1 [data] Model the data the capability reads and writes
+  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y.
+  - _Requirements: CADFM-REQ-F-114, CADFM-REQ-F-115, CADFM-REQ-F-116, CADFM-REQ-F-117, CADFM-REQ-F-118, CADFM-REQ-F-119, CADFM-REQ-F-120_
+- [ ] CADFM-C14-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CADFM-REQ-F-114, CADFM-REQ-F-115, CADFM-REQ-F-116, CADFM-REQ-F-118, CADFM-REQ-F-117_
+  - _Rules: CADFM-BR-116, CADFM-BR-117, CADFM-BR-118, CADFM-BR-119_
+  - _After: CADFM-C14-T1_
+- [ ] CADFM-C14-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CADFM-REQ-F-119, CADFM-REQ-F-120_
+  - _Rules: CADFM-BR-120_
+  - _After: CADFM-C14-T1_
+- [ ] CADFM-C14-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: CADFM-REQ-F-114, CADFM-REQ-F-115, CADFM-REQ-F-116, CADFM-REQ-F-117, CADFM-REQ-F-118, CADFM-REQ-F-119, CADFM-REQ-F-120_
+  - _Rules: CADFM-BR-116, CADFM-BR-117, CADFM-BR-118, CADFM-BR-119, CADFM-BR-120_
+  - _After: CADFM-C14-T1, CADFM-C14-T2, CADFM-C14-T3_
+- [ ] CADFM-C14-T5 [ui-modernization] Build the screen Authorization details (S-AUTH-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-AUTH-DETAIL.
+  - button "Mark as fraud / Remove fraud mark"
+  - dialog "Confirm fraud change"
+  - message "Fraud change result"
+  - _Requirements: CADFM-REQ-F-114, CADFM-REQ-F-115, CADFM-REQ-F-116, CADFM-REQ-F-117, CADFM-REQ-F-118, CADFM-REQ-F-119, CADFM-REQ-F-120_
+  - _Rules: CADFM-BR-116, CADFM-BR-117, CADFM-BR-118, CADFM-BR-119, CADFM-BR-120_
+  - _After: CADFM-C14-T2, CADFM-C14-T3, CADFM-C14-T4_
+- [ ] CADFM-C14-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 9 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CADFM-C14.json: 12 cases, 1 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-114, CADFM-REQ-F-115, CADFM-REQ-F-116, CADFM-REQ-F-117, CADFM-REQ-F-118, CADFM-REQ-F-119, CADFM-REQ-F-120_
+  - _Criteria: CADFM-C14-AC-01, CADFM-C14-AC-02, CADFM-C14-AC-03, CADFM-C14-AC-04, CADFM-C14-AC-05, CADFM-C14-AC-06, CADFM-C14-AC-07, CADFM-C14-AC-08, CADFM-C14-AC-09_
+  - _Golden cases: CADFM-C14-GD-01, CADFM-C14-GD-02, CADFM-C14-GD-03, CADFM-C14-GD-04, CADFM-C14-GD-05, CADFM-C14-GD-06, CADFM-C14-GD-07, CADFM-C14-GD-08, CADFM-C14-GD-09, CADFM-C14-GD-10, CADFM-C14-GD-11, CADFM-C14-GD-12_
+  - _After: CADFM-C14-T1, CADFM-C14-T2, CADFM-C14-T3, CADFM-C14-T4, CADFM-C14-T5_
+- [ ] CADFM-C14-T7 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CADFM-REQ-F-114, CADFM-REQ-F-115, CADFM-REQ-F-116, CADFM-REQ-F-117, CADFM-REQ-F-118, CADFM-REQ-F-119, CADFM-REQ-F-120_
+  - _After: CADFM-C14-T1, CADFM-C14-T2, CADFM-C14-T3, CADFM-C14-T4, CADFM-C14-T5_
+
+## CADFM-C15 Step through an account's authorizations (draft)
+
+**Order of replacement:** 35 of 144, updates. It changes data, so after the read-only capabilities: it touches card data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y.
+
+- [ ] CADFM-C15-T1 [data] Model the data the capability reads and writes
+  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y.
+  - _Requirements: CADFM-REQ-F-121, CADFM-REQ-F-122, CADFM-REQ-F-123_
+- [ ] CADFM-C15-T2 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CADFM-REQ-F-123_
+  - _Rules: CADFM-BR-123_
+  - _After: CADFM-C15-T1_
+- [ ] CADFM-C15-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: CADFM-REQ-F-123_
+  - _Rules: CADFM-BR-123_
+  - _After: CADFM-C15-T1, CADFM-C15-T2_
+- [ ] CADFM-C15-T4 [ui-modernization] Build the screen Authorization details (S-AUTH-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-AUTH-DETAIL.
+  - message "Status message": Unsupported key (anything other than Refresh, Back, Mark/Remove fraud or Next authorization): the selected authorization is reloaded, the invalid-key message is shown and the screen redisplayed. No account or no authorization selected: details stay blank and nothing is read. Read errors: ' System error while reading Auth Summary: Code:<code>', ' System error while reading Auth Details: Code:<code>', ' System error while reading next Auth: Code:<code>'.
+  - button "Next authorization": When there is none: 'Already at the last Authorization...' and the current authorization stays shown
+  - _Requirements: CADFM-REQ-F-121, CADFM-REQ-F-122, CADFM-REQ-F-123_
+  - _Rules: CADFM-BR-121, CADFM-BR-122, CADFM-BR-123_
+  - _After: CADFM-C15-T2, CADFM-C15-T3_
+- [ ] CADFM-C15-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 1 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CADFM-C15.json: 3 cases, 1 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-121, CADFM-REQ-F-122, CADFM-REQ-F-123_
+  - _Criteria: CADFM-C15-AC-01_
+  - _Golden cases: CADFM-C15-GD-01, CADFM-C15-GD-02, CADFM-C15-GD-03_
+  - _After: CADFM-C15-T1, CADFM-C15-T2, CADFM-C15-T3, CADFM-C15-T4_
+- [ ] CADFM-C15-T6 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CADFM-REQ-F-121, CADFM-REQ-F-122, CADFM-REQ-F-123_
+  - _After: CADFM-C15-T1, CADFM-C15-T2, CADFM-C15-T3, CADFM-C15-T4_
+
+## CADFM-C16 Mark or unmark an authorization as fraud (draft)
+
+**Order of replacement:** 36 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, personal data, record updates; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y.
+
+- [ ] CADFM-C16-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): AUTHFRDS (see data-contracts.md).
+  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y.
+  - _Requirements: CADFM-REQ-F-124, CADFM-REQ-F-125, CADFM-REQ-F-126, CADFM-REQ-F-127, CADFM-REQ-F-128_
+- [ ] CADFM-C16-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CADFM-REQ-F-124, CADFM-REQ-F-125_
+  - _Rules: CADFM-BR-124, CADFM-BR-125, CADFM-BR-126_
+  - _After: CADFM-C16-T1_
+- [ ] CADFM-C16-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CADFM-REQ-F-126, CADFM-REQ-F-127, CADFM-REQ-F-128_
+  - _Rules: CADFM-BR-127, CADFM-BR-128, CADFM-BR-129, CADFM-BR-130, CADFM-BR-131, CADFM-BR-132_
+  - _After: CADFM-C16-T1_
+- [ ] CADFM-C16-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: CADFM-REQ-F-124, CADFM-REQ-F-125, CADFM-REQ-F-126, CADFM-REQ-F-127, CADFM-REQ-F-128_
+  - _Rules: CADFM-BR-124, CADFM-BR-125, CADFM-BR-126, CADFM-BR-127, CADFM-BR-128, CADFM-BR-129, CADFM-BR-130, CADFM-BR-131, CADFM-BR-132_
+  - _After: CADFM-C16-T1, CADFM-C16-T2, CADFM-C16-T3_
+- [ ] CADFM-C16-T5 [ui-modernization] Build the screen Authorization details (S-AUTH-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-AUTH-DETAIL.
+  - button "Mark as fraud / Remove fraud mark"
+  - dialog "Confirm fraud change"
+  - message "Fraud change result"
+  - _Requirements: CADFM-REQ-F-124, CADFM-REQ-F-125, CADFM-REQ-F-126, CADFM-REQ-F-127, CADFM-REQ-F-128_
+  - _Rules: CADFM-BR-124, CADFM-BR-125, CADFM-BR-126, CADFM-BR-127, CADFM-BR-128, CADFM-BR-129, CADFM-BR-130, CADFM-BR-131, CADFM-BR-132_
+  - _After: CADFM-C16-T2, CADFM-C16-T3, CADFM-C16-T4_
+- [ ] CADFM-C16-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 8 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CADFM-C16.json: 9 cases, 3 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-124, CADFM-REQ-F-125, CADFM-REQ-F-126, CADFM-REQ-F-127, CADFM-REQ-F-128_
+  - _Criteria: CADFM-C16-AC-01, CADFM-C16-AC-02, CADFM-C16-AC-03, CADFM-C16-AC-04, CADFM-C16-AC-05, CADFM-C16-AC-06, CADFM-C16-AC-07, CADFM-C16-AC-08_
+  - _Golden cases: CADFM-C16-GD-01, CADFM-C16-GD-02, CADFM-C16-GD-03, CADFM-C16-GD-04, CADFM-C16-GD-05, CADFM-C16-GD-06, CADFM-C16-GD-07, CADFM-C16-GD-08, CADFM-C16-GD-09_
+  - _After: CADFM-C16-T1, CADFM-C16-T2, CADFM-C16-T3, CADFM-C16-T4, CADFM-C16-T5_
+- [ ] CADFM-C16-T7 [compliance] Review the handling of card data, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CADFM-REQ-F-124, CADFM-REQ-F-125, CADFM-REQ-F-126, CADFM-REQ-F-127, CADFM-REQ-F-128_
+  - _After: CADFM-C16-T1, CADFM-C16-T2, CADFM-C16-T3, CADFM-C16-T4, CADFM-C16-T5_
+
+## CCRM-C02 Page through the card list (draft)
+
+**Order of replacement:** 37 of 144, updates. It changes data, so after the read-only capabilities: it touches card data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y.
+
+- [ ] CCRM-C02-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT02Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y.
+  - _Requirements: CCRM-REQ-F-023, CCRM-REQ-F-024, CCRM-REQ-F-025, CCRM-REQ-F-026, CCRM-REQ-F-027, CCRM-REQ-F-028, CCRM-REQ-F-029, CCRM-REQ-F-030, CCRM-REQ-F-031, CCRM-REQ-F-032, CCRM-REQ-F-033, CCRM-REQ-F-034_
+- [ ] CCRM-C02-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CCRM-REQ-F-024, CCRM-REQ-F-030_
+  - _Rules: CCRM-BR-025, CCRM-BR-031_
+  - _After: CCRM-C02-T1_
+- [ ] CCRM-C02-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CCRM-REQ-F-025, CCRM-REQ-F-026, CCRM-REQ-F-027_
+  - _Rules: CCRM-BR-026, CCRM-BR-027, CCRM-BR-028_
+  - _After: CCRM-C02-T1_
+- [ ] CCRM-C02-T4 [api] Build the services behind the screens
+  - CCRM-BR-030: Page backward with a keyset query: read cards whose number is below the current page's first card, in descending card number order, applying the filters, until 7 match. Show them in ascending order. Remember the current page's first card as the start of the next page and mark that a next page exists.
+  - CCRM-BR-036: Keep a per-session 'last page shown' flag. Every request other than next page sets it to false, so the two-step end-of-list warning starts over.
+  - CCRM-BR-037: This is the same reset as the 'last page shown' flag: clear it on every list action except next page. One flag in the browse session serves both rules.
+  - _Requirements: CCRM-REQ-F-029, CCRM-REQ-F-034_
+  - _Rules: CCRM-BR-030, CCRM-BR-036, CCRM-BR-037_
+  - _After: CCRM-C02-T1, CCRM-C02-T2, CCRM-C02-T3_
+- [ ] CCRM-C02-T5 [ui-modernization] Build the screen Credit cards (S-CARD-LIST)
+  - To the prototype: ui-reference/index.html#/S-CARD-LIST.
+  - table "Cards"
+  - message "List status"
+  - _Requirements: CCRM-REQ-F-023, CCRM-REQ-F-024, CCRM-REQ-F-025, CCRM-REQ-F-026, CCRM-REQ-F-027, CCRM-REQ-F-028, CCRM-REQ-F-029, CCRM-REQ-F-030, CCRM-REQ-F-034, CCRM-REQ-F-031, CCRM-REQ-F-032, CCRM-REQ-F-033_
+  - _Rules: CCRM-BR-024, CCRM-BR-025, CCRM-BR-026, CCRM-BR-027, CCRM-BR-028, CCRM-BR-029, CCRM-BR-030, CCRM-BR-031, CCRM-BR-032, CCRM-BR-033, CCRM-BR-034, CCRM-BR-035, CCRM-BR-036, CCRM-BR-037_
+  - _After: CCRM-C02-T2, CCRM-C02-T3, CCRM-C02-T4_
+- [ ] CCRM-C02-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 9 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CCRM-C02.json: 10 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CCRM-REQ-F-023, CCRM-REQ-F-024, CCRM-REQ-F-025, CCRM-REQ-F-026, CCRM-REQ-F-027, CCRM-REQ-F-028, CCRM-REQ-F-029, CCRM-REQ-F-030, CCRM-REQ-F-031, CCRM-REQ-F-032, CCRM-REQ-F-033, CCRM-REQ-F-034_
+  - _Criteria: CCRM-C02-AC-01, CCRM-C02-AC-02, CCRM-C02-AC-03, CCRM-C02-AC-04, CCRM-C02-AC-05, CCRM-C02-AC-06, CCRM-C02-AC-07, CCRM-C02-AC-08, CCRM-C02-AC-09_
+  - _Golden cases: CCRM-C02-GD-01, CCRM-C02-GD-02, CCRM-C02-GD-03, CCRM-C02-GD-04, CCRM-C02-GD-05, CCRM-C02-GD-06, CCRM-C02-GD-07, CCRM-C02-GD-08, CCRM-C02-GD-09, CCRM-C02-GD-10_
+  - _After: CCRM-C02-T1, CCRM-C02-T2, CCRM-C02-T3, CCRM-C02-T4, CCRM-C02-T5_
+- [ ] CCRM-C02-T7 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CCRM-REQ-F-023, CCRM-REQ-F-024, CCRM-REQ-F-025, CCRM-REQ-F-026, CCRM-REQ-F-027, CCRM-REQ-F-028, CCRM-REQ-F-029, CCRM-REQ-F-030, CCRM-REQ-F-031, CCRM-REQ-F-032, CCRM-REQ-F-033, CCRM-REQ-F-034_
+  - _After: CCRM-C02-T1, CCRM-C02-T2, CCRM-C02-T3, CCRM-C02-T4, CCRM-C02-T5_
+
+## CCRM-C03 Select a card to view or update (draft)
+
+**Order of replacement:** 38 of 144, updates. It changes data, so after the read-only capabilities: it touches card data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y.
+
+- [ ] CCRM-C03-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT02Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y.
+  - _Requirements: CCRM-REQ-F-035, CCRM-REQ-F-036, CCRM-REQ-F-037, CCRM-REQ-F-038, CCRM-REQ-F-039, CCRM-REQ-F-040, CCRM-REQ-F-041_
+- [ ] CCRM-C03-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CCRM-REQ-F-035, CCRM-REQ-F-036, CCRM-REQ-F-037, CCRM-REQ-F-038, CCRM-REQ-F-040_
+  - _Rules: CCRM-BR-038, CCRM-BR-039, CCRM-BR-040, CCRM-BR-041, CCRM-BR-042, CCRM-BR-044_
+  - _After: CCRM-C03-T1_
+- [ ] CCRM-C03-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CCRM-REQ-F-039_
+  - _Rules: CCRM-BR-043_
+  - _After: CCRM-C03-T1_
+- [ ] CCRM-C03-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: CCRM-REQ-F-035, CCRM-REQ-F-036, CCRM-REQ-F-037, CCRM-REQ-F-038, CCRM-REQ-F-039, CCRM-REQ-F-040_
+  - _Rules: CCRM-BR-038, CCRM-BR-039, CCRM-BR-040, CCRM-BR-041, CCRM-BR-042, CCRM-BR-043, CCRM-BR-044_
+  - _After: CCRM-C03-T1, CCRM-C03-T2, CCRM-C03-T3_
+- [ ] CCRM-C03-T5 [ui-modernization] Build the screen Credit cards (S-CARD-LIST)
+  - To the prototype: ui-reference/index.html#/S-CARD-LIST.
+  - button "Apply filter"
+  - message "Filter error"
+  - button "View"
+  - button "Edit"
+  - _Requirements: CCRM-REQ-F-035, CCRM-REQ-F-036, CCRM-REQ-F-037, CCRM-REQ-F-038, CCRM-REQ-F-039, CCRM-REQ-F-040, CCRM-REQ-F-041_
+  - _Rules: CCRM-BR-038, CCRM-BR-039, CCRM-BR-040, CCRM-BR-041, CCRM-BR-042, CCRM-BR-043, CCRM-BR-044, CCRM-BR-045_
+  - _After: CCRM-C03-T2, CCRM-C03-T3, CCRM-C03-T4_
+- [ ] CCRM-C03-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 8 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CCRM-C03.json: 13 cases, 8 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CCRM-REQ-F-035, CCRM-REQ-F-036, CCRM-REQ-F-037, CCRM-REQ-F-038, CCRM-REQ-F-039, CCRM-REQ-F-040, CCRM-REQ-F-041_
+  - _Criteria: CCRM-C03-AC-01, CCRM-C03-AC-02, CCRM-C03-AC-03, CCRM-C03-AC-04, CCRM-C03-AC-05, CCRM-C03-AC-06, CCRM-C03-AC-07, CCRM-C03-AC-08_
+  - _Golden cases: CCRM-C03-GD-01, CCRM-C03-GD-02, CCRM-C03-GD-03, CCRM-C03-GD-04, CCRM-C03-GD-05, CCRM-C03-GD-06, CCRM-C03-GD-07, CCRM-C03-GD-08, CCRM-C03-GD-09, CCRM-C03-GD-10, CCRM-C03-GD-11, CCRM-C03-GD-12, CCRM-C03-GD-13_
+  - _After: CCRM-C03-T1, CCRM-C03-T2, CCRM-C03-T3, CCRM-C03-T4, CCRM-C03-T5_
+- [ ] CCRM-C03-T7 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CCRM-REQ-F-035, CCRM-REQ-F-036, CCRM-REQ-F-037, CCRM-REQ-F-038, CCRM-REQ-F-039, CCRM-REQ-F-040, CCRM-REQ-F-041_
+  - _After: CCRM-C03-T1, CCRM-C03-T2, CCRM-C03-T3, CCRM-C03-T4, CCRM-C03-T5_
+
+## CCRM-C06 View a card's details (draft)
+
+**Order of replacement:** 39 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, personal data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+
+- [ ] CCRM-C06-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT02Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+  - _Requirements: CCRM-REQ-F-056, CCRM-REQ-F-057, CCRM-REQ-F-058, CCRM-REQ-F-059, CCRM-REQ-F-060, CCRM-REQ-F-061, CCRM-REQ-F-062, CCRM-REQ-F-063, CCRM-REQ-F-064, CCRM-REQ-N-002, CCRM-REQ-F-065, CCRM-REQ-N-003_
+- [ ] CCRM-C06-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CCRM-REQ-F-056, CCRM-REQ-F-060, CCRM-REQ-F-062_
+  - _Rules: CCRM-BR-061, CCRM-BR-065, CCRM-BR-067_
+  - _After: CCRM-C06-T1_
+- [ ] CCRM-C06-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CCRM-REQ-F-063, CCRM-REQ-F-057, CCRM-REQ-F-061_
+  - _Rules: CCRM-BR-062, CCRM-BR-066, CCRM-BR-068_
+  - _After: CCRM-C06-T1_
+- [ ] CCRM-C06-T4 [api] Build the services behind the screens
+  - CCRM-BR-064: The detail screen offers only two actions: search (Enter) and exit (PF3/PF15). Map any other key or action the client sends to search rather than rejecting it.
+  - CCRM-BR-070: Keep a per-session inquiry state that records whether the detail screen has already been shown. Each response marks it 'already shown', so the next request is handled as a re-entry, not a first entry. A request with no such state, and not an exit, ends with 'UNEXPECTED DATA SCENARIO'.
+  - CCRM-BR-072: On exit, pass a navigation context to the destination screen: the origin is the card detail inquiry, the user type is regular user ('U'), and the destination must treat the request as a fresh entry.
+  - _Requirements: CCRM-REQ-F-059, CCRM-REQ-N-002, CCRM-REQ-N-003_
+  - _Rules: CCRM-BR-064, CCRM-BR-070, CCRM-BR-072_
+  - _After: CCRM-C06-T1, CCRM-C06-T2, CCRM-C06-T3_
+- [ ] CCRM-C06-T5 [ui-modernization] Build the screen Card details (S-CARD-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-CARD-DETAIL.
+  - page "Card details"
+  - form "Find a card"
+  - button "Find card": Both blank, '*' or zero: 'No input received' and no lookup; enter the account number and card number. Card not on file: 'Did not find cards for this search condition', both fields marked invalid; check both numbers.
+  - message "Status message"
+  - link "Back to card list"
+  - _Requirements: CCRM-REQ-F-056, CCRM-REQ-F-057, CCRM-REQ-F-058, CCRM-REQ-F-060, CCRM-REQ-F-061, CCRM-REQ-F-062, CCRM-REQ-F-063, CCRM-REQ-F-064, CCRM-REQ-F-065, CCRM-REQ-N-003_
+  - _Rules: CCRM-BR-061, CCRM-BR-062, CCRM-BR-063, CCRM-BR-065, CCRM-BR-066, CCRM-BR-067, CCRM-BR-068, CCRM-BR-069, CCRM-BR-071, CCRM-BR-072_
+  - _After: CCRM-C06-T2, CCRM-C06-T3, CCRM-C06-T4_
+- [ ] CCRM-C06-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - link "Look up a card"
+  - _Requirements: CCRM-REQ-F-057_
+  - _Rules: CCRM-BR-062_
+  - _After: CCRM-C06-T2, CCRM-C06-T3, CCRM-C06-T4_
+- [ ] CCRM-C06-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 10 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CCRM-C06.json: 15 cases, 9 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CCRM-REQ-F-056, CCRM-REQ-F-057, CCRM-REQ-F-058, CCRM-REQ-F-059, CCRM-REQ-F-060, CCRM-REQ-F-061, CCRM-REQ-F-062, CCRM-REQ-F-063, CCRM-REQ-F-064, CCRM-REQ-N-002, CCRM-REQ-F-065, CCRM-REQ-N-003_
+  - _Criteria: CCRM-C06-AC-01, CCRM-C06-AC-02, CCRM-C06-AC-03, CCRM-C06-AC-04, CCRM-C06-AC-05, CCRM-C06-AC-06, CCRM-C06-AC-07, CCRM-C06-AC-08, CCRM-C06-AC-09, CCRM-C06-AC-10_
+  - _Golden cases: CCRM-C06-GD-01, CCRM-C06-GD-02, CCRM-C06-GD-03, CCRM-C06-GD-04, CCRM-C06-GD-05, CCRM-C06-GD-06, CCRM-C06-GD-07, CCRM-C06-GD-08, CCRM-C06-GD-09, CCRM-C06-GD-10, CCRM-C06-GD-11, CCRM-C06-GD-12, CCRM-C06-GD-13, CCRM-C06-GD-14, CCRM-C06-GD-15_
+  - _After: CCRM-C06-T1, CCRM-C06-T2, CCRM-C06-T3, CCRM-C06-T4, CCRM-C06-T5, CCRM-C06-T6_
+- [ ] CCRM-C06-T8 [compliance] Review the handling of card data, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CCRM-REQ-F-056, CCRM-REQ-F-057, CCRM-REQ-F-058, CCRM-REQ-F-059, CCRM-REQ-F-060, CCRM-REQ-F-061, CCRM-REQ-F-062, CCRM-REQ-F-063, CCRM-REQ-F-064, CCRM-REQ-N-002, CCRM-REQ-F-065, CCRM-REQ-N-003_
+  - _After: CCRM-C06-T1, CCRM-C06-T2, CCRM-C06-T3, CCRM-C06-T4, CCRM-C06-T5, CCRM-C06-T6_
+
+## CCRM-C07 Find a card to update (draft)
+
+**Order of replacement:** 40 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, personal data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+
+- [ ] CCRM-C07-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT02Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+  - _Requirements: CCRM-REQ-F-066, CCRM-REQ-F-067, CCRM-REQ-F-068, CCRM-REQ-F-069, CCRM-REQ-F-070, CCRM-REQ-F-071, CCRM-REQ-F-072, CCRM-REQ-F-073, CCRM-REQ-F-074, CCRM-REQ-F-075, CCRM-REQ-F-076, CCRM-REQ-F-077, CCRM-REQ-F-078, CCRM-REQ-F-079_
+- [ ] CCRM-C07-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CCRM-REQ-F-069, CCRM-REQ-F-071, CCRM-REQ-F-072, CCRM-REQ-F-073, CCRM-REQ-F-074, CCRM-REQ-F-075, CCRM-REQ-F-076, CCRM-REQ-F-078_
+  - _Rules: CCRM-BR-077, CCRM-BR-081, CCRM-BR-082, CCRM-BR-083, CCRM-BR-084, CCRM-BR-085, CCRM-BR-086, CCRM-BR-087, CCRM-BR-089_
+  - _After: CCRM-C07-T1_
+- [ ] CCRM-C07-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CCRM-REQ-F-079, CCRM-REQ-F-066, CCRM-REQ-F-067_
+  - _Rules: CCRM-BR-073, CCRM-BR-074, CCRM-BR-090_
+  - _After: CCRM-C07-T1_
+- [ ] CCRM-C07-T4 [api] Build the services behind the screens
+  - CCRM-BR-078: Normalise the card number input: '*' or blank becomes 'not supplied'. Otherwise the entered value is both the lookup key and the card number written on save. The card number is not editable as such, so it is effectively the record's key.
+  - CCRM-BR-079: Normalise the account number input: '*' or blank becomes 'not supplied' before validation.
+  - CCRM-BR-080: Any other account number entered is kept as both the search account and the account number written to the card on save. Hold it in the edit session.
+  - CCRM-BR-082: The edit workflow has a 'not yet fetched' state. In that state, validate only the search keys and drop any card field values in the request.
+  - CCRM-BR-088: On fetch, keep a snapshot of the card as found in the edit session, for optimistic concurrency at save: name (upper case), expiry year, month and day split from the stored date, active status and CVV. A version column or timestamp can replace the field-by-field comparison as long as it catches the same changes.
+  - _Requirements: CCRM-REQ-F-070, CCRM-REQ-F-077_
+  - _Rules: CCRM-BR-078, CCRM-BR-079, CCRM-BR-080, CCRM-BR-088_
+  - _After: CCRM-C07-T1, CCRM-C07-T2, CCRM-C07-T3_
+- [ ] CCRM-C07-T5 [ui-modernization] Build the screen Update card (S-CARD-UPDATE)
+  - To the prototype: ui-reference/index.html#/S-CARD-UPDATE.
+  - page "Update card"
+  - form "Find a card"
+  - text "Account number": Required. Blank, '*' or all zeros: 'Account number not provided'. Not an 11-digit number: 'ACCOUNT FILTER,IF SUPPLIED MUST BE A 11 DIGIT NUMBER'. The field is marked invalid and focused; enter the 11-digit account number.
+  - text "Card number": Required. Blank, '*' or all zeros: 'Card number not provided'. Not a 16-digit number: 'CARD ID FILTER,IF SUPPLIED MUST BE A 16 DIGIT NUMBER'. The field is marked invalid; the summary shows the first failing message, account first; enter the 16-digit card number.
+  - button "Find card": Both blank: 'No input received'; enter the account number and card number. Card not on file: 'Did not find cards for this search condition', both fields marked invalid; check both numbers. Read failure: 'File Error: READ on CARDDAT returned RESP <code>,RESP2 <code>'.
+  - form "Card details"
+  - button "Discard changes"
+  - message "Status message"
+  - _Requirements: CCRM-REQ-F-066, CCRM-REQ-F-067, CCRM-REQ-F-068, CCRM-REQ-F-069, CCRM-REQ-F-070, CCRM-REQ-F-071, CCRM-REQ-F-072, CCRM-REQ-F-073, CCRM-REQ-F-074, CCRM-REQ-F-075, CCRM-REQ-F-076, CCRM-REQ-F-077, CCRM-REQ-F-078, CCRM-REQ-F-079_
+  - _Rules: CCRM-BR-073, CCRM-BR-074, CCRM-BR-075, CCRM-BR-076, CCRM-BR-077, CCRM-BR-078, CCRM-BR-079, CCRM-BR-080, CCRM-BR-081, CCRM-BR-082, CCRM-BR-083, CCRM-BR-084, CCRM-BR-085, CCRM-BR-086, CCRM-BR-087, CCRM-BR-088, CCRM-BR-089, CCRM-BR-090_
+  - _After: CCRM-C07-T2, CCRM-C07-T3, CCRM-C07-T4_
+- [ ] CCRM-C07-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - link "Update a card"
+  - _Requirements: CCRM-REQ-F-066_
+  - _Rules: CCRM-BR-073_
+  - _After: CCRM-C07-T2, CCRM-C07-T3, CCRM-C07-T4_
+- [ ] CCRM-C07-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 18 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CCRM-C07.json: 19 cases, 12 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CCRM-REQ-F-066, CCRM-REQ-F-067, CCRM-REQ-F-068, CCRM-REQ-F-069, CCRM-REQ-F-070, CCRM-REQ-F-071, CCRM-REQ-F-072, CCRM-REQ-F-073, CCRM-REQ-F-074, CCRM-REQ-F-075, CCRM-REQ-F-076, CCRM-REQ-F-077, CCRM-REQ-F-078, CCRM-REQ-F-079_
+  - _Criteria: CCRM-C07-AC-01, CCRM-C07-AC-02, CCRM-C07-AC-03, CCRM-C07-AC-04, CCRM-C07-AC-05, CCRM-C07-AC-06, CCRM-C07-AC-07, CCRM-C07-AC-08, CCRM-C07-AC-09, CCRM-C07-AC-10, CCRM-C07-AC-11, CCRM-C07-AC-12, CCRM-C07-AC-13, CCRM-C07-AC-14, CCRM-C07-AC-15, CCRM-C07-AC-16, CCRM-C07-AC-17, CCRM-C07-AC-18_
+  - _Golden cases: CCRM-C07-GD-01, CCRM-C07-GD-02, CCRM-C07-GD-03, CCRM-C07-GD-04, CCRM-C07-GD-05, CCRM-C07-GD-06, CCRM-C07-GD-07, CCRM-C07-GD-08, CCRM-C07-GD-09, CCRM-C07-GD-10, CCRM-C07-GD-11, CCRM-C07-GD-12, CCRM-C07-GD-13, CCRM-C07-GD-14, CCRM-C07-GD-15, CCRM-C07-GD-16, CCRM-C07-GD-17, CCRM-C07-GD-18, CCRM-C07-GD-19_
+  - _After: CCRM-C07-T1, CCRM-C07-T2, CCRM-C07-T3, CCRM-C07-T4, CCRM-C07-T5, CCRM-C07-T6_
+- [ ] CCRM-C07-T8 [compliance] Review the handling of card data, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CCRM-REQ-F-066, CCRM-REQ-F-067, CCRM-REQ-F-068, CCRM-REQ-F-069, CCRM-REQ-F-070, CCRM-REQ-F-071, CCRM-REQ-F-072, CCRM-REQ-F-073, CCRM-REQ-F-074, CCRM-REQ-F-075, CCRM-REQ-F-076, CCRM-REQ-F-077, CCRM-REQ-F-078, CCRM-REQ-F-079_
+  - _After: CCRM-C07-T1, CCRM-C07-T2, CCRM-C07-T3, CCRM-C07-T4, CCRM-C07-T5, CCRM-C07-T6_
+
+## CCRM-C08 Change and save a card's details (draft)
+
+**Order of replacement:** 41 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, personal data, record updates; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+
+- [ ] CCRM-C08-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT02Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+  - _Requirements: CCRM-REQ-F-080, CCRM-REQ-F-081, CCRM-REQ-F-082, CCRM-REQ-F-083, CCRM-REQ-F-084, CCRM-REQ-F-085, CCRM-REQ-F-086, CCRM-REQ-F-087, CCRM-REQ-F-088, CCRM-REQ-F-089, CCRM-REQ-F-090, CCRM-REQ-F-091, CCRM-REQ-F-092, CCRM-REQ-F-093, CCRM-REQ-F-094, CCRM-REQ-F-095, CCRM-REQ-F-096_
+- [ ] CCRM-C08-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CCRM-REQ-F-084, CCRM-REQ-F-085, CCRM-REQ-F-087, CCRM-REQ-F-088, CCRM-REQ-F-091_
+  - _Rules: CCRM-BR-100, CCRM-BR-101, CCRM-BR-102, CCRM-BR-104, CCRM-BR-105, CCRM-BR-106, CCRM-BR-107, CCRM-BR-111_
+  - _After: CCRM-C08-T1_
+- [ ] CCRM-C08-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CCRM-REQ-F-089, CCRM-REQ-F-090, CCRM-REQ-F-092, CCRM-REQ-F-093, CCRM-REQ-F-094, CCRM-REQ-F-095, CCRM-REQ-F-096_
+  - _Rules: CCRM-BR-108, CCRM-BR-109, CCRM-BR-110, CCRM-BR-112, CCRM-BR-113, CCRM-BR-114, CCRM-BR-115, CCRM-BR-116, CCRM-BR-117_
+  - _After: CCRM-C08-T1_
+- [ ] CCRM-C08-T4 [api] Build the services behind the screens
+  - CCRM-BR-091: Model the edit as an explicit server-side state machine kept in the edit session. States: not fetched, details shown 'S', errors 'E', awaiting confirmation 'N', committed 'C', lock failed 'L', update failed 'F'. Each request that is not exit, first entry or a return from the card list reads the input, applies the transition and returns the screen.
+  - CCRM-BR-092: This is the same dispatch: route ordinary submissions to input processing. Completed or failed saves ('C', 'L', 'F') and first entries or PF12 returns from the card list go to their own handlers.
+  - CCRM-BR-093: Normalise the active status input: '*' or blank becomes 'not supplied'; otherwise the value is taken as the new status, before validation.
+  - CCRM-BR-094: Apply one input-normalisation step to name, status, expiry month and year: '*' or blank becomes 'not supplied', and anything else is the new value.
+  - CCRM-BR-095: Normalise the expiry year input: '*' or blank becomes 'not supplied'.
+  - CCRM-BR-096: Normalise the expiry month input: '*' or blank becomes 'not supplied'.
+  - CCRM-BR-097: Normalise the cardholder name input: '*' or blank becomes 'not supplied'.
+  - CCRM-BR-098: Build the new values from the current request only. Never merge them with the previous request's values. The expiry day is not taken from user input.
+  - CCRM-BR-099: Take the expiry day from the fetched snapshot on the server, not from a hidden form field, so a client can never change it.
+  - CCRM-BR-103: In the 'awaiting confirmation' and 'committed' states, skip field validation and treat the held values as valid.
+  - _Requirements: CCRM-REQ-F-080, CCRM-REQ-F-081, CCRM-REQ-F-082, CCRM-REQ-F-083, CCRM-REQ-F-086_
+  - _Rules: CCRM-BR-091, CCRM-BR-092, CCRM-BR-093, CCRM-BR-094, CCRM-BR-095, CCRM-BR-096, CCRM-BR-097, CCRM-BR-098, CCRM-BR-099, CCRM-BR-103_
+  - _After: CCRM-C08-T1, CCRM-C08-T2, CCRM-C08-T3_
+- [ ] CCRM-C08-T5 [ui-modernization] Build the screen Update card (S-CARD-UPDATE)
+  - To the prototype: ui-reference/index.html#/S-CARD-UPDATE.
+  - form "Card details"
+  - radio "Card status": One must be chosen: 'Card Active Status must be Y or N'; choose Active or Inactive.
+  - button "Review changes": Shows the first failing field's message in the order name, active status, expiry month, expiry year, while marking every failing field.
+  - button "Save changes"
+  - message "Status message"
+  - _Requirements: CCRM-REQ-F-081, CCRM-REQ-F-082, CCRM-REQ-F-083, CCRM-REQ-F-084, CCRM-REQ-F-085, CCRM-REQ-F-086, CCRM-REQ-F-087, CCRM-REQ-F-088, CCRM-REQ-F-089, CCRM-REQ-F-090, CCRM-REQ-F-091, CCRM-REQ-F-092, CCRM-REQ-F-093, CCRM-REQ-F-094, CCRM-REQ-F-095, CCRM-REQ-F-096_
+  - _Rules: CCRM-BR-093, CCRM-BR-094, CCRM-BR-095, CCRM-BR-096, CCRM-BR-097, CCRM-BR-098, CCRM-BR-099, CCRM-BR-100, CCRM-BR-101, CCRM-BR-102, CCRM-BR-103, CCRM-BR-104, CCRM-BR-105, CCRM-BR-106, CCRM-BR-107, CCRM-BR-108, CCRM-BR-109, CCRM-BR-110, CCRM-BR-111, CCRM-BR-112, CCRM-BR-113, CCRM-BR-114, CCRM-BR-115, CCRM-BR-116, CCRM-BR-117_
+  - _After: CCRM-C08-T2, CCRM-C08-T3, CCRM-C08-T4_
+- [ ] CCRM-C08-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 37 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CCRM-C08.json: 28 cases, 16 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CCRM-REQ-F-080, CCRM-REQ-F-081, CCRM-REQ-F-082, CCRM-REQ-F-083, CCRM-REQ-F-084, CCRM-REQ-F-085, CCRM-REQ-F-086, CCRM-REQ-F-087, CCRM-REQ-F-088, CCRM-REQ-F-089, CCRM-REQ-F-090, CCRM-REQ-F-091, CCRM-REQ-F-092, CCRM-REQ-F-093, CCRM-REQ-F-094, CCRM-REQ-F-095, CCRM-REQ-F-096_
+  - _Criteria: CCRM-C08-AC-01, CCRM-C08-AC-02, CCRM-C08-AC-03, CCRM-C08-AC-04, CCRM-C08-AC-05, CCRM-C08-AC-06, CCRM-C08-AC-07, CCRM-C08-AC-08, CCRM-C08-AC-09, CCRM-C08-AC-10, CCRM-C08-AC-11, CCRM-C08-AC-12, CCRM-C08-AC-13, CCRM-C08-AC-14, CCRM-C08-AC-15, CCRM-C08-AC-16, CCRM-C08-AC-17, CCRM-C08-AC-18, CCRM-C08-AC-19, CCRM-C08-AC-20, CCRM-C08-AC-21, CCRM-C08-AC-22, CCRM-C08-AC-23, CCRM-C08-AC-24, CCRM-C08-AC-25, CCRM-C08-AC-26, CCRM-C08-AC-27, CCRM-C08-AC-28, CCRM-C08-AC-29, CCRM-C08-AC-30, CCRM-C08-AC-31, CCRM-C08-AC-32, CCRM-C08-AC-33, CCRM-C08-AC-34, CCRM-C08-AC-35, CCRM-C08-AC-36, CCRM-C08-AC-37_
+  - _Golden cases: CCRM-C08-GD-01, CCRM-C08-GD-02, CCRM-C08-GD-03, CCRM-C08-GD-04, CCRM-C08-GD-05, CCRM-C08-GD-06, CCRM-C08-GD-07, CCRM-C08-GD-08, CCRM-C08-GD-09, CCRM-C08-GD-10, CCRM-C08-GD-11, CCRM-C08-GD-12, CCRM-C08-GD-13, CCRM-C08-GD-14, CCRM-C08-GD-15, CCRM-C08-GD-16, CCRM-C08-GD-17, CCRM-C08-GD-18, CCRM-C08-GD-19, CCRM-C08-GD-20, CCRM-C08-GD-21, CCRM-C08-GD-22, CCRM-C08-GD-23, CCRM-C08-GD-24, CCRM-C08-GD-25, CCRM-C08-GD-26, CCRM-C08-GD-27, CCRM-C08-GD-28_
+  - _After: CCRM-C08-T1, CCRM-C08-T2, CCRM-C08-T3, CCRM-C08-T4, CCRM-C08-T5_
+- [ ] CCRM-C08-T7 [compliance] Review the handling of card data, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CCRM-REQ-F-080, CCRM-REQ-F-081, CCRM-REQ-F-082, CCRM-REQ-F-083, CCRM-REQ-F-084, CCRM-REQ-F-085, CCRM-REQ-F-086, CCRM-REQ-F-087, CCRM-REQ-F-088, CCRM-REQ-F-089, CCRM-REQ-F-090, CCRM-REQ-F-091, CCRM-REQ-F-092, CCRM-REQ-F-093, CCRM-REQ-F-094, CCRM-REQ-F-095, CCRM-REQ-F-096_
+  - _After: CCRM-C08-T1, CCRM-C08-T2, CCRM-C08-T3, CCRM-C08-T4, CCRM-C08-T5_
+
+## CCRM-C09 Leave the card update screen (draft)
+
+**Order of replacement:** 42 of 144, updates. It changes data, so after the read-only capabilities: it touches card data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+
+- [ ] CCRM-C09-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT02Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+  - _Requirements: CCRM-REQ-F-097, CCRM-REQ-F-098, CCRM-REQ-F-099_
+- [ ] CCRM-C09-T2 [api] Build the services behind the screens
+  - CCRM-BR-120: When navigating back to the card list, remove the selected account and card number from the navigation context passed to it.
+  - _Requirements: CCRM-REQ-F-099_
+  - _Rules: CCRM-BR-120_
+  - _After: CCRM-C09-T1_
+- [ ] CCRM-C09-T3 [ui-modernization] Build the screen Update card (S-CARD-UPDATE)
+  - To the prototype: ui-reference/index.html#/S-CARD-UPDATE.
+  - link "Back to card list"
+  - _Requirements: CCRM-REQ-F-097, CCRM-REQ-F-098, CCRM-REQ-F-099_
+  - _Rules: CCRM-BR-118, CCRM-BR-119, CCRM-BR-120_
+  - _After: CCRM-C09-T2_
+- [ ] CCRM-C09-T4 [test-generation] Write a test for every acceptance criterion
+  - 1 acceptance criteria, each a test named by its ID.
+  - _Requirements: CCRM-REQ-F-097, CCRM-REQ-F-098, CCRM-REQ-F-099_
+  - _Criteria: CCRM-C09-AC-01_
+  - _After: CCRM-C09-T1, CCRM-C09-T2, CCRM-C09-T3_
+- [ ] CCRM-C09-T5 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CCRM-REQ-F-097, CCRM-REQ-F-098, CCRM-REQ-F-099_
+  - _After: CCRM-C09-T1, CCRM-C09-T2, CCRM-C09-T3_
+
+## CCRM-C10 Find a card to update (draft)
+
+**Order of replacement:** 43 of 144, updates. It changes data, so after the read-only capabilities: it touches card data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+
+- [ ] CCRM-C10-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT02Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+  - _Requirements: CCRM-REQ-F-100, CCRM-REQ-F-101, CCRM-REQ-F-102, CCRM-REQ-F-103_
+- [ ] CCRM-C10-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CCRM-REQ-F-100, CCRM-REQ-F-101, CCRM-REQ-F-102, CCRM-REQ-F-103_
+  - _Rules: CCRM-BR-121, CCRM-BR-122, CCRM-BR-123, CCRM-BR-124_
+  - _After: CCRM-C10-T1_
+- [ ] CCRM-C10-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: CCRM-REQ-F-100, CCRM-REQ-F-101, CCRM-REQ-F-102, CCRM-REQ-F-103_
+  - _Rules: CCRM-BR-121, CCRM-BR-122, CCRM-BR-123, CCRM-BR-124_
+  - _After: CCRM-C10-T1, CCRM-C10-T2_
+- [ ] CCRM-C10-T4 [ui-modernization] Build the screen Update card (S-CARD-UPDATE)
+  - To the prototype: ui-reference/index.html#/S-CARD-UPDATE.
+  - form "Find a card"
+  - text "Card number": Required. Blank, '*' or all zeros: 'Card number not provided'. Not a 16-digit number: 'CARD ID FILTER,IF SUPPLIED MUST BE A 16 DIGIT NUMBER'. The field is marked invalid; the summary shows the first failing message, account first; enter the 16-digit card number.
+  - button "Find card": Both blank: 'No input received'; enter the account number and card number. Card not on file: 'Did not find cards for this search condition', both fields marked invalid; check both numbers. Read failure: 'File Error: READ on CARDDAT returned RESP <code>,RESP2 <code>'.
+  - button "Discard changes"
+  - _Requirements: CCRM-REQ-F-100, CCRM-REQ-F-101, CCRM-REQ-F-102, CCRM-REQ-F-103_
+  - _Rules: CCRM-BR-121, CCRM-BR-122, CCRM-BR-123, CCRM-BR-124_
+  - _After: CCRM-C10-T2, CCRM-C10-T3_
+- [ ] CCRM-C10-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 5 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CCRM-C10.json: 6 cases, 3 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CCRM-REQ-F-100, CCRM-REQ-F-101, CCRM-REQ-F-102, CCRM-REQ-F-103_
+  - _Criteria: CCRM-C10-AC-01, CCRM-C10-AC-02, CCRM-C10-AC-03, CCRM-C10-AC-04, CCRM-C10-AC-05_
+  - _Golden cases: CCRM-C10-GD-01, CCRM-C10-GD-02, CCRM-C10-GD-03, CCRM-C10-GD-04, CCRM-C10-GD-05, CCRM-C10-GD-06_
+  - _After: CCRM-C10-T1, CCRM-C10-T2, CCRM-C10-T3, CCRM-C10-T4_
+- [ ] CCRM-C10-T6 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CCRM-REQ-F-100, CCRM-REQ-F-101, CCRM-REQ-F-102, CCRM-REQ-F-103_
+  - _After: CCRM-C10-T1, CCRM-C10-T2, CCRM-C10-T3, CCRM-C10-T4_
+
+## CCRM-C11 Edit and validate card details (draft)
+
+**Order of replacement:** 44 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, personal data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+
+- [ ] CCRM-C11-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT02Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+  - _Requirements: CCRM-REQ-F-104, CCRM-REQ-F-105, CCRM-REQ-F-106, CCRM-REQ-F-107, CCRM-REQ-F-108, CCRM-REQ-F-109, CCRM-REQ-F-110, CCRM-REQ-F-111, CCRM-REQ-F-112, CCRM-REQ-F-113_
+- [ ] CCRM-C11-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CCRM-REQ-F-104, CCRM-REQ-F-105, CCRM-REQ-F-106, CCRM-REQ-F-107, CCRM-REQ-F-108, CCRM-REQ-F-109, CCRM-REQ-F-110, CCRM-REQ-F-111, CCRM-REQ-F-112, CCRM-REQ-F-113_
+  - _Rules: CCRM-BR-125, CCRM-BR-126, CCRM-BR-127, CCRM-BR-128, CCRM-BR-129, CCRM-BR-130, CCRM-BR-131, CCRM-BR-132, CCRM-BR-133, CCRM-BR-134_
+  - _After: CCRM-C11-T1_
+- [ ] CCRM-C11-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: CCRM-REQ-F-104, CCRM-REQ-F-105, CCRM-REQ-F-106, CCRM-REQ-F-107, CCRM-REQ-F-108, CCRM-REQ-F-109, CCRM-REQ-F-110, CCRM-REQ-F-111, CCRM-REQ-F-112, CCRM-REQ-F-113_
+  - _Rules: CCRM-BR-125, CCRM-BR-126, CCRM-BR-127, CCRM-BR-128, CCRM-BR-129, CCRM-BR-130, CCRM-BR-131, CCRM-BR-132, CCRM-BR-133, CCRM-BR-134_
+  - _After: CCRM-C11-T1, CCRM-C11-T2_
+- [ ] CCRM-C11-T4 [ui-modernization] Build the screen Update card (S-CARD-UPDATE)
+  - To the prototype: ui-reference/index.html#/S-CARD-UPDATE.
+  - text "Name on card": Required: 'Card name not provided'. Letters and spaces only: 'Card name can only contain alphabets and spaces'; remove digits and symbols.
+  - select "Expiry month": Required, 1 to 12: 'Card expiry month must be between 1 and 12'; choose a month.
+  - number "Expiry year": Required, 1950 to 2099: 'Invalid card expiry year'; enter a 4-digit year from 1950 to 2099.
+  - button "Review changes": Shows the first failing field's message in the order name, active status, expiry month, expiry year, while marking every failing field.
+  - _Requirements: CCRM-REQ-F-104, CCRM-REQ-F-105, CCRM-REQ-F-106, CCRM-REQ-F-107, CCRM-REQ-F-108, CCRM-REQ-F-109, CCRM-REQ-F-110, CCRM-REQ-F-111, CCRM-REQ-F-112, CCRM-REQ-F-113_
+  - _Rules: CCRM-BR-125, CCRM-BR-126, CCRM-BR-127, CCRM-BR-128, CCRM-BR-129, CCRM-BR-130, CCRM-BR-131, CCRM-BR-132, CCRM-BR-133, CCRM-BR-134_
+  - _After: CCRM-C11-T2, CCRM-C11-T3_
+- [ ] CCRM-C11-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 14 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CCRM-C11.json: 17 cases, 13 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CCRM-REQ-F-104, CCRM-REQ-F-105, CCRM-REQ-F-106, CCRM-REQ-F-107, CCRM-REQ-F-108, CCRM-REQ-F-109, CCRM-REQ-F-110, CCRM-REQ-F-111, CCRM-REQ-F-112, CCRM-REQ-F-113_
+  - _Criteria: CCRM-C11-AC-01, CCRM-C11-AC-02, CCRM-C11-AC-03, CCRM-C11-AC-04, CCRM-C11-AC-05, CCRM-C11-AC-06, CCRM-C11-AC-07, CCRM-C11-AC-08, CCRM-C11-AC-09, CCRM-C11-AC-10, CCRM-C11-AC-11, CCRM-C11-AC-12, CCRM-C11-AC-13, CCRM-C11-AC-14_
+  - _Golden cases: CCRM-C11-GD-01, CCRM-C11-GD-02, CCRM-C11-GD-03, CCRM-C11-GD-04, CCRM-C11-GD-05, CCRM-C11-GD-06, CCRM-C11-GD-07, CCRM-C11-GD-08, CCRM-C11-GD-09, CCRM-C11-GD-10, CCRM-C11-GD-11, CCRM-C11-GD-12, CCRM-C11-GD-13, CCRM-C11-GD-14, CCRM-C11-GD-15, CCRM-C11-GD-16, CCRM-C11-GD-17_
+  - _After: CCRM-C11-T1, CCRM-C11-T2, CCRM-C11-T3, CCRM-C11-T4_
+- [ ] CCRM-C11-T6 [compliance] Review the handling of card data, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CCRM-REQ-F-104, CCRM-REQ-F-105, CCRM-REQ-F-106, CCRM-REQ-F-107, CCRM-REQ-F-108, CCRM-REQ-F-109, CCRM-REQ-F-110, CCRM-REQ-F-111, CCRM-REQ-F-112, CCRM-REQ-F-113_
+  - _After: CCRM-C11-T1, CCRM-C11-T2, CCRM-C11-T3, CCRM-C11-T4_
+
+## CCRM-C12 Save confirmed card changes (draft)
+
+**Order of replacement:** 45 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, personal data, record updates; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+
+- [ ] CCRM-C12-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT02Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+  - _Requirements: CCRM-REQ-F-114, CCRM-REQ-F-115, CCRM-REQ-F-116, CCRM-REQ-F-117, CCRM-REQ-N-004_
+- [ ] CCRM-C12-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CCRM-REQ-F-114_
+  - _Rules: CCRM-BR-135_
+  - _After: CCRM-C12-T1_
+- [ ] CCRM-C12-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CCRM-REQ-F-116, CCRM-REQ-F-117_
+  - _Rules: CCRM-BR-137, CCRM-BR-138_
+  - _After: CCRM-C12-T1_
+- [ ] CCRM-C12-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: CCRM-REQ-F-114, CCRM-REQ-F-116, CCRM-REQ-F-117_
+  - _Rules: CCRM-BR-135, CCRM-BR-137, CCRM-BR-138_
+  - _After: CCRM-C12-T1, CCRM-C12-T2, CCRM-C12-T3_
+- [ ] CCRM-C12-T5 [ui-modernization] Build the screen Update card (S-CARD-UPDATE)
+  - To the prototype: ui-reference/index.html#/S-CARD-UPDATE.
+  - button "Save changes"
+  - _Requirements: CCRM-REQ-F-114, CCRM-REQ-F-115, CCRM-REQ-F-116, CCRM-REQ-F-117, CCRM-REQ-N-004_
+  - _Rules: CCRM-BR-135, CCRM-BR-136, CCRM-BR-137, CCRM-BR-138, CCRM-BR-139_
+  - _After: CCRM-C12-T2, CCRM-C12-T3, CCRM-C12-T4_
+- [ ] CCRM-C12-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 3 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CCRM-C12.json: 8 cases, 3 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CCRM-REQ-F-114, CCRM-REQ-F-115, CCRM-REQ-F-116, CCRM-REQ-F-117, CCRM-REQ-N-004_
+  - _Criteria: CCRM-C12-AC-01, CCRM-C12-AC-02, CCRM-C12-AC-03_
+  - _Golden cases: CCRM-C12-GD-01, CCRM-C12-GD-02, CCRM-C12-GD-03, CCRM-C12-GD-04, CCRM-C12-GD-05, CCRM-C12-GD-06, CCRM-C12-GD-07, CCRM-C12-GD-08_
+  - _After: CCRM-C12-T1, CCRM-C12-T2, CCRM-C12-T3, CCRM-C12-T4, CCRM-C12-T5_
+- [ ] CCRM-C12-T7 [compliance] Review the handling of card data, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CCRM-REQ-F-114, CCRM-REQ-F-115, CCRM-REQ-F-116, CCRM-REQ-F-117, CCRM-REQ-N-004_
+  - _After: CCRM-C12-T1, CCRM-C12-T2, CCRM-C12-T3, CCRM-C12-T4, CCRM-C12-T5_
+
+## CCRM-C13 Start over after an update (draft)
+
+**Order of replacement:** 46 of 144, updates. It changes data, so after the read-only capabilities: it touches card data; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+
+- [ ] CCRM-C13-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT02Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+  - _Requirements: CCRM-REQ-F-118, CCRM-REQ-F-119_
+- [ ] CCRM-C13-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CCRM-REQ-F-118, CCRM-REQ-F-119_
+  - _Rules: CCRM-BR-140, CCRM-BR-141_
+  - _After: CCRM-C13-T1_
+- [ ] CCRM-C13-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: CCRM-REQ-F-118, CCRM-REQ-F-119_
+  - _Rules: CCRM-BR-140, CCRM-BR-141_
+  - _After: CCRM-C13-T1, CCRM-C13-T2_
+- [ ] CCRM-C13-T4 [ui-modernization] Build the screen Update card (S-CARD-UPDATE)
+  - To the prototype: ui-reference/index.html#/S-CARD-UPDATE.
+  - button "Update another card"
+  - link "Back to card list"
+  - _Requirements: CCRM-REQ-F-118, CCRM-REQ-F-119_
+  - _Rules: CCRM-BR-140, CCRM-BR-141_
+  - _After: CCRM-C13-T2, CCRM-C13-T3_
+- [ ] CCRM-C13-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 2 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CCRM-C13.json: 2 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CCRM-REQ-F-118, CCRM-REQ-F-119_
+  - _Criteria: CCRM-C13-AC-01, CCRM-C13-AC-02_
+  - _Golden cases: CCRM-C13-GD-01, CCRM-C13-GD-02_
+  - _After: CCRM-C13-T1, CCRM-C13-T2, CCRM-C13-T3, CCRM-C13-T4_
+- [ ] CCRM-C13-T6 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CCRM-REQ-F-118, CCRM-REQ-F-119_
+  - _After: CCRM-C13-T1, CCRM-C13-T2, CCRM-C13-T3, CCRM-C13-T4_
+
+## BMDEI-C02 Stop the export on any file failure (draft)
+
+**Order of replacement:** 47 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, personal data; medium risk. Follows Validate customer date of birth: they share CVACT01Y, CVACT03Y, CVCUS01Y.
+
+- [ ] BMDEI-C02-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y, CVACT02Y, CVACT03Y, CVCUS01Y, CVEXPORT, CVTRA05Y (see data-contracts.md).
+  - _Requirements: BMDEI-REQ-F-015, BMDEI-REQ-F-016, BMDEI-REQ-F-017_
+- [ ] BMDEI-C02-T2 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: BMDEI-REQ-F-015, BMDEI-REQ-F-016, BMDEI-REQ-F-017_
+  - _Rules: BMDEI-BR-016, BMDEI-BR-017, BMDEI-BR-018_
+  - _After: BMDEI-C02-T1_
+- [ ] BMDEI-C02-T3 [api] Build the scheduled job
+  - Build the scheduled job: CBEXPORT in the legacy source.
+  - _Requirements: BMDEI-REQ-F-015, BMDEI-REQ-F-016, BMDEI-REQ-F-017_
+  - _Rules: BMDEI-BR-016, BMDEI-BR-017, BMDEI-BR-018_
+  - _After: BMDEI-C02-T1, BMDEI-C02-T2_
+- [ ] BMDEI-C02-T4 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 6 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/BMDEI-C02.json: 5 cases, 5 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: BMDEI-REQ-F-015, BMDEI-REQ-F-016, BMDEI-REQ-F-017_
+  - _Criteria: BMDEI-C02-AC-01, BMDEI-C02-AC-02, BMDEI-C02-AC-03, BMDEI-C02-AC-04, BMDEI-C02-AC-05, BMDEI-C02-AC-06_
+  - _Golden cases: BMDEI-C02-GD-01, BMDEI-C02-GD-02, BMDEI-C02-GD-03, BMDEI-C02-GD-04, BMDEI-C02-GD-05_
+  - _After: BMDEI-C02-T1, BMDEI-C02-T2, BMDEI-C02-T3_
+- [ ] BMDEI-C02-T5 [compliance] Review the handling of card data, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: BMDEI-REQ-F-015, BMDEI-REQ-F-016, BMDEI-REQ-F-017_
+  - _After: BMDEI-C02-T1, BMDEI-C02-T2, BMDEI-C02-T3_
+
+## BMDEI-C05 Abort the import on any file failure (draft)
+
+**Order of replacement:** 48 of 144, updates. It changes data, so after the read-only capabilities: it touches record updates; medium risk. Follows Validate customer date of birth: they share CVACT01Y, CVACT03Y, CVCUS01Y.
+
+- [ ] BMDEI-C05-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y, CVACT02Y, CVACT03Y, CVCUS01Y, CVEXPORT, CVTRA05Y (see data-contracts.md).
+  - _Requirements: BMDEI-REQ-F-035, BMDEI-REQ-F-036, BMDEI-REQ-F-037, BMDEI-REQ-F-038, BMDEI-REQ-F-039, BMDEI-REQ-F-040_
+- [ ] BMDEI-C05-T2 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: BMDEI-REQ-F-035, BMDEI-REQ-F-036, BMDEI-REQ-F-037, BMDEI-REQ-F-038, BMDEI-REQ-F-039, BMDEI-REQ-F-040_
+  - _Rules: BMDEI-BR-022, BMDEI-BR-039, BMDEI-BR-040, BMDEI-BR-041, BMDEI-BR-042, BMDEI-BR-043, BMDEI-BR-044_
+  - _After: BMDEI-C05-T1_
+- [ ] BMDEI-C05-T3 [api] Build the scheduled job
+  - Build the scheduled job: CBIMPORT in the legacy source.
+  - _Requirements: BMDEI-REQ-F-035, BMDEI-REQ-F-036, BMDEI-REQ-F-037, BMDEI-REQ-F-038, BMDEI-REQ-F-039, BMDEI-REQ-F-040_
+  - _Rules: BMDEI-BR-022, BMDEI-BR-039, BMDEI-BR-040, BMDEI-BR-041, BMDEI-BR-042, BMDEI-BR-043, BMDEI-BR-044_
+  - _After: BMDEI-C05-T1, BMDEI-C05-T2_
+- [ ] BMDEI-C05-T4 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 8 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/BMDEI-C05.json: 10 cases, 7 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: BMDEI-REQ-F-035, BMDEI-REQ-F-036, BMDEI-REQ-F-037, BMDEI-REQ-F-038, BMDEI-REQ-F-039, BMDEI-REQ-F-040_
+  - _Criteria: BMDEI-C05-AC-01, BMDEI-C05-AC-02, BMDEI-C05-AC-03, BMDEI-C05-AC-04, BMDEI-C05-AC-05, BMDEI-C05-AC-06, BMDEI-C05-AC-07, BMDEI-C05-AC-08_
+  - _Golden cases: BMDEI-C05-GD-01, BMDEI-C05-GD-02, BMDEI-C05-GD-03, BMDEI-C05-GD-04, BMDEI-C05-GD-05, BMDEI-C05-GD-06, BMDEI-C05-GD-07, BMDEI-C05-GD-08, BMDEI-C05-GD-09, BMDEI-C05-GD-10_
+  - _After: BMDEI-C05-T1, BMDEI-C05-T2, BMDEI-C05-T3_
+
+## TTRDM-C04 Select a row action and edit a description (draft)
+
+**Order of replacement:** 49 of 144, updates. It changes data, so after the read-only capabilities: it touches record updates; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y.
+
+- [ ] TTRDM-C04-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): TRANSACTION_TYPE (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSDB2RPY, CSDB2RWY, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
+  - _Requirements: TTRDM-REQ-F-033, TTRDM-REQ-F-034, TTRDM-REQ-F-035, TTRDM-REQ-F-036, TTRDM-REQ-F-037, TTRDM-REQ-F-038, TTRDM-REQ-F-039, TTRDM-REQ-F-040, TTRDM-REQ-F-041, TTRDM-REQ-F-042_
+- [ ] TTRDM-C04-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TTRDM-REQ-F-033, TTRDM-REQ-F-034, TTRDM-REQ-F-035, TTRDM-REQ-F-036, TTRDM-REQ-F-037, TTRDM-REQ-F-038, TTRDM-REQ-F-039, TTRDM-REQ-F-040_
+  - _Rules: TTRDM-BR-039, TTRDM-BR-040, TTRDM-BR-041, TTRDM-BR-042, TTRDM-BR-043, TTRDM-BR-044, TTRDM-BR-045, TTRDM-BR-046, TTRDM-BR-047, TTRDM-BR-048, TTRDM-BR-049_
+  - _After: TTRDM-C04-T1_
+- [ ] TTRDM-C04-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TTRDM-REQ-F-041, TTRDM-REQ-F-042_
+  - _Rules: TTRDM-BR-050, TTRDM-BR-051, TTRDM-BR-052_
+  - _After: TTRDM-C04-T1_
+- [ ] TTRDM-C04-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: TTRDM-REQ-F-033, TTRDM-REQ-F-034, TTRDM-REQ-F-035, TTRDM-REQ-F-036, TTRDM-REQ-F-037, TTRDM-REQ-F-038, TTRDM-REQ-F-039, TTRDM-REQ-F-040, TTRDM-REQ-F-041, TTRDM-REQ-F-042_
+  - _Rules: TTRDM-BR-039, TTRDM-BR-040, TTRDM-BR-041, TTRDM-BR-042, TTRDM-BR-043, TTRDM-BR-044, TTRDM-BR-045, TTRDM-BR-046, TTRDM-BR-047, TTRDM-BR-048, TTRDM-BR-049, TTRDM-BR-050, TTRDM-BR-051, TTRDM-BR-052_
+  - _After: TTRDM-C04-T1, TTRDM-C04-T2, TTRDM-C04-T3_
+- [ ] TTRDM-C04-T5 [ui-modernization] Build the screen Transaction types (S-TRANTYPE-LIST)
+  - To the prototype: ui-reference/index.html#/S-TRANTYPE-LIST.
+  - button "Apply filters": On a filter error the message says what to fix; the current page is re-read only when neither filter was rejected.
+  - table "Transaction types"
+  - display "Description"
+  - button "Edit": Row actions replace typed U/D codes, so an invalid code ('Action code selected is invalid') or several actions ('Please select only 1 action') cannot be entered; starting an action on another row cancels the pending one.
+  - text "New description": Required: 'Transaction Desc must be supplied.'; letters, digits and spaces only: 'Transaction Desc can have numbers or alphabets only.'; must differ from the stored description ignoring case and surrounding spaces: 'No change detected with respect to database values.' Shown under the field; first failing check only.
+  - _Requirements: TTRDM-REQ-F-033, TTRDM-REQ-F-034, TTRDM-REQ-F-035, TTRDM-REQ-F-036, TTRDM-REQ-F-037, TTRDM-REQ-F-038, TTRDM-REQ-F-039, TTRDM-REQ-F-040, TTRDM-REQ-F-041, TTRDM-REQ-F-042_
+  - _Rules: TTRDM-BR-039, TTRDM-BR-040, TTRDM-BR-041, TTRDM-BR-042, TTRDM-BR-043, TTRDM-BR-044, TTRDM-BR-045, TTRDM-BR-046, TTRDM-BR-047, TTRDM-BR-048, TTRDM-BR-049, TTRDM-BR-050, TTRDM-BR-051, TTRDM-BR-052_
+  - _After: TTRDM-C04-T2, TTRDM-C04-T3, TTRDM-C04-T4_
+- [ ] TTRDM-C04-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 17 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TTRDM-C04.json: 19 cases, 13 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-033, TTRDM-REQ-F-034, TTRDM-REQ-F-035, TTRDM-REQ-F-036, TTRDM-REQ-F-037, TTRDM-REQ-F-038, TTRDM-REQ-F-039, TTRDM-REQ-F-040, TTRDM-REQ-F-041, TTRDM-REQ-F-042_
+  - _Criteria: TTRDM-C04-AC-01, TTRDM-C04-AC-02, TTRDM-C04-AC-03, TTRDM-C04-AC-04, TTRDM-C04-AC-05, TTRDM-C04-AC-06, TTRDM-C04-AC-07, TTRDM-C04-AC-08, TTRDM-C04-AC-09, TTRDM-C04-AC-10, TTRDM-C04-AC-11, TTRDM-C04-AC-12, TTRDM-C04-AC-13, TTRDM-C04-AC-14, TTRDM-C04-AC-15, TTRDM-C04-AC-16, TTRDM-C04-AC-17_
+  - _Golden cases: TTRDM-C04-GD-01, TTRDM-C04-GD-02, TTRDM-C04-GD-03, TTRDM-C04-GD-04, TTRDM-C04-GD-05, TTRDM-C04-GD-06, TTRDM-C04-GD-07, TTRDM-C04-GD-08, TTRDM-C04-GD-09, TTRDM-C04-GD-10, TTRDM-C04-GD-11, TTRDM-C04-GD-12, TTRDM-C04-GD-13, TTRDM-C04-GD-14, TTRDM-C04-GD-15, TTRDM-C04-GD-16, TTRDM-C04-GD-17, TTRDM-C04-GD-18, TTRDM-C04-GD-19_
+  - _After: TTRDM-C04-T1, TTRDM-C04-T2, TTRDM-C04-T3, TTRDM-C04-T4, TTRDM-C04-T5_
+
+## TTRDM-C05 Confirm and apply an online update or delete (draft)
+
+**Order of replacement:** 50 of 144, updates. It changes data, so after the read-only capabilities: it touches record updates; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y.
+
+- [ ] TTRDM-C05-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): TRANSACTION_TYPE (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSDB2RPY, CSDB2RWY, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
+  - _Requirements: TTRDM-REQ-F-043, TTRDM-REQ-F-044, TTRDM-REQ-F-045, TTRDM-REQ-F-046, TTRDM-REQ-F-047, TTRDM-REQ-F-048, TTRDM-REQ-F-049, TTRDM-REQ-F-050, TTRDM-REQ-F-051_
+- [ ] TTRDM-C05-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TTRDM-REQ-F-043, TTRDM-REQ-F-044, TTRDM-REQ-F-049, TTRDM-REQ-F-050_
+  - _Rules: TTRDM-BR-053, TTRDM-BR-054, TTRDM-BR-055, TTRDM-BR-059_
+  - _After: TTRDM-C05-T1_
+- [ ] TTRDM-C05-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TTRDM-REQ-F-046, TTRDM-REQ-F-047, TTRDM-REQ-F-048, TTRDM-REQ-F-051, TTRDM-REQ-F-045_
+  - _Rules: TTRDM-BR-056, TTRDM-BR-057, TTRDM-BR-058, TTRDM-BR-060_
+  - _After: TTRDM-C05-T1_
+- [ ] TTRDM-C05-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: TTRDM-REQ-F-043, TTRDM-REQ-F-044, TTRDM-REQ-F-045, TTRDM-REQ-F-046, TTRDM-REQ-F-047, TTRDM-REQ-F-048, TTRDM-REQ-F-049, TTRDM-REQ-F-050, TTRDM-REQ-F-051_
+  - _Rules: TTRDM-BR-053, TTRDM-BR-054, TTRDM-BR-055, TTRDM-BR-056, TTRDM-BR-057, TTRDM-BR-058, TTRDM-BR-059, TTRDM-BR-060_
+  - _After: TTRDM-C05-T1, TTRDM-C05-T2, TTRDM-C05-T3_
+- [ ] TTRDM-C05-T5 [ui-modernization] Build the screen Transaction types (S-TRANTYPE-LIST)
+  - To the prototype: ui-reference/index.html#/S-TRANTYPE-LIST.
+  - button "Apply filters": On a filter error the message says what to fix; the current page is re-read only when neither filter was rejected.
+  - button "Save"
+  - dialog "Delete transaction type?"
+  - button "Delete"
+  - message "Result": Update: 'Record not found. Deleted by others ?' - reload the list; 'Deadlock. Someone else updating ?' - try again; 'Update failed with' the database code. Delete: 'Please delete associated child records first:' with the database detail - remove the type's categories first; 'Delete failed with message:' with the database detail. The edit or delete stays open so it can be retried.
+  - _Requirements: TTRDM-REQ-F-043, TTRDM-REQ-F-044, TTRDM-REQ-F-045, TTRDM-REQ-F-046, TTRDM-REQ-F-047, TTRDM-REQ-F-048, TTRDM-REQ-F-049, TTRDM-REQ-F-050, TTRDM-REQ-F-051_
+  - _Rules: TTRDM-BR-053, TTRDM-BR-054, TTRDM-BR-055, TTRDM-BR-056, TTRDM-BR-057, TTRDM-BR-058, TTRDM-BR-059, TTRDM-BR-060_
+  - _After: TTRDM-C05-T2, TTRDM-C05-T3, TTRDM-C05-T4_
+- [ ] TTRDM-C05-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 9 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TTRDM-C05.json: 15 cases, 7 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-043, TTRDM-REQ-F-044, TTRDM-REQ-F-045, TTRDM-REQ-F-046, TTRDM-REQ-F-047, TTRDM-REQ-F-048, TTRDM-REQ-F-049, TTRDM-REQ-F-050, TTRDM-REQ-F-051_
+  - _Criteria: TTRDM-C05-AC-01, TTRDM-C05-AC-02, TTRDM-C05-AC-03, TTRDM-C05-AC-04, TTRDM-C05-AC-05, TTRDM-C05-AC-06, TTRDM-C05-AC-07, TTRDM-C05-AC-08, TTRDM-C05-AC-09_
+  - _Golden cases: TTRDM-C05-GD-01, TTRDM-C05-GD-02, TTRDM-C05-GD-03, TTRDM-C05-GD-04, TTRDM-C05-GD-05, TTRDM-C05-GD-06, TTRDM-C05-GD-07, TTRDM-C05-GD-08, TTRDM-C05-GD-09, TTRDM-C05-GD-10, TTRDM-C05-GD-11, TTRDM-C05-GD-12, TTRDM-C05-GD-13, TTRDM-C05-GD-14, TTRDM-C05-GD-15_
+  - _After: TTRDM-C05-T1, TTRDM-C05-T2, TTRDM-C05-T3, TTRDM-C05-T4, TTRDM-C05-T5_
+
+## TTRDM-C06 Delete or update a transaction type from the list with F10 confirmation (draft)
+
+**Order of replacement:** 51 of 144, updates. It changes data, so after the read-only capabilities: it touches record updates; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y.
+
+- [ ] TTRDM-C06-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): TRANSACTION_TYPE (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSDB2RPY, CSDB2RWY, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
+  - _Requirements: TTRDM-REQ-F-052, TTRDM-REQ-F-053, TTRDM-REQ-F-054, TTRDM-REQ-F-055, TTRDM-REQ-F-056, TTRDM-REQ-F-057, TTRDM-REQ-F-058, TTRDM-REQ-F-059, TTRDM-REQ-F-060, TTRDM-REQ-F-061, TTRDM-REQ-F-062_
+- [ ] TTRDM-C06-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TTRDM-REQ-F-052, TTRDM-REQ-F-053, TTRDM-REQ-F-054, TTRDM-REQ-F-055, TTRDM-REQ-F-057, TTRDM-REQ-F-059_
+  - _Rules: TTRDM-BR-061, TTRDM-BR-062, TTRDM-BR-063, TTRDM-BR-064, TTRDM-BR-065, TTRDM-BR-067, TTRDM-BR-069_
+  - _After: TTRDM-C06-T1_
+- [ ] TTRDM-C06-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TTRDM-REQ-F-056, TTRDM-REQ-F-061, TTRDM-REQ-F-062_
+  - _Rules: TTRDM-BR-066, TTRDM-BR-071, TTRDM-BR-072_
+  - _After: TTRDM-C06-T1_
+- [ ] TTRDM-C06-T4 [api] Build the services behind the screens
+  - TTRDM-BR-068: Keep the selected row's position (the topmost marked row) in the operator's list session state and compare it with the previous request's selection; a difference clears any pending delete or update confirmation.
+  - _Requirements: TTRDM-REQ-F-058_
+  - _Rules: TTRDM-BR-068_
+  - _After: TTRDM-C06-T1, TTRDM-C06-T2, TTRDM-C06-T3_
+- [ ] TTRDM-C06-T5 [ui-modernization] Build the screen Transaction types (S-TRANTYPE-LIST)
+  - To the prototype: ui-reference/index.html#/S-TRANTYPE-LIST.
+  - button "Edit": Row actions replace typed U/D codes, so an invalid code ('Action code selected is invalid') or several actions ('Please select only 1 action') cannot be entered; starting an action on another row cancels the pending one.
+  - text "New description": Required: 'Transaction Desc must be supplied.'; letters, digits and spaces only: 'Transaction Desc can have numbers or alphabets only.'; must differ from the stored description ignoring case and surrounding spaces: 'No change detected with respect to database values.' Shown under the field; first failing check only.
+  - button "Save"
+  - button "Delete"
+  - dialog "Delete transaction type?"
+  - button "Delete"
+  - message "Result": Update: 'Record not found. Deleted by others ?' - reload the list; 'Deadlock. Someone else updating ?' - try again; 'Update failed with' the database code. Delete: 'Please delete associated child records first:' with the database detail - remove the type's categories first; 'Delete failed with message:' with the database detail. The edit or delete stays open so it can be retried.
+  - _Requirements: TTRDM-REQ-F-052, TTRDM-REQ-F-053, TTRDM-REQ-F-054, TTRDM-REQ-F-055, TTRDM-REQ-F-056, TTRDM-REQ-F-057, TTRDM-REQ-F-058, TTRDM-REQ-F-059, TTRDM-REQ-F-060, TTRDM-REQ-F-061, TTRDM-REQ-F-062_
+  - _Rules: TTRDM-BR-061, TTRDM-BR-062, TTRDM-BR-063, TTRDM-BR-064, TTRDM-BR-065, TTRDM-BR-066, TTRDM-BR-067, TTRDM-BR-068, TTRDM-BR-069, TTRDM-BR-070, TTRDM-BR-071, TTRDM-BR-072_
+  - _After: TTRDM-C06-T2, TTRDM-C06-T3, TTRDM-C06-T4_
+- [ ] TTRDM-C06-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 13 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TTRDM-C06.json: 15 cases, 3 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-052, TTRDM-REQ-F-053, TTRDM-REQ-F-054, TTRDM-REQ-F-055, TTRDM-REQ-F-056, TTRDM-REQ-F-057, TTRDM-REQ-F-058, TTRDM-REQ-F-059, TTRDM-REQ-F-060, TTRDM-REQ-F-061, TTRDM-REQ-F-062_
+  - _Criteria: TTRDM-C06-AC-01, TTRDM-C06-AC-02, TTRDM-C06-AC-03, TTRDM-C06-AC-04, TTRDM-C06-AC-05, TTRDM-C06-AC-06, TTRDM-C06-AC-07, TTRDM-C06-AC-08, TTRDM-C06-AC-09, TTRDM-C06-AC-10, TTRDM-C06-AC-11, TTRDM-C06-AC-12, TTRDM-C06-AC-13_
+  - _Golden cases: TTRDM-C06-GD-01, TTRDM-C06-GD-02, TTRDM-C06-GD-03, TTRDM-C06-GD-04, TTRDM-C06-GD-05, TTRDM-C06-GD-06, TTRDM-C06-GD-07, TTRDM-C06-GD-08, TTRDM-C06-GD-09, TTRDM-C06-GD-10, TTRDM-C06-GD-11, TTRDM-C06-GD-12, TTRDM-C06-GD-13, TTRDM-C06-GD-14, TTRDM-C06-GD-15_
+  - _After: TTRDM-C06-T1, TTRDM-C06-T2, TTRDM-C06-T3, TTRDM-C06-T4, TTRDM-C06-T5_
+
+## TTRDM-C08 Edit and validate a transaction type description (draft)
+
+**Order of replacement:** 52 of 144, updates. It changes data, so after the read-only capabilities: it touches record updates; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
+
+- [ ] TTRDM-C08-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, TRANSACTION_TYPE, TRANSACTION_TYPE_CATEGORY (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
+  - _Requirements: TTRDM-REQ-F-070, TTRDM-REQ-F-071, TTRDM-REQ-F-072, TTRDM-REQ-F-073, TTRDM-REQ-F-074, TTRDM-REQ-F-075, TTRDM-REQ-F-076, TTRDM-REQ-F-077, TTRDM-REQ-F-078, TTRDM-REQ-F-079, TTRDM-REQ-F-080, TTRDM-REQ-N-003_
+- [ ] TTRDM-C08-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - Ask the owner before carrying the historical artifacts: TTRDM-BR-099, TTRDM-BR-100.
+  - _Requirements: TTRDM-REQ-F-070, TTRDM-REQ-F-071, TTRDM-REQ-F-072, TTRDM-REQ-F-073, TTRDM-REQ-F-074, TTRDM-REQ-F-075, TTRDM-REQ-F-076, TTRDM-REQ-F-078, TTRDM-REQ-F-079, TTRDM-REQ-N-003_
+  - _Rules: TTRDM-BR-083, TTRDM-BR-084, TTRDM-BR-085, TTRDM-BR-086, TTRDM-BR-087, TTRDM-BR-088, TTRDM-BR-089, TTRDM-BR-090, TTRDM-BR-091, TTRDM-BR-092, TTRDM-BR-095, TTRDM-BR-096, TTRDM-BR-099, TTRDM-BR-100_
+  - _After: TTRDM-C08-T1_
+- [ ] TTRDM-C08-T3 [api] Build the services behind the screens
+  - TTRDM-BR-093: The maintenance screen is a state machine; for any permitted key without a dedicated handler (not exit, first entry, F4, F5 or F12) the request handler maps the submitted code and description, validates them, computes the next state and renders the screen.
+  - TTRDM-BR-094: Route requests by (key, current state); the default route always runs input mapping and validation before deciding the next step.
+  - TTRDM-BR-097: When the state is 'not found' and the same code is resent with any key other than F5, reuse the previously captured entries from session state instead of remapping the screen, and repeat the keyed lookup.
+  - _Requirements: TTRDM-REQ-F-077_
+  - _Rules: TTRDM-BR-093, TTRDM-BR-094_
+  - _After: TTRDM-C08-T1, TTRDM-C08-T2_
+- [ ] TTRDM-C08-T4 [ui-modernization] Build the screen Transaction type details (S-TRANTYPE-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-TRANTYPE-DETAIL.
+  - text "Transaction type code": Required: 'Tran Type code must be supplied.'; digits only: 'Tran Type code must be numeric.'; not zero: 'Tran Type code must not be zero.' Shown under the field with the field marked in error; only the first failing check is shown.
+  - button "Find"
+  - text "Description": Required: 'Transaction Desc must be supplied.'; letters, digits and spaces only: 'Transaction Desc can have numbers or alphabets only.'; must differ from the stored value ignoring case and surrounding spaces, else 'No change detected with respect to database values.'. Shown under the field; nothing is saved until fixed.
+  - button "Save": Offered only when there is a change to save, so 'Invalid key pressed' cannot arise.
+  - button "Cancel"
+  - _Requirements: TTRDM-REQ-F-070, TTRDM-REQ-F-071, TTRDM-REQ-F-072, TTRDM-REQ-F-073, TTRDM-REQ-F-074, TTRDM-REQ-F-075, TTRDM-REQ-F-076, TTRDM-REQ-F-077, TTRDM-REQ-F-078, TTRDM-REQ-F-079, TTRDM-REQ-F-080, TTRDM-REQ-N-003_
+  - _Rules: TTRDM-BR-083, TTRDM-BR-084, TTRDM-BR-085, TTRDM-BR-086, TTRDM-BR-087, TTRDM-BR-088, TTRDM-BR-089, TTRDM-BR-090, TTRDM-BR-091, TTRDM-BR-092, TTRDM-BR-093, TTRDM-BR-094, TTRDM-BR-095, TTRDM-BR-096, TTRDM-BR-097, TTRDM-BR-098, TTRDM-BR-099, TTRDM-BR-100_
+  - _After: TTRDM-C08-T2, TTRDM-C08-T3_
+- [ ] TTRDM-C08-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 21 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TTRDM-C08.json: 18 cases, 8 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-070, TTRDM-REQ-F-071, TTRDM-REQ-F-072, TTRDM-REQ-F-073, TTRDM-REQ-F-074, TTRDM-REQ-F-075, TTRDM-REQ-F-076, TTRDM-REQ-F-077, TTRDM-REQ-F-078, TTRDM-REQ-F-079, TTRDM-REQ-F-080, TTRDM-REQ-N-003_
+  - _Criteria: TTRDM-C08-AC-01, TTRDM-C08-AC-02, TTRDM-C08-AC-03, TTRDM-C08-AC-04, TTRDM-C08-AC-05, TTRDM-C08-AC-06, TTRDM-C08-AC-07, TTRDM-C08-AC-08, TTRDM-C08-AC-09, TTRDM-C08-AC-10, TTRDM-C08-AC-11, TTRDM-C08-AC-12, TTRDM-C08-AC-13, TTRDM-C08-AC-14, TTRDM-C08-AC-15, TTRDM-C08-AC-16, TTRDM-C08-AC-17, TTRDM-C08-AC-18, TTRDM-C08-AC-19, TTRDM-C08-AC-20, TTRDM-C08-AC-21_
+  - _Golden cases: TTRDM-C08-GD-01, TTRDM-C08-GD-02, TTRDM-C08-GD-03, TTRDM-C08-GD-04, TTRDM-C08-GD-05, TTRDM-C08-GD-06, TTRDM-C08-GD-07, TTRDM-C08-GD-08, TTRDM-C08-GD-09, TTRDM-C08-GD-10, TTRDM-C08-GD-11, TTRDM-C08-GD-12, TTRDM-C08-GD-13, TTRDM-C08-GD-14, TTRDM-C08-GD-15, TTRDM-C08-GD-16, TTRDM-C08-GD-17, TTRDM-C08-GD-18_
+  - _After: TTRDM-C08-T1, TTRDM-C08-T2, TTRDM-C08-T3, TTRDM-C08-T4_
+
+## TTRDM-C09 Cancel a pending maintenance action with F12 (draft)
+
+**Order of replacement:** 53 of 144, updates. It changes data, so after the read-only capabilities: it touches record updates; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
+
+- [ ] TTRDM-C09-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, TRANSACTION_TYPE, TRANSACTION_TYPE_CATEGORY (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
+  - _Requirements: TTRDM-REQ-F-081, TTRDM-REQ-F-082, TTRDM-REQ-F-083, TTRDM-REQ-F-084, TTRDM-REQ-N-004_
+- [ ] TTRDM-C09-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - Ask the owner before carrying the historical artifacts: TTRDM-BR-107.
+  - _Requirements: TTRDM-REQ-F-082, TTRDM-REQ-F-083, TTRDM-REQ-F-084, TTRDM-REQ-N-004_
+  - _Rules: TTRDM-BR-102, TTRDM-BR-103, TTRDM-BR-104, TTRDM-BR-105, TTRDM-BR-106, TTRDM-BR-107_
+  - _After: TTRDM-C09-T1_
+- [ ] TTRDM-C09-T3 [api] Build the services behind the screens
+  - TTRDM-BR-101: Give F12 in states 'N', '9' and 'S' its own route that skips input mapping and validation and goes straight to the cancel outcome.
+  - _Requirements: TTRDM-REQ-F-081_
+  - _Rules: TTRDM-BR-101_
+  - _After: TTRDM-C09-T1, TTRDM-C09-T2_
+- [ ] TTRDM-C09-T4 [ui-modernization] Build the screen Transaction type details (S-TRANTYPE-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-TRANTYPE-DETAIL.
+  - button "Cancel"
+  - button "Keep"
+  - _Requirements: TTRDM-REQ-F-081, TTRDM-REQ-F-082, TTRDM-REQ-F-083, TTRDM-REQ-F-084, TTRDM-REQ-N-004_
+  - _Rules: TTRDM-BR-101, TTRDM-BR-102, TTRDM-BR-103, TTRDM-BR-104, TTRDM-BR-105, TTRDM-BR-106, TTRDM-BR-107_
+  - _After: TTRDM-C09-T2, TTRDM-C09-T3_
+- [ ] TTRDM-C09-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 5 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TTRDM-C09.json: 6 cases, 4 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-081, TTRDM-REQ-F-082, TTRDM-REQ-F-083, TTRDM-REQ-F-084, TTRDM-REQ-N-004_
+  - _Criteria: TTRDM-C09-AC-01, TTRDM-C09-AC-02, TTRDM-C09-AC-03, TTRDM-C09-AC-04, TTRDM-C09-AC-05_
+  - _Golden cases: TTRDM-C09-GD-01, TTRDM-C09-GD-02, TTRDM-C09-GD-03, TTRDM-C09-GD-04, TTRDM-C09-GD-05, TTRDM-C09-GD-06_
+  - _After: TTRDM-C09-T1, TTRDM-C09-T2, TTRDM-C09-T3, TTRDM-C09-T4_
+
+## TTRDM-C13 Change a transaction type description (draft)
+
+**Order of replacement:** 54 of 144, updates. It changes data, so after the read-only capabilities: it touches record updates; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
+
+- [ ] TTRDM-C13-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, TRANSACTION_TYPE, TRANSACTION_TYPE_CATEGORY (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
+  - _Requirements: TTRDM-REQ-F-107, TTRDM-REQ-F-108, TTRDM-REQ-F-109, TTRDM-REQ-F-110, TTRDM-REQ-F-111, TTRDM-REQ-F-112, TTRDM-REQ-F-113, TTRDM-REQ-F-114, TTRDM-REQ-F-115_
+- [ ] TTRDM-C13-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TTRDM-REQ-F-107, TTRDM-REQ-F-109, TTRDM-REQ-F-110, TTRDM-REQ-F-111, TTRDM-REQ-F-112, TTRDM-REQ-F-115_
+  - _Rules: TTRDM-BR-133, TTRDM-BR-135, TTRDM-BR-136, TTRDM-BR-137, TTRDM-BR-138, TTRDM-BR-139, TTRDM-BR-142_
+  - _After: TTRDM-C13-T1_
+- [ ] TTRDM-C13-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TTRDM-REQ-F-113, TTRDM-REQ-F-114_
+  - _Rules: TTRDM-BR-140, TTRDM-BR-141_
+  - _After: TTRDM-C13-T1_
+- [ ] TTRDM-C13-T4 [api] Build the services behind the screens
+  - TTRDM-BR-134: Normalise the description field before validating it: trim leading and trailing spaces, and treat an empty result or a lone '*' (the legacy placeholder for an empty field) as 'not supplied'. Apply the same normalisation when comparing against the stored values.
+  - _Requirements: TTRDM-REQ-F-108_
+  - _Rules: TTRDM-BR-134_
+  - _After: TTRDM-C13-T1, TTRDM-C13-T2, TTRDM-C13-T3_
+- [ ] TTRDM-C13-T5 [ui-modernization] Build the screen Transaction type details (S-TRANTYPE-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-TRANTYPE-DETAIL.
+  - text "Description": Required: 'Transaction Desc must be supplied.'; letters, digits and spaces only: 'Transaction Desc can have numbers or alphabets only.'; must differ from the stored value ignoring case and surrounding spaces, else 'No change detected with respect to database values.'. Shown under the field; nothing is saved until fixed.
+  - button "Save": Offered only when there is a change to save, so 'Invalid key pressed' cannot arise.
+  - button "Cancel"
+  - message "Result": Save: 'Could not lock record for update' - Changes unsuccessful, try again; 'Error updating: TRANSACTION_TYPE Table. SQLCODE:<code>:<database text>'; 'Error inserting record into: TRANSACTION_TYPE Table. SQLCODE:<code>:<database text>'. Delete: 'Please delete associated child records first:SQLCODE' with the detail - remove the type's categories first; 'Delete failed with message:SQLCODE :' with the detail - Changes unsuccessful.
+  - _Requirements: TTRDM-REQ-F-107, TTRDM-REQ-F-108, TTRDM-REQ-F-109, TTRDM-REQ-F-110, TTRDM-REQ-F-111, TTRDM-REQ-F-112, TTRDM-REQ-F-113, TTRDM-REQ-F-114, TTRDM-REQ-F-115_
+  - _Rules: TTRDM-BR-133, TTRDM-BR-134, TTRDM-BR-135, TTRDM-BR-136, TTRDM-BR-137, TTRDM-BR-138, TTRDM-BR-139, TTRDM-BR-140, TTRDM-BR-141, TTRDM-BR-142_
+  - _After: TTRDM-C13-T2, TTRDM-C13-T3, TTRDM-C13-T4_
+- [ ] TTRDM-C13-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 12 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TTRDM-C13.json: 17 cases, 5 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-107, TTRDM-REQ-F-108, TTRDM-REQ-F-109, TTRDM-REQ-F-110, TTRDM-REQ-F-111, TTRDM-REQ-F-112, TTRDM-REQ-F-113, TTRDM-REQ-F-114, TTRDM-REQ-F-115_
+  - _Criteria: TTRDM-C13-AC-01, TTRDM-C13-AC-02, TTRDM-C13-AC-03, TTRDM-C13-AC-04, TTRDM-C13-AC-05, TTRDM-C13-AC-06, TTRDM-C13-AC-07, TTRDM-C13-AC-08, TTRDM-C13-AC-09, TTRDM-C13-AC-10, TTRDM-C13-AC-11, TTRDM-C13-AC-12_
+  - _Golden cases: TTRDM-C13-GD-01, TTRDM-C13-GD-02, TTRDM-C13-GD-03, TTRDM-C13-GD-04, TTRDM-C13-GD-05, TTRDM-C13-GD-06, TTRDM-C13-GD-07, TTRDM-C13-GD-08, TTRDM-C13-GD-09, TTRDM-C13-GD-10, TTRDM-C13-GD-11, TTRDM-C13-GD-12, TTRDM-C13-GD-13, TTRDM-C13-GD-14, TTRDM-C13-GD-15, TTRDM-C13-GD-16, TTRDM-C13-GD-17_
+  - _After: TTRDM-C13-T1, TTRDM-C13-T2, TTRDM-C13-T3, TTRDM-C13-T4, TTRDM-C13-T5_
+
+## TTRDM-C14 Add a new transaction type (draft)
+
+**Order of replacement:** 55 of 144, updates. It changes data, so after the read-only capabilities: it touches record updates; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
+
+- [ ] TTRDM-C14-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, TRANSACTION_TYPE, TRANSACTION_TYPE_CATEGORY (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
+  - _Requirements: TTRDM-REQ-F-116, TTRDM-REQ-F-117, TTRDM-REQ-F-118_
+- [ ] TTRDM-C14-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TTRDM-REQ-F-116, TTRDM-REQ-F-117_
+  - _Rules: TTRDM-BR-143, TTRDM-BR-144, TTRDM-BR-145_
+  - _After: TTRDM-C14-T1_
+- [ ] TTRDM-C14-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TTRDM-REQ-F-118_
+  - _Rules: TTRDM-BR-146_
+  - _After: TTRDM-C14-T1_
+- [ ] TTRDM-C14-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: TTRDM-REQ-F-116, TTRDM-REQ-F-117, TTRDM-REQ-F-118_
+  - _Rules: TTRDM-BR-143, TTRDM-BR-144, TTRDM-BR-145, TTRDM-BR-146_
+  - _After: TTRDM-C14-T1, TTRDM-C14-T2, TTRDM-C14-T3_
+- [ ] TTRDM-C14-T5 [ui-modernization] Build the screen Transaction type details (S-TRANTYPE-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-TRANTYPE-DETAIL.
+  - button "Add this transaction type"
+  - button "Save": Offered only when there is a change to save, so 'Invalid key pressed' cannot arise.
+  - message "Result": Save: 'Could not lock record for update' - Changes unsuccessful, try again; 'Error updating: TRANSACTION_TYPE Table. SQLCODE:<code>:<database text>'; 'Error inserting record into: TRANSACTION_TYPE Table. SQLCODE:<code>:<database text>'. Delete: 'Please delete associated child records first:SQLCODE' with the detail - remove the type's categories first; 'Delete failed with message:SQLCODE :' with the detail - Changes unsuccessful.
+  - _Requirements: TTRDM-REQ-F-116, TTRDM-REQ-F-117, TTRDM-REQ-F-118_
+  - _Rules: TTRDM-BR-143, TTRDM-BR-144, TTRDM-BR-145, TTRDM-BR-146_
+  - _After: TTRDM-C14-T2, TTRDM-C14-T3, TTRDM-C14-T4_
+- [ ] TTRDM-C14-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 4 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TTRDM-C14.json: 2 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-116, TTRDM-REQ-F-117, TTRDM-REQ-F-118_
+  - _Criteria: TTRDM-C14-AC-01, TTRDM-C14-AC-02, TTRDM-C14-AC-03, TTRDM-C14-AC-04_
+  - _Golden cases: TTRDM-C14-GD-01, TTRDM-C14-GD-02_
+  - _After: TTRDM-C14-T1, TTRDM-C14-T2, TTRDM-C14-T3, TTRDM-C14-T4, TTRDM-C14-T5_
+
+## TTRDM-C15 Delete a transaction type (draft)
+
+**Order of replacement:** 56 of 144, updates. It changes data, so after the read-only capabilities: it touches record updates; medium risk. Follows Validate customer date of birth: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
+
+- [ ] TTRDM-C15-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, TRANSACTION_TYPE, TRANSACTION_TYPE_CATEGORY (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
+  - _Requirements: TTRDM-REQ-F-119, TTRDM-REQ-F-120, TTRDM-REQ-F-121, TTRDM-REQ-F-122, TTRDM-REQ-F-123_
+- [ ] TTRDM-C15-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TTRDM-REQ-F-119, TTRDM-REQ-F-120, TTRDM-REQ-F-121_
+  - _Rules: TTRDM-BR-147, TTRDM-BR-148, TTRDM-BR-149_
+  - _After: TTRDM-C15-T1_
+- [ ] TTRDM-C15-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TTRDM-REQ-F-122, TTRDM-REQ-F-123_
+  - _Rules: TTRDM-BR-150, TTRDM-BR-151_
+  - _After: TTRDM-C15-T1_
+- [ ] TTRDM-C15-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: TTRDM-REQ-F-119, TTRDM-REQ-F-120, TTRDM-REQ-F-121, TTRDM-REQ-F-122, TTRDM-REQ-F-123_
+  - _Rules: TTRDM-BR-147, TTRDM-BR-148, TTRDM-BR-149, TTRDM-BR-150, TTRDM-BR-151_
+  - _After: TTRDM-C15-T1, TTRDM-C15-T2, TTRDM-C15-T3_
+- [ ] TTRDM-C15-T5 [ui-modernization] Build the screen Transaction type details (S-TRANTYPE-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-TRANTYPE-DETAIL.
+  - button "Delete"
+  - dialog "Delete transaction type?"
+  - button "Delete"
+  - message "Result": Save: 'Could not lock record for update' - Changes unsuccessful, try again; 'Error updating: TRANSACTION_TYPE Table. SQLCODE:<code>:<database text>'; 'Error inserting record into: TRANSACTION_TYPE Table. SQLCODE:<code>:<database text>'. Delete: 'Please delete associated child records first:SQLCODE' with the detail - remove the type's categories first; 'Delete failed with message:SQLCODE :' with the detail - Changes unsuccessful.
+  - _Requirements: TTRDM-REQ-F-119, TTRDM-REQ-F-120, TTRDM-REQ-F-121, TTRDM-REQ-F-122, TTRDM-REQ-F-123_
+  - _Rules: TTRDM-BR-147, TTRDM-BR-148, TTRDM-BR-149, TTRDM-BR-150, TTRDM-BR-151_
+  - _After: TTRDM-C15-T2, TTRDM-C15-T3, TTRDM-C15-T4_
+- [ ] TTRDM-C15-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 5 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TTRDM-C15.json: 6 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-119, TTRDM-REQ-F-120, TTRDM-REQ-F-121, TTRDM-REQ-F-122, TTRDM-REQ-F-123_
+  - _Criteria: TTRDM-C15-AC-01, TTRDM-C15-AC-02, TTRDM-C15-AC-03, TTRDM-C15-AC-04, TTRDM-C15-AC-05_
+  - _Golden cases: TTRDM-C15-GD-01, TTRDM-C15-GD-02, TTRDM-C15-GD-03, TTRDM-C15-GD-04, TTRDM-C15-GD-05, TTRDM-C15-GD-06_
+  - _After: TTRDM-C15-T1, TTRDM-C15-T2, TTRDM-C15-T3, TTRDM-C15-T4, TTRDM-C15-T5_
+
+## UP-C05 List the card cross-reference master (draft)
+
+**Order of replacement:** 57 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, reporting only; medium risk. Follows Validate customer date of birth: they share CVACT03Y.
+
+- [ ] UP-C05-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT03Y (see data-contracts.md).
+  - _Requirements: UP-REQ-F-017, UP-REQ-F-018, UP-REQ-F-019_
+- [ ] UP-C05-T2 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: UP-REQ-F-018, UP-REQ-F-019_
+  - _Rules: UP-BR-017, UP-BR-018_
+  - _After: UP-C05-T1_
+- [ ] UP-C05-T3 [api] Build the scheduled job
+  - UP-BR-016: A scheduled report job with read-only access to the card cross-reference store, so it can run alongside other readers. Its messages and listing go to the job's report or log output.
+  - _Requirements: UP-REQ-F-017_
+  - _Rules: UP-BR-016_
+  - _After: UP-C05-T1, UP-C05-T2_
+- [ ] UP-C05-T4 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 3 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/UP-C05.json: 2 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: UP-REQ-F-017, UP-REQ-F-018, UP-REQ-F-019_
+  - _Criteria: UP-C05-AC-01, UP-C05-AC-02, UP-C05-AC-03_
+  - _Golden cases: UP-C05-GD-01, UP-C05-GD-02_
+  - _After: UP-C05-T1, UP-C05-T2, UP-C05-T3_
+- [ ] UP-C05-T5 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: UP-REQ-F-017, UP-REQ-F-018, UP-REQ-F-019_
+  - _After: UP-C05-T1, UP-C05-T2, UP-C05-T3_
+
+## UP-C06 List the customer master (draft)
+
+**Order of replacement:** 58 of 144, updates. It changes data, so after the read-only capabilities: it touches personal data, reporting only; medium risk. Follows Validate customer date of birth: they share CVCUS01Y.
+
+- [ ] UP-C06-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVCUS01Y (see data-contracts.md).
+  - _Requirements: UP-REQ-F-020, UP-REQ-F-021, UP-REQ-F-022, UP-REQ-F-023_
+- [ ] UP-C06-T2 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: UP-REQ-F-023, UP-REQ-F-021, UP-REQ-F-022_
+  - _Rules: UP-BR-020, UP-BR-021, UP-BR-022_
+  - _After: UP-C06-T1_
+- [ ] UP-C06-T3 [api] Build the scheduled job
+  - UP-BR-019: A scheduled report job with read-only access to the customer store, so it can run alongside other readers. It reads customers in customer-number order and sends its messages and listing to the job's report or log output.
+  - _Requirements: UP-REQ-F-020_
+  - _Rules: UP-BR-019_
+  - _After: UP-C06-T1, UP-C06-T2_
+- [ ] UP-C06-T4 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 6 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/UP-C06.json: 2 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: UP-REQ-F-020, UP-REQ-F-021, UP-REQ-F-022, UP-REQ-F-023_
+  - _Criteria: UP-C06-AC-01, UP-C06-AC-02, UP-C06-AC-03, UP-C06-AC-04, UP-C06-AC-05, UP-C06-AC-06_
+  - _Golden cases: UP-C06-GD-01, UP-C06-GD-02_
+  - _After: UP-C06-T1, UP-C06-T2, UP-C06-T3_
+- [ ] UP-C06-T5 [compliance] Review the handling of personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: UP-REQ-F-020, UP-REQ-F-021, UP-REQ-F-022, UP-REQ-F-023_
+  - _After: UP-C06-T1, UP-C06-T2, UP-C06-T3_
+
+## UP-C07 Verify daily transactions against cards and accounts (draft)
+
+**Order of replacement:** 59 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, reporting only; medium risk. Follows Validate customer date of birth: they share CVACT01Y, CVACT03Y, CVCUS01Y.
+
+- [ ] UP-C07-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y, CVACT03Y, CVTRA06Y (see data-contracts.md).
+  - Working records it passes or builds: CVACT02Y, CVCUS01Y, CVTRA05Y.
+  - _Requirements: UP-REQ-F-024, UP-REQ-F-025, UP-REQ-F-026, UP-REQ-F-027, UP-REQ-F-028, UP-REQ-F-029, UP-REQ-F-030, UP-REQ-F-031, UP-REQ-F-032, UP-REQ-F-033, UP-REQ-F-034, UP-REQ-F-035, UP-REQ-F-036_
+- [ ] UP-C07-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - Ask the owner before carrying the historical artifacts: UP-BR-025.
+  - _Requirements: UP-REQ-F-024, UP-REQ-F-027, UP-REQ-F-029, UP-REQ-F-030, UP-REQ-F-031, UP-REQ-F-026_
+  - _Rules: UP-BR-023, UP-BR-025, UP-BR-026, UP-BR-027, UP-BR-029, UP-BR-030, UP-BR-031_
+  - _After: UP-C07-T1_
+- [ ] UP-C07-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: UP-REQ-F-033, UP-REQ-F-034, UP-REQ-F-035, UP-REQ-F-028, UP-REQ-F-036_
+  - _Rules: UP-BR-028, UP-BR-033, UP-BR-034, UP-BR-035, UP-BR-036_
+  - _After: UP-C07-T1_
+- [ ] UP-C07-T4 [api] Build the service
+  - UP-BR-024: A run over the day's transactions that handles one at a time, with read-only access to the card cross-reference (keyed by card number) and the account store (keyed by account ID). The customer, card and transaction stores that the legacy opens but never reads need not be accessed.
+  - UP-BR-032: When the day's transactions are exhausted, the run releases its data sources and ends successfully. Running out of input is normal completion, not an error.
+  - _Requirements: UP-REQ-F-025, UP-REQ-F-032_
+  - _Rules: UP-BR-024, UP-BR-032_
+  - _After: UP-C07-T1, UP-C07-T2, UP-C07-T3_
+- [ ] UP-C07-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 14 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/UP-C07.json: 11 cases, 4 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: UP-REQ-F-024, UP-REQ-F-025, UP-REQ-F-026, UP-REQ-F-027, UP-REQ-F-028, UP-REQ-F-029, UP-REQ-F-030, UP-REQ-F-031, UP-REQ-F-032, UP-REQ-F-033, UP-REQ-F-034, UP-REQ-F-035, UP-REQ-F-036_
+  - _Criteria: UP-C07-AC-01, UP-C07-AC-02, UP-C07-AC-03, UP-C07-AC-04, UP-C07-AC-05, UP-C07-AC-06, UP-C07-AC-07, UP-C07-AC-08, UP-C07-AC-09, UP-C07-AC-10, UP-C07-AC-11, UP-C07-AC-12, UP-C07-AC-13, UP-C07-AC-14_
+  - _Golden cases: UP-C07-GD-01, UP-C07-GD-02, UP-C07-GD-03, UP-C07-GD-04, UP-C07-GD-05, UP-C07-GD-06, UP-C07-GD-07, UP-C07-GD-08, UP-C07-GD-09, UP-C07-GD-10, UP-C07-GD-11_
+  - _After: UP-C07-T1, UP-C07-T2, UP-C07-T3, UP-C07-T4_
+- [ ] UP-C07-T6 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: UP-REQ-F-024, UP-REQ-F-025, UP-REQ-F-026, UP-REQ-F-027, UP-REQ-F-028, UP-REQ-F-029, UP-REQ-F-030, UP-REQ-F-031, UP-REQ-F-032, UP-REQ-F-033, UP-REQ-F-034, UP-REQ-F-035, UP-REQ-F-036_
+  - _After: UP-C07-T1, UP-C07-T2, UP-C07-T3, UP-C07-T4_
+
+## UP-C04 List the card master (draft)
+
+**Order of replacement:** 60 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, reporting only; medium risk. Follows Look up an account to view: they share CVACT02Y.
+
+- [ ] UP-C04-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT02Y (see data-contracts.md).
+  - _Requirements: UP-REQ-F-010, UP-REQ-F-011, UP-REQ-F-012, UP-REQ-F-013, UP-REQ-F-014, UP-REQ-F-015, UP-REQ-F-016_
+- [ ] UP-C04-T2 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: UP-REQ-F-014, UP-REQ-F-015, UP-REQ-F-016, UP-REQ-F-011, UP-REQ-F-012_
+  - _Rules: UP-BR-010, UP-BR-011, UP-BR-013, UP-BR-014, UP-BR-015_
+  - _After: UP-C04-T1_
+- [ ] UP-C04-T3 [api] Build the scheduled job
+  - UP-BR-009: A scheduled report job with read-only access to the card store, so it can run while other work reads the cards. Its messages and listing go to the job's report or log output.
+  - UP-BR-012: The job reads cards in sequence until there are none left. It then releases the card store and ends successfully, logging 'END OF EXECUTION OF PROGRAM CBACT02C' (or its agreed equivalent) as the completion message.
+  - _Requirements: UP-REQ-F-010, UP-REQ-F-013_
+  - _Rules: UP-BR-009, UP-BR-012_
+  - _After: UP-C04-T1, UP-C04-T2_
+- [ ] UP-C04-T4 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 8 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/UP-C04.json: 8 cases, 3 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: UP-REQ-F-010, UP-REQ-F-011, UP-REQ-F-012, UP-REQ-F-013, UP-REQ-F-014, UP-REQ-F-015, UP-REQ-F-016_
+  - _Criteria: UP-C04-AC-01, UP-C04-AC-02, UP-C04-AC-03, UP-C04-AC-04, UP-C04-AC-05, UP-C04-AC-06, UP-C04-AC-07, UP-C04-AC-08_
+  - _Golden cases: UP-C04-GD-01, UP-C04-GD-02, UP-C04-GD-03, UP-C04-GD-04, UP-C04-GD-05, UP-C04-GD-06, UP-C04-GD-07, UP-C04-GD-08_
+  - _After: UP-C04-T1, UP-C04-T2, UP-C04-T3_
+- [ ] UP-C04-T5 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: UP-REQ-F-010, UP-REQ-F-011, UP-REQ-F-012, UP-REQ-F-013, UP-REQ-F-014, UP-REQ-F-015, UP-REQ-F-016_
+  - _After: UP-C04-T1, UP-C04-T2, UP-C04-T3_
+
+## CADFM-C06 Run the expired authorization purge batch with checkpoints (draft)
+
+**Order of replacement:** 61 of 144, updates. It changes data, so after the read-only capabilities: it touches record updates; medium risk. Follows Process authorization request messages from the queue: they share CIPAUDTY, CIPAUSMY.
+
+- [ ] CADFM-C06-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CIPAUSMY (see data-contracts.md).
+  - Working records it passes or builds: CIPAUDTY.
+  - _Requirements: CADFM-REQ-F-034, CADFM-REQ-F-035, CADFM-REQ-F-036, CADFM-REQ-F-037, CADFM-REQ-F-038, CADFM-REQ-F-039, CADFM-REQ-F-040, CADFM-REQ-F-041_
+- [ ] CADFM-C06-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CADFM-REQ-F-035, CADFM-REQ-F-040, CADFM-REQ-F-041_
+  - _Rules: CADFM-BR-034, CADFM-BR-039_
+  - _After: CADFM-C06-T1_
+- [ ] CADFM-C06-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CADFM-REQ-F-037_
+  - _Rules: CADFM-BR-036_
+  - _After: CADFM-C06-T1_
+- [ ] CADFM-C06-T4 [api] Build the scheduled job
+  - CADFM-BR-033: A scheduled batch job in the new platform's job scheduler that runs the purge with read and delete access to the pending authorization store only.
+  - CADFM-BR-035: Iterate account summaries in key order and, for each, its authorization details; decide on the summary only after all its details are assessed, then consider a checkpoint before the next account.
+  - CADFM-BR-037: Job parameters for checkpoint frequency and progress-display frequency, defaulting to 5 and 10 when missing, blank or zero.
+  - CADFM-BR-038: Commit the purge's deletions and persist a restart position (last account processed) whenever more accounts than the checkpoint frequency have been processed since the last commit, and once at the end, so a rerun resumes from that position.
+  - _Requirements: CADFM-REQ-F-034, CADFM-REQ-F-036, CADFM-REQ-F-038, CADFM-REQ-F-039_
+  - _Rules: CADFM-BR-033, CADFM-BR-035, CADFM-BR-037, CADFM-BR-038_
+  - _After: CADFM-C06-T1, CADFM-C06-T2, CADFM-C06-T3_
+- [ ] CADFM-C06-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 12 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CADFM-C06.json: 2 cases, 1 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-034, CADFM-REQ-F-035, CADFM-REQ-F-036, CADFM-REQ-F-037, CADFM-REQ-F-038, CADFM-REQ-F-039, CADFM-REQ-F-040, CADFM-REQ-F-041_
+  - _Criteria: CADFM-C06-AC-01, CADFM-C06-AC-02, CADFM-C06-AC-03, CADFM-C06-AC-04, CADFM-C06-AC-05, CADFM-C06-AC-06, CADFM-C06-AC-07, CADFM-C06-AC-08, CADFM-C06-AC-09, CADFM-C06-AC-10, CADFM-C06-AC-11, CADFM-C06-AC-12_
+  - _Golden cases: CADFM-C06-GD-01, CADFM-C06-GD-02_
+  - _After: CADFM-C06-T1, CADFM-C06-T2, CADFM-C06-T3, CADFM-C06-T4_
+
+## PADBR-C02 Unload pending authorization summaries and details to GSAM files (draft)
+
+**Order of replacement:** 62 of 144, updates. It changes data, so after the read-only capabilities: it touches card data; medium risk. Follows Process authorization request messages from the queue: they share CIPAUDTY, CIPAUSMY.
+
+- [ ] PADBR-C02-T1 [data] Model the data the capability reads and writes
+  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, IMSFUNCS, PADFLPCB, PASFLPCB, PAUTBPCB.
+  - _Requirements: PADBR-REQ-F-005, PADBR-REQ-N-001, PADBR-REQ-F-006, PADBR-REQ-F-007, PADBR-REQ-F-008, PADBR-REQ-F-009, PADBR-REQ-F-010, PADBR-REQ-F-011, PADBR-REQ-F-012_
+- [ ] PADBR-C02-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - Ask the owner before carrying the historical artifacts: PADBR-BR-006, PADBR-BR-011.
+  - _Requirements: PADBR-REQ-F-008, PADBR-REQ-F-009, PADBR-REQ-F-007, PADBR-REQ-F-012_
+  - _Rules: PADBR-BR-006, PADBR-BR-007, PADBR-BR-008, PADBR-BR-011_
+  - _After: PADBR-C02-T1_
+- [ ] PADBR-C02-T3 [api] Build the scheduled job
+  - PADBR-BR-003: A scheduled batch job that runs the summary-and-detail backup against the pending authorization store; no run-time parameters are needed.
+  - PADBR-BR-004: Read the pending authorization summaries and details with non-blocking, read-only access (for example a consistent snapshot read), so that online authorization processing and other jobs keep working during the backup.
+  - PADBR-BR-005: Two output targets, a summary file and a detail file, that already exist before the run, are written only by this job while it runs, and are retained (not cleaned up) whatever the outcome.
+  - PADBR-BR-009: For each summary that is backed up, iterate its child authorization details in stored order and write each one to the detail file right after its summary, so the details stay grouped under their parent.
+  - PADBR-BR-010: When a summary has no more details, end that summary's detail loop, log 'CHILD SEG FLAG GE : ' with the end-of-details flag, and move on to the next summary.
+  - _Requirements: PADBR-REQ-F-005, PADBR-REQ-N-001, PADBR-REQ-F-006, PADBR-REQ-F-010, PADBR-REQ-F-011_
+  - _Rules: PADBR-BR-003, PADBR-BR-004, PADBR-BR-005, PADBR-BR-009, PADBR-BR-010_
+  - _After: PADBR-C02-T1, PADBR-C02-T2_
+- [ ] PADBR-C02-T4 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 10 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/PADBR-C02.json: 7 cases, 1 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: PADBR-REQ-F-005, PADBR-REQ-N-001, PADBR-REQ-F-006, PADBR-REQ-F-007, PADBR-REQ-F-008, PADBR-REQ-F-009, PADBR-REQ-F-010, PADBR-REQ-F-011, PADBR-REQ-F-012_
+  - _Criteria: PADBR-C02-AC-01, PADBR-C02-AC-02, PADBR-C02-AC-03, PADBR-C02-AC-04, PADBR-C02-AC-05, PADBR-C02-AC-06, PADBR-C02-AC-07, PADBR-C02-AC-08, PADBR-C02-AC-09, PADBR-C02-AC-10_
+  - _Golden cases: PADBR-C02-GD-01, PADBR-C02-GD-02, PADBR-C02-GD-03, PADBR-C02-GD-04, PADBR-C02-GD-05, PADBR-C02-GD-06, PADBR-C02-GD-07_
+  - _After: PADBR-C02-T1, PADBR-C02-T2, PADBR-C02-T3_
+- [ ] PADBR-C02-T5 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: PADBR-REQ-F-005, PADBR-REQ-N-001, PADBR-REQ-F-006, PADBR-REQ-F-007, PADBR-REQ-F-008, PADBR-REQ-F-009, PADBR-REQ-F-010, PADBR-REQ-F-011, PADBR-REQ-F-012_
+  - _After: PADBR-C02-T1, PADBR-C02-T2, PADBR-C02-T3_
+
+## PADBR-C03 Extract pending authorizations to root and child sequential files (draft)
+
+**Order of replacement:** 63 of 144, updates. It changes data, so after the read-only capabilities: it touches card data; medium risk. Follows Process authorization request messages from the queue: they share CIPAUDTY, CIPAUSMY.
+
+- [ ] PADBR-C03-T1 [data] Model the data the capability reads and writes
+  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, IMSFUNCS, PAUTBPCB.
+  - _Requirements: PADBR-REQ-F-013, PADBR-REQ-F-014, PADBR-REQ-F-015, PADBR-REQ-F-016, PADBR-REQ-F-017, PADBR-REQ-F-018, PADBR-REQ-F-019, PADBR-REQ-F-020, PADBR-REQ-F-021, PADBR-REQ-F-022, PADBR-REQ-F-023, PADBR-REQ-F-024_
+- [ ] PADBR-C03-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - Ask the owner before carrying the historical artifacts: PADBR-BR-018.
+  - _Requirements: PADBR-REQ-F-020, PADBR-REQ-F-019_
+  - _Rules: PADBR-BR-018, PADBR-BR-019, PADBR-BR-020_
+  - _After: PADBR-C03-T1_
+- [ ] PADBR-C03-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: PADBR-REQ-F-016, PADBR-REQ-F-017, PADBR-REQ-F-022, PADBR-REQ-F-023, PADBR-REQ-F-024_
+  - _Rules: PADBR-BR-015, PADBR-BR-016, PADBR-BR-022, PADBR-BR-023, PADBR-BR-024_
+  - _After: PADBR-C03-T1_
+- [ ] PADBR-C03-T4 [api] Build the scheduled job
+  - PADBR-BR-012: A scheduled extract job with read-only access to pending authorization summaries and their details that writes two output files, the summary extract and the detail extract.
+  - PADBR-BR-013: The summary extract is recreated from scratch on every run (previous one removed first) and holds one fixed-format record per authorization summary, in the format the reload expects.
+  - PADBR-BR-014: The detail extract is recreated from scratch on every run and holds one fixed-format record per authorization detail, each prefixed with its parent account number as the key the reload uses to find the summary.
+  - PADBR-BR-017: Open both outputs once, stream every summary in database order until the end of the data, then close both outputs; a single sequential pass, no random access needed.
+  - PADBR-BR-019: For each summary whose account ID is a valid number, write the summary record and then iterate that summary's child details; summaries without a numeric account ID are skipped with their details.
+  - PADBR-BR-021: Each detail record written carries the parent summary's account number followed by the full authorization detail, so the reload can reattach it to its summary by a keyed lookup on account ID.
+  - _Requirements: PADBR-REQ-F-013, PADBR-REQ-F-014, PADBR-REQ-F-015, PADBR-REQ-F-018, PADBR-REQ-F-021_
+  - _Rules: PADBR-BR-012, PADBR-BR-013, PADBR-BR-014, PADBR-BR-017, PADBR-BR-021_
+  - _After: PADBR-C03-T1, PADBR-C03-T2, PADBR-C03-T3_
+- [ ] PADBR-C03-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 16 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/PADBR-C03.json: 11 cases, 4 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: PADBR-REQ-F-013, PADBR-REQ-F-014, PADBR-REQ-F-015, PADBR-REQ-F-016, PADBR-REQ-F-017, PADBR-REQ-F-018, PADBR-REQ-F-019, PADBR-REQ-F-020, PADBR-REQ-F-021, PADBR-REQ-F-022, PADBR-REQ-F-023, PADBR-REQ-F-024_
+  - _Criteria: PADBR-C03-AC-01, PADBR-C03-AC-02, PADBR-C03-AC-03, PADBR-C03-AC-04, PADBR-C03-AC-05, PADBR-C03-AC-06, PADBR-C03-AC-07, PADBR-C03-AC-08, PADBR-C03-AC-09, PADBR-C03-AC-10, PADBR-C03-AC-11, PADBR-C03-AC-12, PADBR-C03-AC-13, PADBR-C03-AC-14, PADBR-C03-AC-15, PADBR-C03-AC-16_
+  - _Golden cases: PADBR-C03-GD-01, PADBR-C03-GD-02, PADBR-C03-GD-03, PADBR-C03-GD-04, PADBR-C03-GD-05, PADBR-C03-GD-06, PADBR-C03-GD-07, PADBR-C03-GD-08, PADBR-C03-GD-09, PADBR-C03-GD-10, PADBR-C03-GD-11_
+  - _After: PADBR-C03-T1, PADBR-C03-T2, PADBR-C03-T3, PADBR-C03-T4_
+- [ ] PADBR-C03-T6 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: PADBR-REQ-F-013, PADBR-REQ-F-014, PADBR-REQ-F-015, PADBR-REQ-F-016, PADBR-REQ-F-017, PADBR-REQ-F-018, PADBR-REQ-F-019, PADBR-REQ-F-020, PADBR-REQ-F-021, PADBR-REQ-F-022, PADBR-REQ-F-023, PADBR-REQ-F-024_
+  - _After: PADBR-C03-T1, PADBR-C03-T2, PADBR-C03-T3, PADBR-C03-T4_
+
+## PADBR-C04 Reload pending authorization summaries into the database (draft)
+
+**Order of replacement:** 64 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, record updates; medium risk. Follows Process authorization request messages from the queue: they share CIPAUDTY, CIPAUSMY.
+
+- [ ] PADBR-C04-T1 [data] Model the data the capability reads and writes
+  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, IMSFUNCS, PAUTBPCB.
+  - _Requirements: PADBR-REQ-F-025, PADBR-REQ-F-026, PADBR-REQ-F-027, PADBR-REQ-F-028, PADBR-REQ-F-029, PADBR-REQ-F-030, PADBR-REQ-F-031, PADBR-REQ-F-032_
+- [ ] PADBR-C04-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: PADBR-REQ-F-027, PADBR-REQ-F-028_
+  - _Rules: PADBR-BR-027, PADBR-BR-028_
+  - _After: PADBR-C04-T1_
+- [ ] PADBR-C04-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: PADBR-REQ-F-029, PADBR-REQ-F-030, PADBR-REQ-F-031, PADBR-REQ-F-032_
+  - _Rules: PADBR-BR-029, PADBR-BR-030, PADBR-BR-031, PADBR-BR-032_
+  - _After: PADBR-C04-T1_
+- [ ] PADBR-C04-T4 [api] Build the scheduled job
+  - PADBR-BR-025: A scheduled restore job with write access to the pending authorization store that reads the summary extract and the detail extract as shared, read-only inputs.
+  - PADBR-BR-026: Load in two ordered passes: insert every summary from the summary extract to its end, then every detail from the detail extract to its end, so each detail's parent summary exists before the detail is attached; close both inputs afterwards.
+  - _Requirements: PADBR-REQ-F-025, PADBR-REQ-F-026_
+  - _Rules: PADBR-BR-025, PADBR-BR-026_
+  - _After: PADBR-C04-T1, PADBR-C04-T2, PADBR-C04-T3_
+- [ ] PADBR-C04-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 8 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/PADBR-C04.json: 10 cases, 3 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: PADBR-REQ-F-025, PADBR-REQ-F-026, PADBR-REQ-F-027, PADBR-REQ-F-028, PADBR-REQ-F-029, PADBR-REQ-F-030, PADBR-REQ-F-031, PADBR-REQ-F-032_
+  - _Criteria: PADBR-C04-AC-01, PADBR-C04-AC-02, PADBR-C04-AC-03, PADBR-C04-AC-04, PADBR-C04-AC-05, PADBR-C04-AC-06, PADBR-C04-AC-07, PADBR-C04-AC-08_
+  - _Golden cases: PADBR-C04-GD-01, PADBR-C04-GD-02, PADBR-C04-GD-03, PADBR-C04-GD-04, PADBR-C04-GD-05, PADBR-C04-GD-06, PADBR-C04-GD-07, PADBR-C04-GD-08, PADBR-C04-GD-09, PADBR-C04-GD-10_
+  - _After: PADBR-C04-T1, PADBR-C04-T2, PADBR-C04-T3, PADBR-C04-T4_
+- [ ] PADBR-C04-T6 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: PADBR-REQ-F-025, PADBR-REQ-F-026, PADBR-REQ-F-027, PADBR-REQ-F-028, PADBR-REQ-F-029, PADBR-REQ-F-030, PADBR-REQ-F-031, PADBR-REQ-F-032_
+  - _After: PADBR-C04-T1, PADBR-C04-T2, PADBR-C04-T3, PADBR-C04-T4_
+
+## PADBR-C05 Reload pending authorization details under their summaries (draft)
+
+**Order of replacement:** 65 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, record updates; medium risk. Follows Process authorization request messages from the queue: they share CIPAUDTY, CIPAUSMY.
+
+- [ ] PADBR-C05-T1 [data] Model the data the capability reads and writes
+  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, IMSFUNCS, PAUTBPCB.
+  - _Requirements: PADBR-REQ-F-033, PADBR-REQ-F-034, PADBR-REQ-F-035, PADBR-REQ-F-036, PADBR-REQ-F-037, PADBR-REQ-F-038, PADBR-REQ-F-039_
+- [ ] PADBR-C05-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: PADBR-REQ-F-033, PADBR-REQ-F-034, PADBR-REQ-F-036, PADBR-REQ-F-037_
+  - _Rules: PADBR-BR-033, PADBR-BR-034, PADBR-BR-036_
+  - _After: PADBR-C05-T1_
+- [ ] PADBR-C05-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: PADBR-REQ-F-035, PADBR-REQ-F-038_
+  - _Rules: PADBR-BR-035, PADBR-BR-037_
+  - _After: PADBR-C05-T1_
+- [ ] PADBR-C05-T4 [api] Build the scheduled job
+  - PADBR-BR-038: Read the detail extract sequentially and treat end of input as the normal end of the detail pass, after which the inputs are closed and the restore finishes.
+  - _Requirements: PADBR-REQ-F-039_
+  - _Rules: PADBR-BR-038_
+  - _After: PADBR-C05-T1, PADBR-C05-T2, PADBR-C05-T3_
+- [ ] PADBR-C05-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 7 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/PADBR-C05.json: 10 cases, 4 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: PADBR-REQ-F-033, PADBR-REQ-F-034, PADBR-REQ-F-035, PADBR-REQ-F-036, PADBR-REQ-F-037, PADBR-REQ-F-038, PADBR-REQ-F-039_
+  - _Criteria: PADBR-C05-AC-01, PADBR-C05-AC-02, PADBR-C05-AC-03, PADBR-C05-AC-04, PADBR-C05-AC-05, PADBR-C05-AC-06, PADBR-C05-AC-07_
+  - _Golden cases: PADBR-C05-GD-01, PADBR-C05-GD-02, PADBR-C05-GD-03, PADBR-C05-GD-04, PADBR-C05-GD-05, PADBR-C05-GD-06, PADBR-C05-GD-07, PADBR-C05-GD-08, PADBR-C05-GD-09, PADBR-C05-GD-10_
+  - _After: PADBR-C05-T1, PADBR-C05-T2, PADBR-C05-T3, PADBR-C05-T4_
+- [ ] PADBR-C05-T6 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: PADBR-REQ-F-033, PADBR-REQ-F-034, PADBR-REQ-F-035, PADBR-REQ-F-036, PADBR-REQ-F-037, PADBR-REQ-F-038, PADBR-REQ-F-039_
+  - _After: PADBR-C05-T1, PADBR-C05-T2, PADBR-C05-T3, PADBR-C05-T4_
+
+## TTRDM-C01 Batch maintenance of transaction types (draft)
+
+**Order of replacement:** 66 of 144, updates. It changes data, so after the read-only capabilities: it touches record updates; medium risk. Follows Select a row action and edit a description: they share TRANSACTION_TYPE.
+
+- [ ] TTRDM-C01-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): TRANSACTION_TYPE (see data-contracts.md).
+  - _Requirements: TTRDM-REQ-F-001, TTRDM-REQ-F-002, TTRDM-REQ-F-003, TTRDM-REQ-F-004, TTRDM-REQ-F-005, TTRDM-REQ-F-006, TTRDM-REQ-F-007, TTRDM-REQ-F-008, TTRDM-REQ-F-009, TTRDM-REQ-N-001_
+- [ ] TTRDM-C01-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TTRDM-REQ-F-001, TTRDM-REQ-F-002, TTRDM-REQ-F-003, TTRDM-REQ-F-004, TTRDM-REQ-F-006, TTRDM-REQ-F-007, TTRDM-REQ-F-008_
+  - _Rules: TTRDM-BR-001, TTRDM-BR-002, TTRDM-BR-003, TTRDM-BR-004, TTRDM-BR-006, TTRDM-BR-007, TTRDM-BR-008_
+  - _After: TTRDM-C01-T1_
+- [ ] TTRDM-C01-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TTRDM-REQ-F-005, TTRDM-REQ-F-009, TTRDM-REQ-N-001_
+  - _Rules: TTRDM-BR-005, TTRDM-BR-009, TTRDM-BR-010_
+  - _After: TTRDM-C01-T1_
+- [ ] TTRDM-C01-T4 [api] Build the scheduled job
+  - Build the scheduled job: COBTUPDT in the legacy source.
+  - _Requirements: TTRDM-REQ-F-001, TTRDM-REQ-F-002, TTRDM-REQ-F-003, TTRDM-REQ-F-004, TTRDM-REQ-F-005, TTRDM-REQ-F-006, TTRDM-REQ-F-007, TTRDM-REQ-F-008, TTRDM-REQ-F-009, TTRDM-REQ-N-001_
+  - _Rules: TTRDM-BR-001, TTRDM-BR-002, TTRDM-BR-003, TTRDM-BR-004, TTRDM-BR-005, TTRDM-BR-006, TTRDM-BR-007, TTRDM-BR-008, TTRDM-BR-009, TTRDM-BR-010_
+  - _After: TTRDM-C01-T1, TTRDM-C01-T2, TTRDM-C01-T3_
+- [ ] TTRDM-C01-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 10 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TTRDM-C01.json: 12 cases, 5 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-001, TTRDM-REQ-F-002, TTRDM-REQ-F-003, TTRDM-REQ-F-004, TTRDM-REQ-F-005, TTRDM-REQ-F-006, TTRDM-REQ-F-007, TTRDM-REQ-F-008, TTRDM-REQ-F-009, TTRDM-REQ-N-001_
+  - _Criteria: TTRDM-C01-AC-01, TTRDM-C01-AC-02, TTRDM-C01-AC-03, TTRDM-C01-AC-04, TTRDM-C01-AC-05, TTRDM-C01-AC-06, TTRDM-C01-AC-07, TTRDM-C01-AC-08, TTRDM-C01-AC-09, TTRDM-C01-AC-10_
+  - _Golden cases: TTRDM-C01-GD-01, TTRDM-C01-GD-02, TTRDM-C01-GD-03, TTRDM-C01-GD-04, TTRDM-C01-GD-05, TTRDM-C01-GD-06, TTRDM-C01-GD-07, TTRDM-C01-GD-08, TTRDM-C01-GD-09, TTRDM-C01-GD-10, TTRDM-C01-GD-11, TTRDM-C01-GD-12_
+  - _After: TTRDM-C01-T1, TTRDM-C01-T2, TTRDM-C01-T3, TTRDM-C01-T4_
+
+## TIRC-C02 Consolidate transactions into the transaction master (draft)
+
+**Order of replacement:** 67 of 144, updates. It changes data, so after the read-only capabilities: it touches record updates; medium risk.
+
+- [ ] TIRC-C02-T1 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TIRC-REQ-F-015_
+  - _Rules: TIRC-BR-014_
+- [ ] TIRC-C02-T2 [api] Build the scheduled job
+  - TIRC-BR-015: Make the merge atomic. Write the combined set to a staging area, publish it as the new version only when the merge succeeds, and discard the staging output when it fails.
+  - TIRC-BR-016: After a successful merge, load (upsert) every combined record into the transaction master store, keyed by transaction ID.
+  - _Requirements: TIRC-REQ-F-016, TIRC-REQ-F-017, TIRC-REQ-F-018_
+  - _Rules: TIRC-BR-015, TIRC-BR-016_
+  - _After: TIRC-C02-T1_
+- [ ] TIRC-C02-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 4 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TIRC-C02.json: 1 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-015, TIRC-REQ-F-016, TIRC-REQ-F-017, TIRC-REQ-F-018_
+  - _Criteria: TIRC-C02-AC-01, TIRC-C02-AC-02, TIRC-C02-AC-03, TIRC-C02-AC-04_
+  - _Golden cases: TIRC-C02-GD-01_
+  - _After: TIRC-C02-T1, TIRC-C02-T2_
+
+## PADBR-C01 Full image unload of the pending authorization database (draft)
+
+**Order of replacement:** 68 of 144, updates. It changes data, so after the read-only capabilities: it touches card data; medium risk.
+
+- [ ] PADBR-C01-T1 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: PADBR-REQ-F-002, PADBR-REQ-F-003, PADBR-REQ-F-004_
+  - _Rules: PADBR-BR-002_
+- [ ] PADBR-C01-T2 [api] Build the scheduled job
+  - PADBR-BR-001: A scheduled backup job that exports every pending authorization summary and detail (with whatever indexes the store keeps) to a single backup artifact in one consistent read, without locking out online authorization work while it runs (a snapshot or read-consistent export).
+  - _Requirements: PADBR-REQ-F-001_
+  - _Rules: PADBR-BR-001_
+  - _After: PADBR-C01-T1_
+- [ ] PADBR-C01-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 3 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/PADBR-C01.json: 2 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: PADBR-REQ-F-001, PADBR-REQ-F-002, PADBR-REQ-F-003, PADBR-REQ-F-004_
+  - _Criteria: PADBR-C01-AC-01, PADBR-C01-AC-02, PADBR-C01-AC-03_
+  - _Golden cases: PADBR-C01-GD-01, PADBR-C01-GD-02_
+  - _After: PADBR-C01-T1, PADBR-C01-T2_
+- [ ] PADBR-C01-T4 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: PADBR-REQ-F-001, PADBR-REQ-F-002, PADBR-REQ-F-003, PADBR-REQ-F-004_
+  - _After: PADBR-C01-T1, PADBR-C01-T2_
+
+## SSOU-C01 Load account and customer masters (draft)
+
+**Order of replacement:** 69 of 144, updates. It changes data, so after the read-only capabilities: it touches personal data, record updates; medium risk.
+
+- [ ] SSOU-C01-T1 [api] Build the scheduled job
+  - SSOU-BR-001: An operator-run or scheduled bulk-load job that empties the accounts table, or truncates and recreates it, and then inserts every 300-character source record with the 11-character account ID as the primary key. It should run as one unit of work, so that a failed load leaves no half-filled table, and it should report how many records it read and how many it loaded.
+  - SSOU-BR-002: A bulk-load job that inserts every customer record from the source extract into the existing customers table, keyed on customer ID. The table stays readable by other processes while the job runs. The job should report how many records it read and loaded, and list any key collisions.
+  - _Requirements: SSOU-REQ-F-001, SSOU-REQ-F-002_
+  - _Rules: SSOU-BR-001, SSOU-BR-002_
+- [ ] SSOU-C01-T2 [test-generation] Write a test for every acceptance criterion
+  - 2 acceptance criteria, each a test named by its ID.
+  - _Requirements: SSOU-REQ-F-001, SSOU-REQ-F-002_
+  - _Criteria: SSOU-C01-AC-01, SSOU-C01-AC-02_
+  - _After: SSOU-C01-T1_
+- [ ] SSOU-C01-T3 [compliance] Review the handling of personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: SSOU-REQ-F-001, SSOU-REQ-F-002_
+  - _After: SSOU-C01-T1_
+
+## SSOU-C02 Load card master and its account index (draft)
+
+**Order of replacement:** 70 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, record updates; medium risk.
+
+- [ ] SSOU-C02-T1 [api] Build the scheduled job
+  - SSOU-BR-003: A maintenance job that puts card access in the online services into a maintenance state, or uses a swap-in table, then replaces the cards table with every 150-byte source record keyed on the 16-character card number, and restores access at the end, including when the load fails. One transaction, or a shadow table that is renamed into place, keeps readers from ever seeing a partial load.
+  - SSOU-BR-004: A non-unique secondary index on the account number column of the cards table, which the database maintains on every insert and update. It is created with the table, or rebuilt after the bulk load, so no separate index-build step is needed.
+  - _Requirements: SSOU-REQ-F-003, SSOU-REQ-F-004_
+  - _Rules: SSOU-BR-003, SSOU-BR-004_
+- [ ] SSOU-C02-T2 [test-generation] Write a test for every acceptance criterion
+  - 2 acceptance criteria, each a test named by its ID.
+  - _Requirements: SSOU-REQ-F-003, SSOU-REQ-F-004_
+  - _Criteria: SSOU-C02-AC-01, SSOU-C02-AC-02_
+  - _After: SSOU-C02-T1_
+- [ ] SSOU-C02-T3 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: SSOU-REQ-F-003, SSOU-REQ-F-004_
+  - _After: SSOU-C02-T1_
+
+## SSOU-C03 Load card cross-reference and its account index (draft)
+
+**Order of replacement:** 71 of 144, updates. It changes data, so after the read-only capabilities: it touches card data, record updates; medium risk.
+
+- [ ] SSOU-C03-T1 [api] Build the scheduled job
+  - SSOU-BR-005: A bulk-load job that empties the card cross-reference table and inserts every 50-character source record, with the 16-character card number as the primary key and the account ID and customer ID as columns. It runs as one unit of work and reports how many records it read and loaded.
+  - SSOU-BR-006: A non-unique secondary index on the account ID column of the cross-reference table, which the database maintains automatically, so that finding cards by account is a plain indexed query. The fixed source position of the account ID (position 26) matters only to the parser that reads the source file.
+  - _Requirements: SSOU-REQ-F-005, SSOU-REQ-F-006_
+  - _Rules: SSOU-BR-005, SSOU-BR-006_
+- [ ] SSOU-C03-T2 [test-generation] Write a test for every acceptance criterion
+  - 2 acceptance criteria, each a test named by its ID.
+  - _Requirements: SSOU-REQ-F-005, SSOU-REQ-F-006_
+  - _Criteria: SSOU-C03-AC-01, SSOU-C03-AC-02_
+  - _After: SSOU-C03-T1_
+- [ ] SSOU-C03-T3 [compliance] Review the handling of card data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: SSOU-REQ-F-005, SSOU-REQ-F-006_
+  - _After: SSOU-C03-T1_
+
+## TTRDM-C17 Apply batch maintenance and extract transaction reference data (draft)
+
+**Order of replacement:** 72 of 144, updates. It changes data, so after the read-only capabilities: it touches record updates; medium risk.
+
+- [ ] TTRDM-C17-T1 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TTRDM-REQ-N-005_
+  - _Rules: TTRDM-BR-164, TTRDM-BR-165_
+- [ ] TTRDM-C17-T2 [api] Build the scheduled job
+  - TTRDM-BR-159: A weekly scheduled job reads a file of add, update and delete requests, applies them to the transaction type table without locking other readers out of the request file, and writes a per-request processing log the operations team can read.
+  - TTRDM-BR-160: A full extract of the transaction type table, sorted by type code, written to a new output that replaces the previous one. It runs only if every earlier step of the job succeeded.
+  - TTRDM-BR-161: A fixed-width output formatter for transaction types: a 2-character code, the description padded to 50 characters, and an 8-character '0' filler, 60 characters in all. This keeps the extract compatible with its existing consumers.
+  - TTRDM-BR-162: A full extract of the transaction category table, sorted by type code then category code, written to a new output. It runs unless an earlier step ended worse than a warning (return code above 4).
+  - TTRDM-BR-163: A fixed-width output formatter for transaction categories: a 2-character type code, a 4-character category code, the description padded to 50 characters, and a 4-character '0' filler, 60 characters in all.
+  - _Requirements: TTRDM-REQ-F-131, TTRDM-REQ-F-132, TTRDM-REQ-F-133, TTRDM-REQ-F-134, TTRDM-REQ-F-135_
+  - _Rules: TTRDM-BR-159, TTRDM-BR-160, TTRDM-BR-161, TTRDM-BR-162, TTRDM-BR-163_
+  - _After: TTRDM-C17-T1_
+- [ ] TTRDM-C17-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 9 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TTRDM-C17.json: 2 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TTRDM-REQ-F-131, TTRDM-REQ-F-132, TTRDM-REQ-F-133, TTRDM-REQ-F-134, TTRDM-REQ-F-135, TTRDM-REQ-N-005_
+  - _Criteria: TTRDM-C17-AC-01, TTRDM-C17-AC-02, TTRDM-C17-AC-03, TTRDM-C17-AC-04, TTRDM-C17-AC-05, TTRDM-C17-AC-06, TTRDM-C17-AC-07, TTRDM-C17-AC-08, TTRDM-C17-AC-09_
+  - _Golden cases: TTRDM-C17-GD-01, TTRDM-C17-GD-02_
+  - _After: TTRDM-C17-T1, TTRDM-C17-T2_
+
+## TTRDM-C18 Load and back up transaction reference files (draft)
+
+**Order of replacement:** 73 of 144, updates. It changes data, so after the read-only capabilities: it touches record updates; medium risk.
+
+- [ ] TTRDM-C18-T1 [api] Build the scheduled job
+  - TTRDM-BR-166: Before the load, clear the transaction type lookup completely, keyed by the 2-character type code, so that it ends up holding only the incoming records. A truncate-and-reload, or loading a new table and swapping it in, does this.
+  - TTRDM-BR-167: A bulk load of every transaction type record from the reference extract into the lookup store, run in one transaction or under an exclusive lock, so that readers never see a half-loaded table. The source stays readable by others.
+  - TTRDM-BR-168: A bulk load of every transaction category record from the reference extract into the keyed category lookup, under the same exclusive, all-or-nothing load as the transaction types.
+  - TTRDM-BR-169: A versioned backup of the transaction type reference data, kept as a new dated version in a retained backup series. Take it only when the backup location was set up successfully, and skip it otherwise.
+  - TTRDM-BR-170: A versioned backup of the transaction category reference data as a new version in its retained backup series. Take it only if every earlier set-up step succeeded.
+  - TTRDM-BR-171: A versioned backup of the disclosure group reference data as a new version in its retained backup series. Take it only if every earlier set-up step succeeded.
+  - _Requirements: TTRDM-REQ-F-136, TTRDM-REQ-F-137, TTRDM-REQ-F-138, TTRDM-REQ-F-139, TTRDM-REQ-F-140, TTRDM-REQ-F-141_
+  - _Rules: TTRDM-BR-166, TTRDM-BR-167, TTRDM-BR-168, TTRDM-BR-169, TTRDM-BR-170, TTRDM-BR-171_
+- [ ] TTRDM-C18-T2 [test-generation] Write a test for every acceptance criterion
+  - 10 acceptance criteria, each a test named by its ID.
+  - _Requirements: TTRDM-REQ-F-136, TTRDM-REQ-F-137, TTRDM-REQ-F-138, TTRDM-REQ-F-139, TTRDM-REQ-F-140, TTRDM-REQ-F-141_
+  - _Criteria: TTRDM-C18-AC-01, TTRDM-C18-AC-02, TTRDM-C18-AC-03, TTRDM-C18-AC-04, TTRDM-C18-AC-05, TTRDM-C18-AC-06, TTRDM-C18-AC-07, TTRDM-C18-AC-08, TTRDM-C18-AC-09, TTRDM-C18-AC-10_
+  - _After: TTRDM-C18-T1_
+
+## UP-C10 Define the customer master file (draft)
+
+**Order of replacement:** 74 of 144, updates. It changes data, so after the read-only capabilities: it touches personal data; medium risk.
+
+- [ ] UP-C10-T1 [api] Build the scheduled job
+  - UP-BR-046: A schema migration that creates the customer table (or collection) with the customer number (the legacy 10-character key) as primary key, so lookups by customer number are direct. The legacy fixed 500-byte record and its separate data and index parts are replaced by the database's own storage and index.
+  - _Requirements: UP-REQ-F-046_
+  - _Rules: UP-BR-046_
+- [ ] UP-C10-T2 [test-generation] Write a test for every acceptance criterion
+  - 1 acceptance criteria, each a test named by its ID.
+  - _Requirements: UP-REQ-F-046_
+  - _Criteria: UP-C10-AC-01_
+  - _After: UP-C10-T1_
+- [ ] UP-C10-T3 [compliance] Review the handling of personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: UP-REQ-F-046_
+  - _After: UP-C10-T1_
+
+## ABTP-C01 Export account master extracts (draft)
+
+**Order of replacement:** 75 of 144, money, security and audit. Money, security or audit, so last: it touches money, reporting only; high risk.
+
+- [ ] ABTP-C01-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y (see data-contracts.md).
+  - Working records it passes or builds: CODATECN.
+  - _Requirements: ABTP-REQ-F-001, ABTP-REQ-F-002, ABTP-REQ-F-003, ABTP-REQ-F-004, ABTP-REQ-F-005, ABTP-REQ-F-006, ABTP-REQ-F-007, ABTP-REQ-F-008, ABTP-REQ-F-009_
+- [ ] ABTP-C01-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - Ask the owner before carrying the historical artifacts: ABTP-BR-007.
+  - _Requirements: ABTP-REQ-F-004, ABTP-REQ-F-005, ABTP-REQ-F-006_
+  - _Rules: ABTP-BR-004, ABTP-BR-005, ABTP-BR-006, ABTP-BR-007_
+  - _After: ABTP-C01-T1_
+- [ ] ABTP-C01-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-008, ABTP-REQ-F-009_
+  - _Rules: ABTP-BR-009, ABTP-BR-010_
+  - _After: ABTP-C01-T1_
+- [ ] ABTP-C01-T4 [api] Build the scheduled job
+  - ABTP-BR-001: A scheduled export that reads every account in turn and writes, for each account, one full account extract row, one cycle-balance row and two short rows (id and status; id, balance, credit limit and reissue year) for downstream consumers. The downstream format contract decides the record shapes.
+  - ABTP-BR-002: Map each successfully read account straight to the status extract (id, active status) and the balance extract (id, current balance, credit limit, reissue year). The only transformation is taking the year from the reissue date.
+  - ABTP-BR-003: A field-for-field mapping from the account record to the full extract row. Values are copied unchanged, so the mapping can be checked by comparing the source with the extract.
+  - ABTP-BR-008: The export iterates over the whole account master and finishes normally when no accounts remain, closing its source. No end-of-file status handling is needed beyond the end of the iteration.
+  - _Requirements: ABTP-REQ-F-001, ABTP-REQ-F-002, ABTP-REQ-F-003, ABTP-REQ-F-007_
+  - _Rules: ABTP-BR-001, ABTP-BR-002, ABTP-BR-003, ABTP-BR-008_
+  - _After: ABTP-C01-T1, ABTP-C01-T2, ABTP-C01-T3_
+- [ ] ABTP-C01-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 14 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C01.json: 8 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-001, ABTP-REQ-F-002, ABTP-REQ-F-003, ABTP-REQ-F-004, ABTP-REQ-F-005, ABTP-REQ-F-006, ABTP-REQ-F-007, ABTP-REQ-F-008, ABTP-REQ-F-009_
+  - _Criteria: ABTP-C01-AC-01, ABTP-C01-AC-02, ABTP-C01-AC-03, ABTP-C01-AC-04, ABTP-C01-AC-05, ABTP-C01-AC-06, ABTP-C01-AC-07, ABTP-C01-AC-08, ABTP-C01-AC-09, ABTP-C01-AC-10, ABTP-C01-AC-11, ABTP-C01-AC-12, ABTP-C01-AC-13, ABTP-C01-AC-14_
+  - _Golden cases: ABTP-C01-GD-01, ABTP-C01-GD-02, ABTP-C01-GD-03, ABTP-C01-GD-04, ABTP-C01-GD-05, ABTP-C01-GD-06, ABTP-C01-GD-07, ABTP-C01-GD-08_
+  - _After: ABTP-C01-T1, ABTP-C01-T2, ABTP-C01-T3, ABTP-C01-T4_
+- [ ] ABTP-C01-T6 [compliance] Review the handling of money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-001, ABTP-REQ-F-002, ABTP-REQ-F-003, ABTP-REQ-F-004, ABTP-REQ-F-005, ABTP-REQ-F-006, ABTP-REQ-F-007, ABTP-REQ-F-008, ABTP-REQ-F-009_
+  - _After: ABTP-C01-T1, ABTP-C01-T2, ABTP-C01-T3, ABTP-C01-T4_
+
+## ABTP-C02 Calculate and post monthly interest (draft)
+
+**Order of replacement:** 76 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money, record updates; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C02-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y, CVACT03Y, CVTRA01Y, CVTRA02Y, CVTRA05Y (see data-contracts.md).
+  - _Requirements: ABTP-REQ-F-010, ABTP-REQ-F-011, ABTP-REQ-F-012, ABTP-REQ-F-013, ABTP-REQ-F-014, ABTP-REQ-F-015, ABTP-REQ-F-016, ABTP-REQ-F-017, ABTP-REQ-F-018, ABTP-REQ-F-019, ABTP-REQ-F-020, ABTP-REQ-F-021, ABTP-REQ-F-022, ABTP-REQ-F-023, ABTP-REQ-F-024_
+- [ ] ABTP-C02-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - Ask the owner before carrying the historical artifacts: ABTP-BR-017.
+  - _Requirements: ABTP-REQ-F-011, ABTP-REQ-F-012, ABTP-REQ-F-013, ABTP-REQ-F-014, ABTP-REQ-F-015, ABTP-REQ-F-018, ABTP-REQ-F-020, ABTP-REQ-F-021, ABTP-REQ-F-016_
+  - _Rules: ABTP-BR-012, ABTP-BR-013, ABTP-BR-014, ABTP-BR-015, ABTP-BR-016, ABTP-BR-017, ABTP-BR-019, ABTP-BR-021, ABTP-BR-022_
+  - _After: ABTP-C02-T1_
+- [ ] ABTP-C02-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-022, ABTP-REQ-F-023, ABTP-REQ-F-024_
+  - _Rules: ABTP-BR-023, ABTP-BR-024, ABTP-BR-025_
+  - _After: ABTP-C02-T1_
+- [ ] ABTP-C02-T4 [api] Build the scheduled job
+  - ABTP-BR-011: A monthly scheduled job that streams category balances ordered by account, transaction type and category, keeps a running count for the run log, and processes each one until none remain. The ordering is what lets interest be totalled per account.
+  - ABTP-BR-018: Control-break bookkeeping: the first record of the run opens the first account group, and nothing is posted for a previous account. If the new application groups records by account, it does not need this flag.
+  - ABTP-BR-020: On each new account group, start the interest total at 0 and fetch the account record and its card cross-reference by account id (keyed lookups). The interest transactions then carry the card number, and the account can be updated at the end of the group.
+  - _Requirements: ABTP-REQ-F-010, ABTP-REQ-F-017, ABTP-REQ-F-019_
+  - _Rules: ABTP-BR-011, ABTP-BR-018, ABTP-BR-020_
+  - _After: ABTP-C02-T1, ABTP-C02-T2, ABTP-C02-T3_
+- [ ] ABTP-C02-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 20 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C02.json: 23 cases, 7 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-010, ABTP-REQ-F-011, ABTP-REQ-F-012, ABTP-REQ-F-013, ABTP-REQ-F-014, ABTP-REQ-F-015, ABTP-REQ-F-016, ABTP-REQ-F-017, ABTP-REQ-F-018, ABTP-REQ-F-019, ABTP-REQ-F-020, ABTP-REQ-F-021, ABTP-REQ-F-022, ABTP-REQ-F-023, ABTP-REQ-F-024_
+  - _Criteria: ABTP-C02-AC-01, ABTP-C02-AC-02, ABTP-C02-AC-03, ABTP-C02-AC-04, ABTP-C02-AC-05, ABTP-C02-AC-06, ABTP-C02-AC-07, ABTP-C02-AC-08, ABTP-C02-AC-09, ABTP-C02-AC-10, ABTP-C02-AC-11, ABTP-C02-AC-12, ABTP-C02-AC-13, ABTP-C02-AC-14, ABTP-C02-AC-15, ABTP-C02-AC-16, ABTP-C02-AC-17, ABTP-C02-AC-18, ABTP-C02-AC-19, ABTP-C02-AC-20_
+  - _Golden cases: ABTP-C02-GD-01, ABTP-C02-GD-02, ABTP-C02-GD-03, ABTP-C02-GD-04, ABTP-C02-GD-05, ABTP-C02-GD-06, ABTP-C02-GD-07, ABTP-C02-GD-08, ABTP-C02-GD-09, ABTP-C02-GD-10, ABTP-C02-GD-11, ABTP-C02-GD-12, ABTP-C02-GD-13, ABTP-C02-GD-14, ABTP-C02-GD-15, ABTP-C02-GD-16, ABTP-C02-GD-17, ABTP-C02-GD-18, ABTP-C02-GD-19, ABTP-C02-GD-20, ABTP-C02-GD-21, ABTP-C02-GD-22, ABTP-C02-GD-23_
+  - _After: ABTP-C02-T1, ABTP-C02-T2, ABTP-C02-T3, ABTP-C02-T4_
+- [ ] ABTP-C02-T6 [compliance] Review the handling of card data, money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-010, ABTP-REQ-F-011, ABTP-REQ-F-012, ABTP-REQ-F-013, ABTP-REQ-F-014, ABTP-REQ-F-015, ABTP-REQ-F-016, ABTP-REQ-F-017, ABTP-REQ-F-018, ABTP-REQ-F-019, ABTP-REQ-F-020, ABTP-REQ-F-021, ABTP-REQ-F-022, ABTP-REQ-F-023, ABTP-REQ-F-024_
+  - _After: ABTP-C02-T1, ABTP-C02-T2, ABTP-C02-T3, ABTP-C02-T4_
+
+## ABTP-C03 Validate daily transactions (draft)
+
+**Order of replacement:** 77 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C03-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y, CVACT03Y, CVTRA01Y, CVTRA05Y, CVTRA06Y (see data-contracts.md).
+  - _Requirements: ABTP-REQ-F-025, ABTP-REQ-F-026, ABTP-REQ-F-027, ABTP-REQ-F-028, ABTP-REQ-F-029, ABTP-REQ-F-030, ABTP-REQ-F-031_
+- [ ] ABTP-C03-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-F-026, ABTP-REQ-F-027, ABTP-REQ-F-028, ABTP-REQ-F-029, ABTP-REQ-F-030, ABTP-REQ-F-031_
+  - _Rules: ABTP-BR-027, ABTP-BR-028, ABTP-BR-029, ABTP-BR-030, ABTP-BR-031, ABTP-BR-032, ABTP-BR-033, ABTP-BR-034, ABTP-BR-035, ABTP-BR-036, ABTP-BR-037, ABTP-BR-038, ABTP-BR-039_
+  - _After: ABTP-C03-T1_
+- [ ] ABTP-C03-T3 [api] Build the scheduled job
+  - ABTP-BR-026: The validation result belongs to one transaction: create a fresh result (code 0, blank description) for every transaction so that no reason carries over from the one before.
+  - _Requirements: ABTP-REQ-F-025_
+  - _Rules: ABTP-BR-026_
+  - _After: ABTP-C03-T1, ABTP-C03-T2_
+- [ ] ABTP-C03-T4 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 27 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C03.json: 31 cases, 27 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-025, ABTP-REQ-F-026, ABTP-REQ-F-027, ABTP-REQ-F-028, ABTP-REQ-F-029, ABTP-REQ-F-030, ABTP-REQ-F-031_
+  - _Criteria: ABTP-C03-AC-01, ABTP-C03-AC-02, ABTP-C03-AC-03, ABTP-C03-AC-04, ABTP-C03-AC-05, ABTP-C03-AC-06, ABTP-C03-AC-07, ABTP-C03-AC-08, ABTP-C03-AC-09, ABTP-C03-AC-10, ABTP-C03-AC-11, ABTP-C03-AC-12, ABTP-C03-AC-13, ABTP-C03-AC-14, ABTP-C03-AC-15, ABTP-C03-AC-16, ABTP-C03-AC-17, ABTP-C03-AC-18, ABTP-C03-AC-19, ABTP-C03-AC-20, ABTP-C03-AC-21, ABTP-C03-AC-22, ABTP-C03-AC-23, ABTP-C03-AC-24, ABTP-C03-AC-25, ABTP-C03-AC-26, ABTP-C03-AC-27_
+  - _Golden cases: ABTP-C03-GD-01, ABTP-C03-GD-02, ABTP-C03-GD-03, ABTP-C03-GD-04, ABTP-C03-GD-05, ABTP-C03-GD-06, ABTP-C03-GD-07, ABTP-C03-GD-08, ABTP-C03-GD-09, ABTP-C03-GD-10, ABTP-C03-GD-11, ABTP-C03-GD-12, ABTP-C03-GD-13, ABTP-C03-GD-14, ABTP-C03-GD-15, ABTP-C03-GD-16, ABTP-C03-GD-17, ABTP-C03-GD-18, ABTP-C03-GD-19, ABTP-C03-GD-20, ABTP-C03-GD-21, ABTP-C03-GD-22, ABTP-C03-GD-23, ABTP-C03-GD-24, ABTP-C03-GD-25, ABTP-C03-GD-26, ABTP-C03-GD-27, ABTP-C03-GD-28, ABTP-C03-GD-29, ABTP-C03-GD-30, ABTP-C03-GD-31_
+  - _After: ABTP-C03-T1, ABTP-C03-T2, ABTP-C03-T3_
+- [ ] ABTP-C03-T5 [compliance] Review the handling of card data, money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-025, ABTP-REQ-F-026, ABTP-REQ-F-027, ABTP-REQ-F-028, ABTP-REQ-F-029, ABTP-REQ-F-030, ABTP-REQ-F-031_
+  - _After: ABTP-C03-T1, ABTP-C03-T2, ABTP-C03-T3_
+
+## ABTP-C04 Post daily transactions (draft)
+
+**Order of replacement:** 78 of 144, money, security and audit. Money, security or audit, so last: it touches audit, card data, money, record updates; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C04-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y, CVACT03Y, CVTRA01Y, CVTRA05Y, CVTRA06Y (see data-contracts.md).
+  - _Requirements: ABTP-REQ-F-032, ABTP-REQ-F-033, ABTP-REQ-F-034, ABTP-REQ-F-035, ABTP-REQ-F-036, ABTP-REQ-F-037, ABTP-REQ-F-038, ABTP-REQ-F-039, ABTP-REQ-F-040, ABTP-REQ-F-041, ABTP-REQ-F-042, ABTP-REQ-F-043, ABTP-REQ-F-044, ABTP-REQ-F-045, ABTP-REQ-F-046, ABTP-REQ-F-047, ABTP-REQ-F-048, ABTP-REQ-F-049_
+- [ ] ABTP-C04-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-F-033, ABTP-REQ-F-034, ABTP-REQ-F-036, ABTP-REQ-F-037, ABTP-REQ-F-040, ABTP-REQ-F-041, ABTP-REQ-F-043, ABTP-REQ-F-045, ABTP-REQ-F-046_
+  - _Rules: ABTP-BR-041, ABTP-BR-042, ABTP-BR-043, ABTP-BR-045, ABTP-BR-046, ABTP-BR-049, ABTP-BR-050, ABTP-BR-052, ABTP-BR-054, ABTP-BR-055_
+  - _After: ABTP-C04-T1_
+- [ ] ABTP-C04-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-038, ABTP-REQ-F-039, ABTP-REQ-F-042, ABTP-REQ-F-047, ABTP-REQ-F-049, ABTP-REQ-F-048_
+  - _Rules: ABTP-BR-047, ABTP-BR-048, ABTP-BR-051, ABTP-BR-056, ABTP-BR-057, ABTP-BR-058_
+  - _After: ABTP-C04-T1_
+- [ ] ABTP-C04-T4 [api] Build the scheduled job
+  - ABTP-BR-040: A nightly scheduled job that goes through the day's transaction feed in order, adds one to a processed counter for each transaction, validates it, and finishes at the end of the feed.
+  - ABTP-BR-042: Posting is one unit of work in a fixed order: category balance, then account, then posted transaction. The new application should make the three updates succeed or fail together.
+  - ABTP-BR-044: A keyed lookup of the category balance by account id (from the card cross-reference), transaction type and transaction category, creating the balance when it does not exist.
+  - ABTP-BR-053: Take the processing timestamp from the system clock and format it as YYYY-MM-DD-HH.MM.SS followed by the hundredths of a second and '0000'. Store it as a timestamp, and use this text form only where a consumer needs it.
+  - _Requirements: ABTP-REQ-F-032, ABTP-REQ-F-035, ABTP-REQ-F-044_
+  - _Rules: ABTP-BR-040, ABTP-BR-044, ABTP-BR-053_
+  - _After: ABTP-C04-T1, ABTP-C04-T2, ABTP-C04-T3_
+- [ ] ABTP-C04-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 26 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C04.json: 24 cases, 13 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-032, ABTP-REQ-F-033, ABTP-REQ-F-034, ABTP-REQ-F-035, ABTP-REQ-F-036, ABTP-REQ-F-037, ABTP-REQ-F-038, ABTP-REQ-F-039, ABTP-REQ-F-040, ABTP-REQ-F-041, ABTP-REQ-F-042, ABTP-REQ-F-043, ABTP-REQ-F-044, ABTP-REQ-F-045, ABTP-REQ-F-046, ABTP-REQ-F-047, ABTP-REQ-F-048, ABTP-REQ-F-049_
+  - _Criteria: ABTP-C04-AC-01, ABTP-C04-AC-02, ABTP-C04-AC-03, ABTP-C04-AC-04, ABTP-C04-AC-05, ABTP-C04-AC-06, ABTP-C04-AC-07, ABTP-C04-AC-08, ABTP-C04-AC-09, ABTP-C04-AC-10, ABTP-C04-AC-11, ABTP-C04-AC-12, ABTP-C04-AC-13, ABTP-C04-AC-14, ABTP-C04-AC-15, ABTP-C04-AC-16, ABTP-C04-AC-17, ABTP-C04-AC-18, ABTP-C04-AC-19, ABTP-C04-AC-20, ABTP-C04-AC-21, ABTP-C04-AC-22, ABTP-C04-AC-23, ABTP-C04-AC-24, ABTP-C04-AC-25, ABTP-C04-AC-26_
+  - _Golden cases: ABTP-C04-GD-01, ABTP-C04-GD-02, ABTP-C04-GD-03, ABTP-C04-GD-04, ABTP-C04-GD-05, ABTP-C04-GD-06, ABTP-C04-GD-07, ABTP-C04-GD-08, ABTP-C04-GD-09, ABTP-C04-GD-10, ABTP-C04-GD-11, ABTP-C04-GD-12, ABTP-C04-GD-13, ABTP-C04-GD-14, ABTP-C04-GD-15, ABTP-C04-GD-16, ABTP-C04-GD-17, ABTP-C04-GD-18, ABTP-C04-GD-19, ABTP-C04-GD-20, ABTP-C04-GD-21, ABTP-C04-GD-22, ABTP-C04-GD-23, ABTP-C04-GD-24_
+  - _After: ABTP-C04-T1, ABTP-C04-T2, ABTP-C04-T3, ABTP-C04-T4_
+- [ ] ABTP-C04-T6 [compliance] Review the handling of audit, card data, money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-032, ABTP-REQ-F-033, ABTP-REQ-F-034, ABTP-REQ-F-035, ABTP-REQ-F-036, ABTP-REQ-F-037, ABTP-REQ-F-038, ABTP-REQ-F-039, ABTP-REQ-F-040, ABTP-REQ-F-041, ABTP-REQ-F-042, ABTP-REQ-F-043, ABTP-REQ-F-044, ABTP-REQ-F-045, ABTP-REQ-F-046, ABTP-REQ-F-047, ABTP-REQ-F-048, ABTP-REQ-F-049_
+  - _After: ABTP-C04-T1, ABTP-C04-T2, ABTP-C04-T3, ABTP-C04-T4_
+
+## ABTP-C06 Enter and check the account to update (draft)
+
+**Order of replacement:** 79 of 144, money, security and audit. Money, security or audit, so last: it touches security; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C06-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-051, ABTP-REQ-F-052, ABTP-REQ-F-053, ABTP-REQ-F-054, ABTP-REQ-F-055, ABTP-REQ-F-056, ABTP-REQ-F-057, ABTP-REQ-F-058, ABTP-REQ-F-059_
+- [ ] ABTP-C06-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-F-053, ABTP-REQ-F-054, ABTP-REQ-F-055_
+  - _Rules: ABTP-BR-066, ABTP-BR-067, ABTP-BR-068, ABTP-BR-069_
+  - _After: ABTP-C06-T1_
+- [ ] ABTP-C06-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-056, ABTP-REQ-F-057, ABTP-REQ-F-058, ABTP-REQ-F-059_
+  - _Rules: ABTP-BR-070, ABTP-BR-071, ABTP-BR-072, ABTP-BR-073_
+  - _After: ABTP-C06-T1_
+- [ ] ABTP-C06-T4 [api] Build the services behind the screens
+  - ABTP-BR-061: Model the screen as a two-step form. The search step binds only the account number (blank or '*' means empty) and discards any pending new values. The edit step is reached only after the account has been fetched.
+  - ABTP-BR-062: Input normalisation for the account number: blank or '*' means no value, and any other entry is the search key.
+  - ABTP-BR-063: In the search step the request model contains only the account number. Other fields are not bound.
+  - ABTP-BR-064: On a search submission, clear any account and customer data that the session holds from an earlier lookup before validating the account number.
+  - ABTP-BR-065: Validation in the search step checks only the account number. The field validations of the edit step are not applied.
+  - _Requirements: ABTP-REQ-F-051, ABTP-REQ-F-052_
+  - _Rules: ABTP-BR-061, ABTP-BR-062, ABTP-BR-063, ABTP-BR-064, ABTP-BR-065_
+  - _After: ABTP-C06-T1, ABTP-C06-T2, ABTP-C06-T3_
+- [ ] ABTP-C06-T5 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - text "Account number": Required: 'No input received'. Must be an 11-digit number that is not all zeros: 'Account Number if supplied must be a 11 digit Non-Zero Number'.
+  - message "Status"
+  - _Requirements: ABTP-REQ-F-051, ABTP-REQ-F-052, ABTP-REQ-F-053, ABTP-REQ-F-056, ABTP-REQ-F-057, ABTP-REQ-F-058_
+  - _Rules: ABTP-BR-061, ABTP-BR-062, ABTP-BR-063, ABTP-BR-064, ABTP-BR-065, ABTP-BR-066, ABTP-BR-067, ABTP-BR-070, ABTP-BR-071, ABTP-BR-072_
+  - _After: ABTP-C06-T2, ABTP-C06-T3, ABTP-C06-T4_
+- [ ] ABTP-C06-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 17 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C06.json: 12 cases, 8 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-051, ABTP-REQ-F-052, ABTP-REQ-F-053, ABTP-REQ-F-054, ABTP-REQ-F-055, ABTP-REQ-F-056, ABTP-REQ-F-057, ABTP-REQ-F-058, ABTP-REQ-F-059_
+  - _Criteria: ABTP-C06-AC-01, ABTP-C06-AC-02, ABTP-C06-AC-03, ABTP-C06-AC-04, ABTP-C06-AC-05, ABTP-C06-AC-06, ABTP-C06-AC-07, ABTP-C06-AC-08, ABTP-C06-AC-09, ABTP-C06-AC-10, ABTP-C06-AC-11, ABTP-C06-AC-12, ABTP-C06-AC-13, ABTP-C06-AC-14, ABTP-C06-AC-15, ABTP-C06-AC-16, ABTP-C06-AC-17_
+  - _Golden cases: ABTP-C06-GD-01, ABTP-C06-GD-02, ABTP-C06-GD-03, ABTP-C06-GD-04, ABTP-C06-GD-05, ABTP-C06-GD-06, ABTP-C06-GD-07, ABTP-C06-GD-08, ABTP-C06-GD-09, ABTP-C06-GD-10, ABTP-C06-GD-11, ABTP-C06-GD-12_
+  - _After: ABTP-C06-T1, ABTP-C06-T2, ABTP-C06-T3, ABTP-C06-T4, ABTP-C06-T5_
+- [ ] ABTP-C06-T7 [compliance] Review the handling of security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-051, ABTP-REQ-F-052, ABTP-REQ-F-053, ABTP-REQ-F-054, ABTP-REQ-F-055, ABTP-REQ-F-056, ABTP-REQ-F-057, ABTP-REQ-F-058, ABTP-REQ-F-059_
+  - _After: ABTP-C06-T1, ABTP-C06-T2, ABTP-C06-T3, ABTP-C06-T4, ABTP-C06-T5_
+
+## ABTP-C07 Retrieve account and customer details (draft)
+
+**Order of replacement:** 80 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money, personal data; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C07-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-060, ABTP-REQ-F-061, ABTP-REQ-F-062, ABTP-REQ-F-063, ABTP-REQ-F-064, ABTP-REQ-F-065, ABTP-REQ-F-066, ABTP-REQ-F-067, ABTP-REQ-F-068, ABTP-REQ-F-069, ABTP-REQ-F-070, ABTP-REQ-F-071_
+- [ ] ABTP-C07-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-F-060, ABTP-REQ-F-061, ABTP-REQ-F-062, ABTP-REQ-F-067_
+  - _Rules: ABTP-BR-074, ABTP-BR-075, ABTP-BR-076, ABTP-BR-081_
+  - _After: ABTP-C07-T1_
+- [ ] ABTP-C07-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-063, ABTP-REQ-F-064, ABTP-REQ-F-068, ABTP-REQ-F-069, ABTP-REQ-F-070, ABTP-REQ-F-071_
+  - _Rules: ABTP-BR-077, ABTP-BR-078, ABTP-BR-082, ABTP-BR-083, ABTP-BR-084, ABTP-BR-085_
+  - _After: ABTP-C07-T1_
+- [ ] ABTP-C07-T4 [api] Build the services behind the screens
+  - ABTP-BR-079: Keep the fetched account and customer as an unchangeable snapshot in the user's session (account id, customer id, names, status, card number and all values), with dates held as real dates. The snapshot is the baseline for showing changes and for the concurrent-change check at save.
+  - ABTP-BR-080: A keyed lookup of the account by account id. Record whether it was found, so the screen and later steps know which details are available.
+  - _Requirements: ABTP-REQ-F-065, ABTP-REQ-F-066_
+  - _Rules: ABTP-BR-079, ABTP-BR-080_
+  - _After: ABTP-C07-T1, ABTP-C07-T2, ABTP-C07-T3_
+- [ ] ABTP-C07-T5 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - button "Load account"
+  - message "Lookup result": The account must exist in the card cross-reference and the account master.
+  - _Requirements: ABTP-REQ-F-060, ABTP-REQ-F-061, ABTP-REQ-F-062, ABTP-REQ-F-063, ABTP-REQ-F-064, ABTP-REQ-F-067_
+  - _Rules: ABTP-BR-074, ABTP-BR-075, ABTP-BR-076, ABTP-BR-077, ABTP-BR-078, ABTP-BR-081_
+  - _After: ABTP-C07-T2, ABTP-C07-T3, ABTP-C07-T4_
+- [ ] ABTP-C07-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 13 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C07.json: 13 cases, 8 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-060, ABTP-REQ-F-061, ABTP-REQ-F-062, ABTP-REQ-F-063, ABTP-REQ-F-064, ABTP-REQ-F-065, ABTP-REQ-F-066, ABTP-REQ-F-067, ABTP-REQ-F-068, ABTP-REQ-F-069, ABTP-REQ-F-070, ABTP-REQ-F-071_
+  - _Criteria: ABTP-C07-AC-01, ABTP-C07-AC-02, ABTP-C07-AC-03, ABTP-C07-AC-04, ABTP-C07-AC-05, ABTP-C07-AC-06, ABTP-C07-AC-07, ABTP-C07-AC-08, ABTP-C07-AC-09, ABTP-C07-AC-10, ABTP-C07-AC-11, ABTP-C07-AC-12, ABTP-C07-AC-13_
+  - _Golden cases: ABTP-C07-GD-01, ABTP-C07-GD-02, ABTP-C07-GD-03, ABTP-C07-GD-04, ABTP-C07-GD-05, ABTP-C07-GD-06, ABTP-C07-GD-07, ABTP-C07-GD-08, ABTP-C07-GD-09, ABTP-C07-GD-10, ABTP-C07-GD-11, ABTP-C07-GD-12, ABTP-C07-GD-13_
+  - _After: ABTP-C07-T1, ABTP-C07-T2, ABTP-C07-T3, ABTP-C07-T4, ABTP-C07-T5_
+- [ ] ABTP-C07-T7 [compliance] Review the handling of card data, money, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-060, ABTP-REQ-F-061, ABTP-REQ-F-062, ABTP-REQ-F-063, ABTP-REQ-F-064, ABTP-REQ-F-065, ABTP-REQ-F-066, ABTP-REQ-F-067, ABTP-REQ-F-068, ABTP-REQ-F-069, ABTP-REQ-F-070, ABTP-REQ-F-071_
+  - _After: ABTP-C07-T1, ABTP-C07-T2, ABTP-C07-T3, ABTP-C07-T4, ABTP-C07-T5_
+
+## ABTP-C08 Show account and customer values on the update screen (draft)
+
+**Order of replacement:** 81 of 144, money, security and audit. Money, security or audit, so last: it touches money, personal data, reporting only; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C08-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-072, ABTP-REQ-F-073, ABTP-REQ-F-074, ABTP-REQ-F-075, ABTP-REQ-F-076, ABTP-REQ-F-077_
+- [ ] ABTP-C08-T2 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-072, ABTP-REQ-F-073, ABTP-REQ-F-074, ABTP-REQ-F-075, ABTP-REQ-F-076, ABTP-REQ-F-077_
+  - _Rules: ABTP-BR-086, ABTP-BR-087, ABTP-BR-088, ABTP-BR-089, ABTP-BR-090, ABTP-BR-091_
+  - _After: ABTP-C08-T1_
+- [ ] ABTP-C08-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: ABTP-REQ-F-072, ABTP-REQ-F-073, ABTP-REQ-F-074, ABTP-REQ-F-075, ABTP-REQ-F-076, ABTP-REQ-F-077_
+  - _Rules: ABTP-BR-086, ABTP-BR-087, ABTP-BR-088, ABTP-BR-089, ABTP-BR-090, ABTP-BR-091_
+  - _After: ABTP-C08-T1, ABTP-C08-T2_
+- [ ] ABTP-C08-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - text "Account number": Required: 'No input received'. Must be an 11-digit number that is not all zeros: 'Account Number if supplied must be a 11 digit Non-Zero Number'.
+  - message "Status"
+  - button "Discard changes"
+  - _Requirements: ABTP-REQ-F-077_
+  - _Rules: ABTP-BR-091_
+  - _After: ABTP-C08-T2, ABTP-C08-T3_
+- [ ] ABTP-C08-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 7 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C08.json: 11 cases, 5 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-072, ABTP-REQ-F-073, ABTP-REQ-F-074, ABTP-REQ-F-075, ABTP-REQ-F-076, ABTP-REQ-F-077_
+  - _Criteria: ABTP-C08-AC-01, ABTP-C08-AC-02, ABTP-C08-AC-03, ABTP-C08-AC-04, ABTP-C08-AC-05, ABTP-C08-AC-06, ABTP-C08-AC-07_
+  - _Golden cases: ABTP-C08-GD-01, ABTP-C08-GD-02, ABTP-C08-GD-03, ABTP-C08-GD-04, ABTP-C08-GD-05, ABTP-C08-GD-06, ABTP-C08-GD-07, ABTP-C08-GD-08, ABTP-C08-GD-09, ABTP-C08-GD-10, ABTP-C08-GD-11_
+  - _After: ABTP-C08-T1, ABTP-C08-T2, ABTP-C08-T3, ABTP-C08-T4_
+- [ ] ABTP-C08-T6 [compliance] Review the handling of money, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-072, ABTP-REQ-F-073, ABTP-REQ-F-074, ABTP-REQ-F-075, ABTP-REQ-F-076, ABTP-REQ-F-077_
+  - _After: ABTP-C08-T1, ABTP-C08-T2, ABTP-C08-T3, ABTP-C08-T4_
+
+## ABTP-C11 Protect the save against concurrent changes (draft)
+
+**Order of replacement:** 82 of 144, money, security and audit. Money, security or audit, so last: it touches money, personal data, record updates; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C11-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-096, ABTP-REQ-F-097_
+- [ ] ABTP-C11-T2 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-096, ABTP-REQ-F-097_
+  - _Rules: ABTP-BR-120_
+  - _After: ABTP-C11-T1_
+- [ ] ABTP-C11-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: ABTP-REQ-F-096, ABTP-REQ-F-097_
+  - _Rules: ABTP-BR-120_
+  - _After: ABTP-C11-T1, ABTP-C11-T2_
+- [ ] ABTP-C11-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - button "Save changes"
+  - _Requirements: ABTP-REQ-F-096, ABTP-REQ-F-097_
+  - _Rules: ABTP-BR-120_
+  - _After: ABTP-C11-T2, ABTP-C11-T3_
+- [ ] ABTP-C11-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 3 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C11.json: 3 cases, 3 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-096, ABTP-REQ-F-097_
+  - _Criteria: ABTP-C11-AC-01, ABTP-C11-AC-02, ABTP-C11-AC-03_
+  - _Golden cases: ABTP-C11-GD-01, ABTP-C11-GD-02, ABTP-C11-GD-03_
+  - _After: ABTP-C11-T1, ABTP-C11-T2, ABTP-C11-T3, ABTP-C11-T4_
+- [ ] ABTP-C11-T6 [compliance] Review the handling of money, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-096, ABTP-REQ-F-097_
+  - _After: ABTP-C11-T1, ABTP-C11-T2, ABTP-C11-T3, ABTP-C11-T4_
+
+## ABTP-C12 Edit account and customer details on the update screen (draft)
+
+**Order of replacement:** 83 of 144, money, security and audit. Money, security or audit, so last: it touches money, personal data, security; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C12-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-098, ABTP-REQ-F-099, ABTP-REQ-F-100, ABTP-REQ-F-101, ABTP-REQ-F-102, ABTP-REQ-F-103, ABTP-REQ-F-104, ABTP-REQ-F-105_
+- [ ] ABTP-C12-T2 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-098, ABTP-REQ-F-099, ABTP-REQ-F-100, ABTP-REQ-F-101_
+  - _Rules: ABTP-BR-121, ABTP-BR-122, ABTP-BR-123, ABTP-BR-124_
+  - _After: ABTP-C12-T1_
+- [ ] ABTP-C12-T3 [api] Build the services behind the screens
+  - ABTP-BR-125: The customer id is read-only on the edit form. Take it from the fetched snapshot rather than from the submitted form, so that it cannot be altered.
+  - ABTP-BR-126: Edit-form binding for the FICO score: blank or '*' means no change, and anything else is the proposed score.
+  - ABTP-BR-127: Edit-form binding for the account active status: blank or '*' means no change, and anything else is the proposed status.
+  - ABTP-BR-128: Edit-form binding for the year, month and day parts of the date of birth: blank or '*' means that part is not entered.
+  - _Requirements: ABTP-REQ-F-102, ABTP-REQ-F-103, ABTP-REQ-F-104, ABTP-REQ-F-105_
+  - _Rules: ABTP-BR-125, ABTP-BR-126, ABTP-BR-127, ABTP-BR-128_
+  - _After: ABTP-C12-T1, ABTP-C12-T2_
+- [ ] ABTP-C12-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - text "Account number": Required: 'No input received'. Must be an 11-digit number that is not all zeros: 'Account Number if supplied must be a 11 digit Non-Zero Number'.
+  - radio "Account status": Required: 'Account Status must be supplied.' Only Active (Y) or Inactive (N): 'Account Status must be Y or N.'
   - display "Customer ID"
+  - number "FICO score": Required: 'FICO Score must be supplied.' Digits only: 'FICO Score must be all numeric.' Not zero: 'FICO Score must not be zero.' Range: 'FICO Score: should be between 300 and 850'.
+  - display "Country"
+  - button "Review changes"
+  - dialog "Save these changes?"
+  - _Requirements: ABTP-REQ-F-099, ABTP-REQ-F-101, ABTP-REQ-F-102, ABTP-REQ-F-103, ABTP-REQ-F-104_
+  - _Rules: ABTP-BR-122, ABTP-BR-124, ABTP-BR-125, ABTP-BR-126, ABTP-BR-127_
+  - _After: ABTP-C12-T2, ABTP-C12-T3_
+- [ ] ABTP-C12-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 10 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C12.json: 9 cases, 1 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-098, ABTP-REQ-F-099, ABTP-REQ-F-100, ABTP-REQ-F-101, ABTP-REQ-F-102, ABTP-REQ-F-103, ABTP-REQ-F-104, ABTP-REQ-F-105_
+  - _Criteria: ABTP-C12-AC-01, ABTP-C12-AC-02, ABTP-C12-AC-03, ABTP-C12-AC-04, ABTP-C12-AC-05, ABTP-C12-AC-06, ABTP-C12-AC-07, ABTP-C12-AC-08, ABTP-C12-AC-09, ABTP-C12-AC-10_
+  - _Golden cases: ABTP-C12-GD-01, ABTP-C12-GD-02, ABTP-C12-GD-03, ABTP-C12-GD-04, ABTP-C12-GD-05, ABTP-C12-GD-06, ABTP-C12-GD-07, ABTP-C12-GD-08, ABTP-C12-GD-09_
+  - _After: ABTP-C12-T1, ABTP-C12-T2, ABTP-C12-T3, ABTP-C12-T4_
+- [ ] ABTP-C12-T6 [compliance] Review the handling of money, personal data, security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-098, ABTP-REQ-F-099, ABTP-REQ-F-100, ABTP-REQ-F-101, ABTP-REQ-F-102, ABTP-REQ-F-103, ABTP-REQ-F-104, ABTP-REQ-F-105_
+  - _After: ABTP-C12-T1, ABTP-C12-T2, ABTP-C12-T3, ABTP-C12-T4_
+
+## ABTP-C13 Detect changes and control the update flow (draft)
+
+**Order of replacement:** 84 of 144, money, security and audit. Money, security or audit, so last: it touches money, personal data; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C13-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-106, ABTP-REQ-F-107, ABTP-REQ-F-108, ABTP-REQ-F-109, ABTP-REQ-F-110_
+- [ ] ABTP-C13-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-F-106, ABTP-REQ-F-107, ABTP-REQ-F-108_
+  - _Rules: ABTP-BR-129, ABTP-BR-130, ABTP-BR-131_
+  - _After: ABTP-C13-T1_
+- [ ] ABTP-C13-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-110_
+  - _Rules: ABTP-BR-133, ABTP-BR-134_
+  - _After: ABTP-C13-T1_
+- [ ] ABTP-C13-T4 [api] Build the services behind the screens
+  - ABTP-BR-132: Keep the change state (not validated / validated awaiting confirmation / saved) with the operator's edit session; when it is 'validated awaiting confirmation' or 'saved', a resubmission clears the field error flags and skips field validation instead of running it again.
+  - _Requirements: ABTP-REQ-F-109_
+  - _Rules: ABTP-BR-132_
+  - _After: ABTP-C13-T1, ABTP-C13-T2, ABTP-C13-T3_
+- [ ] ABTP-C13-T5 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - message "Fix these fields"
+  - button "Review changes"
+  - dialog "Save these changes?"
+  - _Requirements: ABTP-REQ-F-109, ABTP-REQ-F-110_
+  - _Rules: ABTP-BR-132, ABTP-BR-133, ABTP-BR-134_
+  - _After: ABTP-C13-T2, ABTP-C13-T3, ABTP-C13-T4_
+- [ ] ABTP-C13-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 6 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C13.json: 8 cases, 1 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-106, ABTP-REQ-F-107, ABTP-REQ-F-108, ABTP-REQ-F-109, ABTP-REQ-F-110_
+  - _Criteria: ABTP-C13-AC-01, ABTP-C13-AC-02, ABTP-C13-AC-03, ABTP-C13-AC-04, ABTP-C13-AC-05, ABTP-C13-AC-06_
+  - _Golden cases: ABTP-C13-GD-01, ABTP-C13-GD-02, ABTP-C13-GD-03, ABTP-C13-GD-04, ABTP-C13-GD-05, ABTP-C13-GD-06, ABTP-C13-GD-07, ABTP-C13-GD-08_
+  - _After: ABTP-C13-T1, ABTP-C13-T2, ABTP-C13-T3, ABTP-C13-T4, ABTP-C13-T5_
+- [ ] ABTP-C13-T7 [compliance] Review the handling of money, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-106, ABTP-REQ-F-107, ABTP-REQ-F-108, ABTP-REQ-F-109, ABTP-REQ-F-110_
+  - _After: ABTP-C13-T1, ABTP-C13-T2, ABTP-C13-T3, ABTP-C13-T4, ABTP-C13-T5_
+
+## ABTP-C15 Validate account status, holder flag and amounts (draft)
+
+**Order of replacement:** 85 of 144, money, security and audit. Money, security or audit, so last: it touches money, record updates; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C15-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-127, ABTP-REQ-F-128, ABTP-REQ-F-129, ABTP-REQ-F-130, ABTP-REQ-F-131, ABTP-REQ-F-132_
+- [ ] ABTP-C15-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-F-127, ABTP-REQ-F-128, ABTP-REQ-F-131, ABTP-REQ-F-132_
+  - _Rules: ABTP-BR-151, ABTP-BR-152, ABTP-BR-155, ABTP-BR-156_
+  - _After: ABTP-C15-T1_
+- [ ] ABTP-C15-T3 [api] Build the services behind the screens
+  - ABTP-BR-153: When reading the five amount inputs, map a blank or '*' value to 'not supplied' (null) so the required-amount check can report it.
+  - ABTP-BR-154: Parse each amount input as a signed decimal currency value allowing grouping commas, a decimal point and a sign; keep the operator's text for redisplay and use the parsed decimal as the proposed new value.
+  - _Requirements: ABTP-REQ-F-129, ABTP-REQ-F-130_
+  - _Rules: ABTP-BR-153, ABTP-BR-154_
+  - _After: ABTP-C15-T1, ABTP-C15-T2_
+- [ ] ABTP-C15-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - radio "Account status": Required: 'Account Status must be supplied.' Only Active (Y) or Inactive (N): 'Account Status must be Y or N.'
+  - money "Credit limit": Required: 'Credit Limit must be supplied.' Must be a valid amount (sign, commas and decimal point allowed): 'Credit Limit is not valid'.
+  - money "Cash credit limit": Required: 'Cash Credit Limit must be supplied.' Must be a valid amount (sign, commas and decimal point allowed): 'Cash Credit Limit is not valid'.
+  - money "Current balance": Required: 'Current Balance must be supplied.' Must be a valid amount (sign, commas and decimal point allowed): 'Current Balance is not valid'.
+  - money "Current cycle credit": Required: 'Current Cycle Credit must be supplied.' Must be a valid amount (sign, commas and decimal point allowed): 'Current Cycle Credit is not valid'.
+  - money "Current cycle debit": Required: 'Current Cycle Debit must be supplied.' Must be a valid amount (sign, commas and decimal point allowed): 'Current Cycle Debit is not valid'.
+  - radio "Primary card holder": Required: 'Primary Card Holder must be supplied.' Only Yes (Y) or No (N): 'Primary Card Holder must be Y or N.'
+  - _Requirements: ABTP-REQ-F-127, ABTP-REQ-F-128, ABTP-REQ-F-129, ABTP-REQ-F-130, ABTP-REQ-F-131, ABTP-REQ-F-132_
+  - _Rules: ABTP-BR-151, ABTP-BR-152, ABTP-BR-153, ABTP-BR-154, ABTP-BR-155, ABTP-BR-156_
+  - _After: ABTP-C15-T2, ABTP-C15-T3_
+- [ ] ABTP-C15-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 9 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C15.json: 4 cases, 3 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-127, ABTP-REQ-F-128, ABTP-REQ-F-129, ABTP-REQ-F-130, ABTP-REQ-F-131, ABTP-REQ-F-132_
+  - _Criteria: ABTP-C15-AC-01, ABTP-C15-AC-02, ABTP-C15-AC-03, ABTP-C15-AC-04, ABTP-C15-AC-05, ABTP-C15-AC-06, ABTP-C15-AC-07, ABTP-C15-AC-08, ABTP-C15-AC-09_
+  - _Golden cases: ABTP-C15-GD-01, ABTP-C15-GD-02, ABTP-C15-GD-03, ABTP-C15-GD-04_
+  - _After: ABTP-C15-T1, ABTP-C15-T2, ABTP-C15-T3, ABTP-C15-T4_
+- [ ] ABTP-C15-T6 [compliance] Review the handling of money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-127, ABTP-REQ-F-128, ABTP-REQ-F-129, ABTP-REQ-F-130, ABTP-REQ-F-131, ABTP-REQ-F-132_
+  - _After: ABTP-C15-T1, ABTP-C15-T2, ABTP-C15-T3, ABTP-C15-T4_
+
+## ABTP-C17 Validate credit score, SSN and EFT account (draft)
+
+**Order of replacement:** 86 of 144, money, security and audit. Money, security or audit, so last: it touches money, personal data; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C17-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-145, ABTP-REQ-F-146, ABTP-REQ-F-147, ABTP-REQ-F-148, ABTP-REQ-F-149, ABTP-REQ-F-150, ABTP-REQ-F-151_
+- [ ] ABTP-C17-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-F-145, ABTP-REQ-F-146, ABTP-REQ-F-147, ABTP-REQ-F-148, ABTP-REQ-F-149, ABTP-REQ-F-150, ABTP-REQ-F-151_
+  - _Rules: ABTP-BR-165, ABTP-BR-170, ABTP-BR-171, ABTP-BR-172, ABTP-BR-173, ABTP-BR-174, ABTP-BR-175_
+  - _After: ABTP-C17-T1_
+- [ ] ABTP-C17-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: ABTP-REQ-F-145, ABTP-REQ-F-146, ABTP-REQ-F-147, ABTP-REQ-F-148, ABTP-REQ-F-149, ABTP-REQ-F-150, ABTP-REQ-F-151_
+  - _Rules: ABTP-BR-165, ABTP-BR-170, ABTP-BR-171, ABTP-BR-172, ABTP-BR-173, ABTP-BR-174, ABTP-BR-175_
+  - _After: ABTP-C17-T1, ABTP-C17-T2_
+- [ ] ABTP-C17-T4 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - text "SSN": Each part required, numeric and not zero ('SSN must be supplied.', 'SSN must be all numeric.', 'SSN must not be zero.'); the first 3 digits cannot be 000, 666 or 900-999: 'SSN: should not be 000, 666, or between 900 and 999'.
+  - number "FICO score": Required: 'FICO Score must be supplied.' Digits only: 'FICO Score must be all numeric.' Not zero: 'FICO Score must not be zero.' Range: 'FICO Score: should be between 300 and 850'.
+  - text "ZIP code": Required: 'Zip must be supplied.' Digits only: 'Zip must be all numeric.' Not zero: 'Zip must not be zero.' The state and the first two ZIP digits must agree, else both are flagged: 'Invalid zip code for state'.
+  - text "EFT account ID": Required: 'EFT Account Id must be supplied.' Digits only: 'EFT Account Id must be all numeric.' Not zero: 'EFT Account Id must not be zero.'
+  - _Requirements: ABTP-REQ-F-145, ABTP-REQ-F-146, ABTP-REQ-F-147, ABTP-REQ-F-149, ABTP-REQ-F-150_
+  - _Rules: ABTP-BR-165, ABTP-BR-170, ABTP-BR-171, ABTP-BR-173, ABTP-BR-174_
+  - _After: ABTP-C17-T2, ABTP-C17-T3_
+- [ ] ABTP-C17-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 8 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C17.json: 11 cases, 10 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-145, ABTP-REQ-F-146, ABTP-REQ-F-147, ABTP-REQ-F-148, ABTP-REQ-F-149, ABTP-REQ-F-150, ABTP-REQ-F-151_
+  - _Criteria: ABTP-C17-AC-01, ABTP-C17-AC-02, ABTP-C17-AC-03, ABTP-C17-AC-04, ABTP-C17-AC-05, ABTP-C17-AC-06, ABTP-C17-AC-07, ABTP-C17-AC-08_
+  - _Golden cases: ABTP-C17-GD-01, ABTP-C17-GD-02, ABTP-C17-GD-03, ABTP-C17-GD-04, ABTP-C17-GD-05, ABTP-C17-GD-06, ABTP-C17-GD-07, ABTP-C17-GD-08, ABTP-C17-GD-09, ABTP-C17-GD-10, ABTP-C17-GD-11_
+  - _After: ABTP-C17-T1, ABTP-C17-T2, ABTP-C17-T3, ABTP-C17-T4_
+- [ ] ABTP-C17-T6 [compliance] Review the handling of money, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-145, ABTP-REQ-F-146, ABTP-REQ-F-147, ABTP-REQ-F-148, ABTP-REQ-F-149, ABTP-REQ-F-150, ABTP-REQ-F-151_
+  - _After: ABTP-C17-T1, ABTP-C17-T2, ABTP-C17-T3, ABTP-C17-T4_
+
+## ABTP-C18 Save updated account and customer records (draft)
+
+**Order of replacement:** 87 of 144, money, security and audit. Money, security or audit, so last: it touches money, personal data, record updates; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C18-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSLKPCDY, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDPY, CSUTLDWY, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-152, ABTP-REQ-F-153, ABTP-REQ-F-154, ABTP-REQ-F-155, ABTP-REQ-F-156_
+- [ ] ABTP-C18-T2 [api] Build the services behind the screens
+  - ABTP-BR-176: Use optimistic concurrency: keep a snapshot (or version) of the account and customer as fetched, re-read both inside the save transaction with a lock, and build the updated rows from the entered values only if they still match.
+  - ABTP-BR-177: Persist the four dates as ISO 'YYYY-MM-DD' (or a native date type rendered that way to anything that reads the records).
+  - ABTP-BR-178: Persist each phone number in the single formatted string '(AAA)PPP-LLLL' assembled from the three entered parts.
+  - ABTP-BR-179: Persist the SSN as one 9-digit numeric value with no separators, joining the three entered parts.
+  - ABTP-BR-180: The legacy save writes the entered group into the account ZIP position and blanks the group field; the new data model should hold group and ZIP as separate columns and the owner must decide whether to reproduce the legacy placement before migration.
+  - _Requirements: ABTP-REQ-F-152, ABTP-REQ-F-153, ABTP-REQ-F-154, ABTP-REQ-F-155, ABTP-REQ-F-156_
+  - _Rules: ABTP-BR-176, ABTP-BR-177, ABTP-BR-178, ABTP-BR-179, ABTP-BR-180_
+  - _After: ABTP-C18-T1_
+- [ ] ABTP-C18-T3 [ui-modernization] Build the screen Update account (S-ACCOUNT-EDIT)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-EDIT.
+  - text "Account group"
+  - button "Save changes"
+  - _Requirements: ABTP-REQ-F-152, ABTP-REQ-F-156_
+  - _Rules: ABTP-BR-176, ABTP-BR-180_
+  - _After: ABTP-C18-T2_
+- [ ] ABTP-C18-T4 [test-generation] Write a test for every acceptance criterion
+  - 5 acceptance criteria, each a test named by its ID.
+  - _Requirements: ABTP-REQ-F-152, ABTP-REQ-F-153, ABTP-REQ-F-154, ABTP-REQ-F-155, ABTP-REQ-F-156_
+  - _Criteria: ABTP-C18-AC-01, ABTP-C18-AC-02, ABTP-C18-AC-03, ABTP-C18-AC-04, ABTP-C18-AC-05_
+  - _After: ABTP-C18-T1, ABTP-C18-T2, ABTP-C18-T3_
+- [ ] ABTP-C18-T5 [compliance] Review the handling of money, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-152, ABTP-REQ-F-153, ABTP-REQ-F-154, ABTP-REQ-F-155, ABTP-REQ-F-156_
+  - _After: ABTP-C18-T1, ABTP-C18-T2, ABTP-C18-T3_
+
+## ABTP-C24 View account and customer details (draft)
+
+**Order of replacement:** 88 of 144, money, security and audit. Money, security or audit, so last: it touches money, personal data, security; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C24-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVACT02Y, CVCRD01Y.
+  - _Requirements: ABTP-REQ-F-199, ABTP-REQ-F-200, ABTP-REQ-F-201, ABTP-REQ-F-202, ABTP-REQ-F-203, ABTP-REQ-F-204, ABTP-REQ-F-205, ABTP-REQ-F-206, ABTP-REQ-F-207, ABTP-REQ-F-208, ABTP-REQ-N-001_
+- [ ] ABTP-C24-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-N-001_
+  - _Rules: ABTP-BR-240_
+  - _After: ABTP-C24-T1_
+- [ ] ABTP-C24-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-204, ABTP-REQ-F-205, ABTP-REQ-F-206, ABTP-REQ-F-207, ABTP-REQ-F-208_
+  - _Rules: ABTP-BR-234, ABTP-BR-235, ABTP-BR-236, ABTP-BR-237, ABTP-BR-238, ABTP-BR-239_
+  - _After: ABTP-C24-T1_
+- [ ] ABTP-C24-T4 [api] Build the services behind the screens
+  - ABTP-BR-228: On a fresh start or arrival from the main menu, reset the navigation context passed between screens and the view's own session state before handling input.
+  - _Requirements: ABTP-REQ-F-199_
+  - _Rules: ABTP-BR-228_
+  - _After: ABTP-C24-T1, ABTP-C24-T2, ABTP-C24-T3_
+- [ ] ABTP-C24-T5 [ui-modernization] Build the screen Account (S-ACCOUNT-VIEW)
+  - To the prototype: ui-reference/index.html#/S-ACCOUNT-VIEW.
+  - text "Account number": Required: 'No input received' (the field is marked in error). Must be an 11-digit number that is not all zeros: 'Account Filter must be a non-zero 11 digit number'.
+  - button "Find account"
+  - message "Lookup result"
+  - display "Status"
+  - display "Customer ID"
+  - display "SSN"
+  - _Requirements: ABTP-REQ-F-201, ABTP-REQ-F-207, ABTP-REQ-F-208, ABTP-REQ-N-001, ABTP-REQ-F-200, ABTP-REQ-F-202, ABTP-REQ-F-203_
+  - _Rules: ABTP-BR-229, ABTP-BR-230, ABTP-BR-231, ABTP-BR-232, ABTP-BR-233, ABTP-BR-238, ABTP-BR-239, ABTP-BR-240_
+  - _After: ABTP-C24-T2, ABTP-C24-T3, ABTP-C24-T4_
+- [ ] ABTP-C24-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - nav "Main navigation"
+  - _Requirements: ABTP-REQ-F-203_
+  - _Rules: ABTP-BR-233_
+  - _After: ABTP-C24-T2, ABTP-C24-T3, ABTP-C24-T4_
+- [ ] ABTP-C24-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 8 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C24.json: 6 cases, 1 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-199, ABTP-REQ-F-200, ABTP-REQ-F-201, ABTP-REQ-F-202, ABTP-REQ-F-203, ABTP-REQ-F-204, ABTP-REQ-F-205, ABTP-REQ-F-206, ABTP-REQ-F-207, ABTP-REQ-F-208, ABTP-REQ-N-001_
+  - _Criteria: ABTP-C24-AC-01, ABTP-C24-AC-02, ABTP-C24-AC-03, ABTP-C24-AC-04, ABTP-C24-AC-05, ABTP-C24-AC-06, ABTP-C24-AC-07, ABTP-C24-AC-08_
+  - _Golden cases: ABTP-C24-GD-01, ABTP-C24-GD-02, ABTP-C24-GD-03, ABTP-C24-GD-04, ABTP-C24-GD-05, ABTP-C24-GD-06_
+  - _After: ABTP-C24-T1, ABTP-C24-T2, ABTP-C24-T3, ABTP-C24-T4, ABTP-C24-T5, ABTP-C24-T6_
+- [ ] ABTP-C24-T8 [compliance] Review the handling of money, personal data, security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-199, ABTP-REQ-F-200, ABTP-REQ-F-201, ABTP-REQ-F-202, ABTP-REQ-F-203, ABTP-REQ-F-204, ABTP-REQ-F-205, ABTP-REQ-F-206, ABTP-REQ-F-207, ABTP-REQ-F-208, ABTP-REQ-N-001_
+  - _After: ABTP-C24-T1, ABTP-C24-T2, ABTP-C24-T3, ABTP-C24-T4, ABTP-C24-T5, ABTP-C24-T6_
+
+## ABTP-C25 Enter and navigate the bill payment screen (draft)
+
+**Order of replacement:** 89 of 144, money, security and audit. Money, security or audit, so last: it touches security; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C25-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y, CVACT03Y, CVTRA05Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
+  - _Requirements: ABTP-REQ-F-209, ABTP-REQ-F-210, ABTP-REQ-F-211, ABTP-REQ-F-212, ABTP-REQ-F-213, ABTP-REQ-N-002_
+- [ ] ABTP-C25-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-N-002_
+  - _Rules: ABTP-BR-245_
+  - _After: ABTP-C25-T1_
+- [ ] ABTP-C25-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-209_
+  - _Rules: ABTP-BR-241_
+  - _After: ABTP-C25-T1_
+- [ ] ABTP-C25-T4 [api] Build the services behind the screens
+  - ABTP-BR-243: The session must record which screen opened bill payment, so that Back can return there. When the session has no calling screen, Back goes to the main menu.
+  - _Requirements: ABTP-REQ-F-211_
+  - _Rules: ABTP-BR-243_
+  - _After: ABTP-C25-T1, ABTP-C25-T2, ABTP-C25-T3_
+- [ ] ABTP-C25-T5 [ui-modernization] Build the screen Pay bill (S-BILL-PAY)
+  - To the prototype: ui-reference/index.html#/S-BILL-PAY.
+  - text "Account ID": Required: 'Acct ID can NOT be empty...' Must exist: 'Account ID NOT found...'
+  - button "Clear"
+  - _Requirements: ABTP-REQ-F-209, ABTP-REQ-F-210, ABTP-REQ-F-212, ABTP-REQ-F-213_
+  - _Rules: ABTP-BR-241, ABTP-BR-242, ABTP-BR-244_
+  - _After: ABTP-C25-T2, ABTP-C25-T3, ABTP-C25-T4_
+- [ ] ABTP-C25-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - display "Signed in as"
+  - nav "Main navigation"
+  - _Requirements: ABTP-REQ-F-211, ABTP-REQ-N-002_
+  - _Rules: ABTP-BR-243, ABTP-BR-245_
+  - _After: ABTP-C25-T2, ABTP-C25-T3, ABTP-C25-T4_
+- [ ] ABTP-C25-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 4 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C25.json: 2 cases, 1 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-209, ABTP-REQ-F-210, ABTP-REQ-F-211, ABTP-REQ-F-212, ABTP-REQ-F-213, ABTP-REQ-N-002_
+  - _Criteria: ABTP-C25-AC-01, ABTP-C25-AC-02, ABTP-C25-AC-03, ABTP-C25-AC-04_
+  - _Golden cases: ABTP-C25-GD-01, ABTP-C25-GD-02_
+  - _After: ABTP-C25-T1, ABTP-C25-T2, ABTP-C25-T3, ABTP-C25-T4, ABTP-C25-T5, ABTP-C25-T6_
+- [ ] ABTP-C25-T8 [compliance] Review the handling of security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-209, ABTP-REQ-F-210, ABTP-REQ-F-211, ABTP-REQ-F-212, ABTP-REQ-F-213, ABTP-REQ-N-002_
+  - _After: ABTP-C25-T1, ABTP-C25-T2, ABTP-C25-T3, ABTP-C25-T4, ABTP-C25-T5, ABTP-C25-T6_
+
+## ABTP-C26 Validate and confirm a bill payment request (draft)
+
+**Order of replacement:** 90 of 144, money, security and audit. Money, security or audit, so last: it touches money; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C26-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y, CVACT03Y, CVTRA05Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
+  - _Requirements: ABTP-REQ-F-214, ABTP-REQ-F-215, ABTP-REQ-F-216, ABTP-REQ-F-217, ABTP-REQ-F-218, ABTP-REQ-F-219, ABTP-REQ-F-220, ABTP-REQ-F-221_
+- [ ] ABTP-C26-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-F-214, ABTP-REQ-F-215, ABTP-REQ-F-217, ABTP-REQ-F-218, ABTP-REQ-F-219, ABTP-REQ-F-220, ABTP-REQ-F-221_
+  - _Rules: ABTP-BR-246, ABTP-BR-247, ABTP-BR-249, ABTP-BR-250, ABTP-BR-251, ABTP-BR-252, ABTP-BR-253, ABTP-BR-254_
+  - _After: ABTP-C26-T1_
+- [ ] ABTP-C26-T3 [api] Build the services behind the screens
+  - ABTP-BR-248: Look up the account by its account ID with a lock held for the update, either a row lock or an optimistic version check. The lock must last from the balance check through posting the payment, so that a concurrent change cannot alter the amount being paid.
+  - _Requirements: ABTP-REQ-F-216_
+  - _Rules: ABTP-BR-248_
+  - _After: ABTP-C26-T1, ABTP-C26-T2_
+- [ ] ABTP-C26-T4 [ui-modernization] Build the screen Pay bill (S-BILL-PAY)
+  - To the prototype: ui-reference/index.html#/S-BILL-PAY.
+  - text "Account ID": Required: 'Acct ID can NOT be empty...' Must exist: 'Account ID NOT found...'
+  - button "Show balance"
+  - display "Current balance": Payment allowed only when the balance is more than zero: 'You have nothing to pay...'
+  - dialog "Pay the full balance now?"
+  - button "Pay <amount>"
+  - _Requirements: ABTP-REQ-F-214, ABTP-REQ-F-215, ABTP-REQ-F-216, ABTP-REQ-F-218, ABTP-REQ-F-219, ABTP-REQ-F-220, ABTP-REQ-F-221_
+  - _Rules: ABTP-BR-246, ABTP-BR-247, ABTP-BR-248, ABTP-BR-250, ABTP-BR-251, ABTP-BR-252, ABTP-BR-253, ABTP-BR-254_
+  - _After: ABTP-C26-T2, ABTP-C26-T3_
+- [ ] ABTP-C26-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 13 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C26.json: 20 cases, 14 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-214, ABTP-REQ-F-215, ABTP-REQ-F-216, ABTP-REQ-F-217, ABTP-REQ-F-218, ABTP-REQ-F-219, ABTP-REQ-F-220, ABTP-REQ-F-221_
+  - _Criteria: ABTP-C26-AC-01, ABTP-C26-AC-02, ABTP-C26-AC-03, ABTP-C26-AC-04, ABTP-C26-AC-05, ABTP-C26-AC-06, ABTP-C26-AC-07, ABTP-C26-AC-08, ABTP-C26-AC-09, ABTP-C26-AC-10, ABTP-C26-AC-11, ABTP-C26-AC-12, ABTP-C26-AC-13_
+  - _Golden cases: ABTP-C26-GD-01, ABTP-C26-GD-02, ABTP-C26-GD-03, ABTP-C26-GD-04, ABTP-C26-GD-05, ABTP-C26-GD-06, ABTP-C26-GD-07, ABTP-C26-GD-08, ABTP-C26-GD-09, ABTP-C26-GD-10, ABTP-C26-GD-11, ABTP-C26-GD-12, ABTP-C26-GD-13, ABTP-C26-GD-14, ABTP-C26-GD-15, ABTP-C26-GD-16, ABTP-C26-GD-17, ABTP-C26-GD-18, ABTP-C26-GD-19, ABTP-C26-GD-20_
+  - _After: ABTP-C26-T1, ABTP-C26-T2, ABTP-C26-T3, ABTP-C26-T4_
+- [ ] ABTP-C26-T6 [compliance] Review the handling of money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-214, ABTP-REQ-F-215, ABTP-REQ-F-216, ABTP-REQ-F-217, ABTP-REQ-F-218, ABTP-REQ-F-219, ABTP-REQ-F-220, ABTP-REQ-F-221_
+  - _After: ABTP-C26-T1, ABTP-C26-T2, ABTP-C26-T3, ABTP-C26-T4_
+
+## ABTP-C27 Post a confirmed bill payment (draft)
+
+**Order of replacement:** 91 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money, record updates; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ABTP-C27-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y, CVACT03Y, CVTRA05Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
+  - _Requirements: ABTP-REQ-F-222, ABTP-REQ-F-223, ABTP-REQ-F-224, ABTP-REQ-F-225, ABTP-REQ-F-226, ABTP-REQ-F-227, ABTP-REQ-F-228, ABTP-REQ-F-229, ABTP-REQ-F-230, ABTP-REQ-F-231, ABTP-REQ-F-232, ABTP-REQ-F-233, ABTP-REQ-F-234_
+- [ ] ABTP-C27-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ABTP-REQ-F-222, ABTP-REQ-F-224, ABTP-REQ-F-225, ABTP-REQ-F-226, ABTP-REQ-F-227, ABTP-REQ-F-229_
+  - _Rules: ABTP-BR-255, ABTP-BR-256, ABTP-BR-258, ABTP-BR-259, ABTP-BR-260, ABTP-BR-261, ABTP-BR-263_
+  - _After: ABTP-C27-T1_
+- [ ] ABTP-C27-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-223, ABTP-REQ-F-230, ABTP-REQ-F-231, ABTP-REQ-F-232, ABTP-REQ-F-233, ABTP-REQ-F-234_
+  - _Rules: ABTP-BR-257, ABTP-BR-264, ABTP-BR-265, ABTP-BR-266, ABTP-BR-267, ABTP-BR-268_
+  - _After: ABTP-C27-T1_
+- [ ] ABTP-C27-T4 [api] Build the services behind the screens
+  - ABTP-BR-258: Take the new transaction ID as the highest existing transaction ID plus one, or 1 when there are none. Do this inside the same unit of work that inserts the transaction, for example with a sequence or a max-key read under a lock. The transaction ID's uniqueness constraint still rejects a collision.
+  - ABTP-BR-262: Read the current date and time once from the server clock and use it for both the origin and processing timestamps. Format both as 'YYYY-MM-DD HH:MM:SS' with the fractional seconds stored as zeros.
+  - _Requirements: ABTP-REQ-F-228_
+  - _Rules: ABTP-BR-262_
+  - _After: ABTP-C27-T1, ABTP-C27-T2, ABTP-C27-T3_
+- [ ] ABTP-C27-T5 [ui-modernization] Build the screen Pay bill (S-BILL-PAY)
+  - To the prototype: ui-reference/index.html#/S-BILL-PAY.
+  - message "Payment result"
+  - button "Pay <amount>"
+  - _Requirements: ABTP-REQ-F-222, ABTP-REQ-F-223, ABTP-REQ-F-224, ABTP-REQ-F-231, ABTP-REQ-F-232_
+  - _Rules: ABTP-BR-255, ABTP-BR-256, ABTP-BR-257, ABTP-BR-258, ABTP-BR-265, ABTP-BR-266_
+  - _After: ABTP-C27-T2, ABTP-C27-T3, ABTP-C27-T4_
+- [ ] ABTP-C27-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 15 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C27.json: 15 cases, 6 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-222, ABTP-REQ-F-223, ABTP-REQ-F-224, ABTP-REQ-F-225, ABTP-REQ-F-226, ABTP-REQ-F-227, ABTP-REQ-F-228, ABTP-REQ-F-229, ABTP-REQ-F-230, ABTP-REQ-F-231, ABTP-REQ-F-232, ABTP-REQ-F-233, ABTP-REQ-F-234_
+  - _Criteria: ABTP-C27-AC-01, ABTP-C27-AC-02, ABTP-C27-AC-03, ABTP-C27-AC-04, ABTP-C27-AC-05, ABTP-C27-AC-06, ABTP-C27-AC-07, ABTP-C27-AC-08, ABTP-C27-AC-09, ABTP-C27-AC-10, ABTP-C27-AC-11, ABTP-C27-AC-12, ABTP-C27-AC-13, ABTP-C27-AC-14, ABTP-C27-AC-15_
+  - _Golden cases: ABTP-C27-GD-01, ABTP-C27-GD-02, ABTP-C27-GD-03, ABTP-C27-GD-04, ABTP-C27-GD-05, ABTP-C27-GD-06, ABTP-C27-GD-07, ABTP-C27-GD-08, ABTP-C27-GD-09, ABTP-C27-GD-10, ABTP-C27-GD-11, ABTP-C27-GD-12, ABTP-C27-GD-13, ABTP-C27-GD-14, ABTP-C27-GD-15_
+  - _After: ABTP-C27-T1, ABTP-C27-T2, ABTP-C27-T3, ABTP-C27-T4, ABTP-C27-T5_
+- [ ] ABTP-C27-T7 [compliance] Review the handling of card data, money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-222, ABTP-REQ-F-223, ABTP-REQ-F-224, ABTP-REQ-F-225, ABTP-REQ-F-226, ABTP-REQ-F-227, ABTP-REQ-F-228, ABTP-REQ-F-229, ABTP-REQ-F-230, ABTP-REQ-F-231, ABTP-REQ-F-232, ABTP-REQ-F-233, ABTP-REQ-F-234_
+  - _After: ABTP-C27-T1, ABTP-C27-T2, ABTP-C27-T3, ABTP-C27-T4, ABTP-C27-T5_
+
+## ASG-C01 Prepare card transactions for statements (draft)
+
+**Order of replacement:** 92 of 144, money, security and audit. Money, security or audit, so last: it touches money, reporting only; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ASG-C01-T1 [data] Within ASG-C04 List card transactions and statement total: model the data the capability reads and writes
+  - Build this inside ASG-C04 List card transactions and statement total, not as a step of its own: this capability only moves or prepares data for it.
+  - Working records it passes or builds: COSTM01, CUSTREC, CVACT01Y, CVACT03Y.
+  - _Requirements: ASG-REQ-F-001, ASG-REQ-F-002, ASG-REQ-F-003, ASG-REQ-F-004, ASG-REQ-F-005, ASG-REQ-F-006_
+- [ ] ASG-C01-T2 [api] Within ASG-C04 List card transactions and statement total: build the scheduled job
+  - Build this inside ASG-C04 List card transactions and statement total, not as a step of its own: this capability only moves or prepares data for it.
+  - ASG-BR-001: Read the transactions ordered by card number and then transaction ID, both ascending. A database query with ORDER BY card_number, transaction_id is enough; no separate work file is needed. If the run fails, no partial result may be kept.
+  - ASG-BR-002: Transactions must be reachable by card number plus transaction ID, for example through an index on (card_number, transaction_id). This step runs only when the earlier preparation steps succeeded, so the scheduled job should stop if any step fails.
+  - ASG-BR-003: Collect all transactions for the run before producing statements, grouped by card with a count per card. A query that groups by card, or a single ordered pass, does the job. Loading everything into memory up front is not required as long as the statement output is the same.
+  - ASG-BR-004: Grouping depends on the input being ordered by card number and then transaction ID. If the new design groups by key rather than by consecutive runs, it must still keep the transactions within each card in transaction ID order.
+  - ASG-BR-005: Running out of transactions is the normal end of the stream, not an error. Use an ordinary end-of-results condition, such as an exhausted cursor or iterator, rather than a status code.
+  - ASG-BR-006: When the transactions run out, finish the last card's count before starting statement production. Card, customer and account data then become available for the per-card statements.
+  - _Requirements: ASG-REQ-F-001, ASG-REQ-F-002, ASG-REQ-F-003, ASG-REQ-F-004, ASG-REQ-F-005, ASG-REQ-F-006_
+  - _Rules: ASG-BR-001, ASG-BR-002, ASG-BR-003, ASG-BR-004, ASG-BR-005, ASG-BR-006_
+  - _After: ASG-C01-T1_
+- [ ] ASG-C01-T3 [test-generation] Within ASG-C04 List card transactions and statement total: write a test for every acceptance criterion
+  - Build this inside ASG-C04 List card transactions and statement total, not as a step of its own: this capability only moves or prepares data for it.
+  - 9 acceptance criteria, each a test named by its ID.
+  - _Requirements: ASG-REQ-F-001, ASG-REQ-F-002, ASG-REQ-F-003, ASG-REQ-F-004, ASG-REQ-F-005, ASG-REQ-F-006_
+  - _Criteria: ASG-C01-AC-01, ASG-C01-AC-02, ASG-C01-AC-03, ASG-C01-AC-04, ASG-C01-AC-05, ASG-C01-AC-06, ASG-C01-AC-07, ASG-C01-AC-08, ASG-C01-AC-09_
+  - _After: ASG-C01-T1, ASG-C01-T2_
+- [ ] ASG-C01-T4 [compliance] Within ASG-C04 List card transactions and statement total: review the handling of money
+  - Build this inside ASG-C04 List card transactions and statement total, not as a step of its own: this capability only moves or prepares data for it.
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ASG-REQ-F-001, ASG-REQ-F-002, ASG-REQ-F-003, ASG-REQ-F-004, ASG-REQ-F-005, ASG-REQ-F-006_
+  - _After: ASG-C01-T1, ASG-C01-T2_
+
+## ASG-C02 Produce one statement per card (draft)
+
+**Order of replacement:** 93 of 144, money, security and audit. Money, security or audit, so last: it touches money, personal data, reporting only; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ASG-C02-T1 [data] Model the data the capability reads and writes
+  - Working records it passes or builds: COSTM01, CUSTREC, CVACT01Y, CVACT03Y.
+  - _Requirements: ASG-REQ-F-007, ASG-REQ-F-008, ASG-REQ-F-009, ASG-REQ-F-010, ASG-REQ-F-011, ASG-REQ-F-012_
+- [ ] ASG-C02-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ASG-REQ-F-007, ASG-REQ-F-009, ASG-REQ-F-010, ASG-REQ-F-011, ASG-REQ-F-012_
+  - _Rules: ASG-BR-007, ASG-BR-009, ASG-BR-010, ASG-BR-011, ASG-BR-012_
+  - _After: ASG-C02-T1_
+- [ ] ASG-C02-T3 [api] Build the scheduled job
+  - ASG-BR-008: Write two outputs per run: a plain-text statement document with 80-character lines and an HTML statement document. Publish them together, for example by writing to temporary locations and promoting both only on success, so that a failed run leaves neither.
+  - _Requirements: ASG-REQ-F-008_
+  - _Rules: ASG-BR-008_
+  - _After: ASG-C02-T1, ASG-C02-T2_
+- [ ] ASG-C02-T4 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 9 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ASG-C02.json: 7 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ASG-REQ-F-007, ASG-REQ-F-008, ASG-REQ-F-009, ASG-REQ-F-010, ASG-REQ-F-011, ASG-REQ-F-012_
+  - _Criteria: ASG-C02-AC-01, ASG-C02-AC-02, ASG-C02-AC-03, ASG-C02-AC-04, ASG-C02-AC-05, ASG-C02-AC-06, ASG-C02-AC-07, ASG-C02-AC-08, ASG-C02-AC-09_
+  - _Golden cases: ASG-C02-GD-01, ASG-C02-GD-02, ASG-C02-GD-03, ASG-C02-GD-04, ASG-C02-GD-05, ASG-C02-GD-06, ASG-C02-GD-07_
+  - _After: ASG-C02-T1, ASG-C02-T2, ASG-C02-T3_
+- [ ] ASG-C02-T5 [compliance] Review the handling of money, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ASG-REQ-F-007, ASG-REQ-F-008, ASG-REQ-F-009, ASG-REQ-F-010, ASG-REQ-F-011, ASG-REQ-F-012_
+  - _After: ASG-C02-T1, ASG-C02-T2, ASG-C02-T3_
+
+## ASG-C03 Show holder and account details on the statement (draft)
+
+**Order of replacement:** 94 of 144, money, security and audit. Money, security or audit, so last: it touches money, personal data, reporting only; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ASG-C03-T1 [data] Model the data the capability reads and writes
+  - Working records it passes or builds: COSTM01, CUSTREC, CVACT01Y, CVACT03Y.
+  - _Requirements: ASG-REQ-F-013, ASG-REQ-F-014, ASG-REQ-F-015, ASG-REQ-F-016, ASG-REQ-F-017, ASG-REQ-F-018, ASG-REQ-F-019_
+- [ ] ASG-C03-T2 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ASG-REQ-F-013, ASG-REQ-F-014, ASG-REQ-F-015, ASG-REQ-F-016, ASG-REQ-F-017, ASG-REQ-F-018, ASG-REQ-F-019_
+  - _Rules: ASG-BR-013, ASG-BR-014, ASG-BR-015, ASG-BR-016, ASG-BR-017, ASG-BR-018, ASG-BR-019_
+  - _After: ASG-C03-T1_
+- [ ] ASG-C03-T3 [api] Build the scheduled job
+  - Build the scheduled job: CBSTM03A in the legacy source.
+  - _Requirements: ASG-REQ-F-013, ASG-REQ-F-014, ASG-REQ-F-015, ASG-REQ-F-016, ASG-REQ-F-017, ASG-REQ-F-018, ASG-REQ-F-019_
+  - _Rules: ASG-BR-013, ASG-BR-014, ASG-BR-015, ASG-BR-016, ASG-BR-017, ASG-BR-018, ASG-BR-019_
+  - _After: ASG-C03-T1, ASG-C03-T2_
+- [ ] ASG-C03-T4 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 10 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ASG-C03.json: 3 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ASG-REQ-F-013, ASG-REQ-F-014, ASG-REQ-F-015, ASG-REQ-F-016, ASG-REQ-F-017, ASG-REQ-F-018, ASG-REQ-F-019_
+  - _Criteria: ASG-C03-AC-01, ASG-C03-AC-02, ASG-C03-AC-03, ASG-C03-AC-04, ASG-C03-AC-05, ASG-C03-AC-06, ASG-C03-AC-07, ASG-C03-AC-08, ASG-C03-AC-09, ASG-C03-AC-10_
+  - _Golden cases: ASG-C03-GD-01, ASG-C03-GD-02, ASG-C03-GD-03_
+  - _After: ASG-C03-T1, ASG-C03-T2, ASG-C03-T3_
+- [ ] ASG-C03-T5 [compliance] Review the handling of money, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ASG-REQ-F-013, ASG-REQ-F-014, ASG-REQ-F-015, ASG-REQ-F-016, ASG-REQ-F-017, ASG-REQ-F-018, ASG-REQ-F-019_
+  - _After: ASG-C03-T1, ASG-C03-T2, ASG-C03-T3_
+
+## ASG-C04 List card transactions and statement total (draft)
+
+**Order of replacement:** 95 of 144, money, security and audit. Money, security or audit, so last: it touches money, reporting only; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] ASG-C04-T1 [data] Model the data the capability reads and writes
+  - Working records it passes or builds: COSTM01, CUSTREC, CVACT01Y, CVACT03Y.
+  - _Requirements: ASG-REQ-F-020, ASG-REQ-F-021, ASG-REQ-F-022, ASG-REQ-F-023, ASG-REQ-F-024_
+- [ ] ASG-C04-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: ASG-REQ-F-020_
+  - _Rules: ASG-BR-020, ASG-BR-021_
+  - _After: ASG-C04-T1_
+- [ ] ASG-C04-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ASG-REQ-F-021, ASG-REQ-F-022, ASG-REQ-F-024_
+  - _Rules: ASG-BR-021, ASG-BR-022, ASG-BR-023, ASG-BR-025_
+  - _After: ASG-C04-T1_
+- [ ] ASG-C04-T4 [api] Build the scheduled job
+  - ASG-BR-024: Look up each card's transactions by card number, for example with a keyed or indexed lookup, or by merging the ordered card list with the ordered transactions. A card with no transactions must give an empty list, not an error. No sequential search with an early stop is needed.
+  - _Requirements: ASG-REQ-F-023_
+  - _Rules: ASG-BR-024_
+  - _After: ASG-C04-T1, ASG-C04-T2, ASG-C04-T3_
+- [ ] ASG-C04-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 7 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ASG-C04.json: 3 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ASG-REQ-F-020, ASG-REQ-F-021, ASG-REQ-F-022, ASG-REQ-F-023, ASG-REQ-F-024_
+  - _Criteria: ASG-C04-AC-01, ASG-C04-AC-02, ASG-C04-AC-03, ASG-C04-AC-04, ASG-C04-AC-05, ASG-C04-AC-06, ASG-C04-AC-07_
+  - _Golden cases: ASG-C04-GD-01, ASG-C04-GD-02, ASG-C04-GD-03_
+  - _After: ASG-C04-T1, ASG-C04-T2, ASG-C04-T3, ASG-C04-T4_
+- [ ] ASG-C04-T6 [compliance] Review the handling of money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ASG-REQ-F-020, ASG-REQ-F-021, ASG-REQ-F-022, ASG-REQ-F-023, ASG-REQ-F-024_
+  - _After: ASG-C04-T1, ASG-C04-T2, ASG-C04-T3, ASG-C04-T4_
+
+## TIRC-C09 Validate the details of a new transaction (draft)
+
+**Order of replacement:** 96 of 144, money, security and audit. Money, security or audit, so last: it touches money; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] TIRC-C09-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT03Y, CVTRA05Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVACT01Y.
+  - _Requirements: TIRC-REQ-F-097, TIRC-REQ-F-098, TIRC-REQ-F-099, TIRC-REQ-F-100, TIRC-REQ-F-101, TIRC-REQ-F-102, TIRC-REQ-F-103, TIRC-REQ-F-104, TIRC-REQ-F-105, TIRC-REQ-F-106, TIRC-REQ-F-107, TIRC-REQ-F-108, TIRC-REQ-F-109, TIRC-REQ-F-110_
+- [ ] TIRC-C09-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TIRC-REQ-F-097, TIRC-REQ-F-098, TIRC-REQ-F-099, TIRC-REQ-F-100, TIRC-REQ-F-101, TIRC-REQ-F-102, TIRC-REQ-F-103, TIRC-REQ-F-104, TIRC-REQ-F-105, TIRC-REQ-F-106, TIRC-REQ-F-107, TIRC-REQ-F-108, TIRC-REQ-F-109_
+  - _Rules: TIRC-BR-096, TIRC-BR-097, TIRC-BR-098, TIRC-BR-099, TIRC-BR-100, TIRC-BR-101, TIRC-BR-102, TIRC-BR-103, TIRC-BR-104, TIRC-BR-105, TIRC-BR-106, TIRC-BR-107, TIRC-BR-108_
+  - _After: TIRC-C09-T1_
+- [ ] TIRC-C09-T3 [api] Build the services behind the screens
+  - TIRC-BR-109: Parse the validated amount into a fixed-point decimal with 2 places (never a float), store that value, and format it back as +99999999.99 for display.
+  - _Requirements: TIRC-REQ-F-110_
+  - _Rules: TIRC-BR-109_
+  - _After: TIRC-C09-T1, TIRC-C09-T2_
+- [ ] TIRC-C09-T4 [ui-modernization] Build the screen Add transaction (S-TRANSACTION-ADD)
+  - To the prototype: ui-reference/index.html#/S-TRANSACTION-ADD.
+  - text "Type code": Required: 'Type CD can NOT be empty...' Digits only: 'Type CD must be Numeric...'
+  - text "Category code": Required: 'Category CD can NOT be empty...' Digits only: 'Category CD must be Numeric...'
+  - text "Source": Required: 'Source can NOT be empty...'
+  - text "Description": Required: 'Description can NOT be empty...'
+  - money "Amount": Required: 'Amount can NOT be empty...' Format: 'Amount should be in format -99999999.99'
+  - date "Original date": Required: 'Orig Date can NOT be empty...' Format: 'Orig Date should be in format YYYY-MM-DD'. Real date: 'Orig Date - Not a valid date...' (dates outside the checker's supported range are accepted)
+  - date "Processed date": Required: 'Proc Date can NOT be empty...' Format: 'Proc Date should be in format YYYY-MM-DD'. Real date: 'Proc Date - Not a valid date...'
+  - text "Merchant name": Required: 'Merchant Name can NOT be empty...'
+  - text "Merchant city": Required: 'Merchant City can NOT be empty...'
+  - text "Merchant ZIP": Required: 'Merchant Zip can NOT be empty...'
+  - button "Add transaction"
+  - _Requirements: TIRC-REQ-F-097, TIRC-REQ-F-098, TIRC-REQ-F-099, TIRC-REQ-F-100, TIRC-REQ-F-101, TIRC-REQ-F-102, TIRC-REQ-F-103, TIRC-REQ-F-104, TIRC-REQ-F-105, TIRC-REQ-F-106, TIRC-REQ-F-107, TIRC-REQ-F-108, TIRC-REQ-F-109, TIRC-REQ-F-110_
+  - _Rules: TIRC-BR-096, TIRC-BR-097, TIRC-BR-098, TIRC-BR-099, TIRC-BR-100, TIRC-BR-101, TIRC-BR-102, TIRC-BR-103, TIRC-BR-104, TIRC-BR-105, TIRC-BR-106, TIRC-BR-107, TIRC-BR-108, TIRC-BR-109_
+  - _After: TIRC-C09-T2, TIRC-C09-T3_
+- [ ] TIRC-C09-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 15 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TIRC-C09.json: 25 cases, 25 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-097, TIRC-REQ-F-098, TIRC-REQ-F-099, TIRC-REQ-F-100, TIRC-REQ-F-101, TIRC-REQ-F-102, TIRC-REQ-F-103, TIRC-REQ-F-104, TIRC-REQ-F-105, TIRC-REQ-F-106, TIRC-REQ-F-107, TIRC-REQ-F-108, TIRC-REQ-F-109, TIRC-REQ-F-110_
+  - _Criteria: TIRC-C09-AC-01, TIRC-C09-AC-02, TIRC-C09-AC-03, TIRC-C09-AC-04, TIRC-C09-AC-05, TIRC-C09-AC-06, TIRC-C09-AC-07, TIRC-C09-AC-08, TIRC-C09-AC-09, TIRC-C09-AC-10, TIRC-C09-AC-11, TIRC-C09-AC-12, TIRC-C09-AC-13, TIRC-C09-AC-14, TIRC-C09-AC-15_
+  - _Golden cases: TIRC-C09-GD-01, TIRC-C09-GD-02, TIRC-C09-GD-03, TIRC-C09-GD-04, TIRC-C09-GD-05, TIRC-C09-GD-06, TIRC-C09-GD-07, TIRC-C09-GD-08, TIRC-C09-GD-09, TIRC-C09-GD-10, TIRC-C09-GD-11, TIRC-C09-GD-12, TIRC-C09-GD-13, TIRC-C09-GD-14, TIRC-C09-GD-15, TIRC-C09-GD-16, TIRC-C09-GD-17, TIRC-C09-GD-18, TIRC-C09-GD-19, TIRC-C09-GD-20, TIRC-C09-GD-21, TIRC-C09-GD-22, TIRC-C09-GD-23, TIRC-C09-GD-24, TIRC-C09-GD-25_
+  - _After: TIRC-C09-T1, TIRC-C09-T2, TIRC-C09-T3, TIRC-C09-T4_
+- [ ] TIRC-C09-T6 [compliance] Review the handling of money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: TIRC-REQ-F-097, TIRC-REQ-F-098, TIRC-REQ-F-099, TIRC-REQ-F-100, TIRC-REQ-F-101, TIRC-REQ-F-102, TIRC-REQ-F-103, TIRC-REQ-F-104, TIRC-REQ-F-105, TIRC-REQ-F-106, TIRC-REQ-F-107, TIRC-REQ-F-108, TIRC-REQ-F-109, TIRC-REQ-F-110_
+  - _After: TIRC-C09-T1, TIRC-C09-T2, TIRC-C09-T3, TIRC-C09-T4_
+
+## TIRC-C10 Confirm and record a new transaction (draft)
+
+**Order of replacement:** 97 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money, record updates; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] TIRC-C10-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT03Y, CVTRA05Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVACT01Y.
+  - _Requirements: TIRC-REQ-F-111, TIRC-REQ-F-112, TIRC-REQ-F-113, TIRC-REQ-F-114, TIRC-REQ-F-115, TIRC-REQ-F-116, TIRC-REQ-F-117_
+- [ ] TIRC-C10-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TIRC-REQ-F-111, TIRC-REQ-F-112, TIRC-REQ-F-113_
+  - _Rules: TIRC-BR-110, TIRC-BR-111, TIRC-BR-112_
+  - _After: TIRC-C10-T1_
+- [ ] TIRC-C10-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TIRC-REQ-F-116, TIRC-REQ-F-117, TIRC-REQ-F-115_
+  - _Rules: TIRC-BR-114, TIRC-BR-115, TIRC-BR-116_
+  - _After: TIRC-C10-T1_
+- [ ] TIRC-C10-T4 [api] Build the services behind the screens
+  - TIRC-BR-113: Insert the new transaction as one record keyed by the assigned ID, so a duplicate key is detected by the store. Assign the next ID with a sequence or a max-plus-one inside the same transaction.
+  - _Requirements: TIRC-REQ-F-114_
+  - _Rules: TIRC-BR-113_
+  - _After: TIRC-C10-T1, TIRC-C10-T2, TIRC-C10-T3_
+- [ ] TIRC-C10-T5 [ui-modernization] Build the screen Add transaction (S-TRANSACTION-ADD)
+  - To the prototype: ui-reference/index.html#/S-TRANSACTION-ADD.
+  - message "Result"
+  - dialog "Add this transaction?"
+  - button "Add transaction"
+  - _Requirements: TIRC-REQ-F-111, TIRC-REQ-F-112, TIRC-REQ-F-113, TIRC-REQ-F-114, TIRC-REQ-F-115, TIRC-REQ-F-116, TIRC-REQ-F-117_
+  - _Rules: TIRC-BR-110, TIRC-BR-111, TIRC-BR-112, TIRC-BR-113, TIRC-BR-114, TIRC-BR-115, TIRC-BR-116_
+  - _After: TIRC-C10-T2, TIRC-C10-T3, TIRC-C10-T4_
+- [ ] TIRC-C10-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 8 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TIRC-C10.json: 9 cases, 5 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-111, TIRC-REQ-F-112, TIRC-REQ-F-113, TIRC-REQ-F-114, TIRC-REQ-F-115, TIRC-REQ-F-116, TIRC-REQ-F-117_
+  - _Criteria: TIRC-C10-AC-01, TIRC-C10-AC-02, TIRC-C10-AC-03, TIRC-C10-AC-04, TIRC-C10-AC-05, TIRC-C10-AC-06, TIRC-C10-AC-07, TIRC-C10-AC-08_
+  - _Golden cases: TIRC-C10-GD-01, TIRC-C10-GD-02, TIRC-C10-GD-03, TIRC-C10-GD-04, TIRC-C10-GD-05, TIRC-C10-GD-06, TIRC-C10-GD-07, TIRC-C10-GD-08, TIRC-C10-GD-09_
+  - _After: TIRC-C10-T1, TIRC-C10-T2, TIRC-C10-T3, TIRC-C10-T4, TIRC-C10-T5_
+- [ ] TIRC-C10-T7 [compliance] Review the handling of card data, money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: TIRC-REQ-F-111, TIRC-REQ-F-112, TIRC-REQ-F-113, TIRC-REQ-F-114, TIRC-REQ-F-115, TIRC-REQ-F-116, TIRC-REQ-F-117_
+  - _After: TIRC-C10-T1, TIRC-C10-T2, TIRC-C10-T3, TIRC-C10-T4, TIRC-C10-T5_
+
+## TIRC-C11 Enter and leave the Transaction Add screen (draft)
+
+**Order of replacement:** 98 of 144, money, security and audit. Money, security or audit, so last: it touches security; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] TIRC-C11-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT03Y, CVTRA05Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVACT01Y.
+  - _Requirements: TIRC-REQ-F-118, TIRC-REQ-F-119, TIRC-REQ-F-120, TIRC-REQ-F-121_
+- [ ] TIRC-C11-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TIRC-REQ-F-118_
+  - _Rules: TIRC-BR-117_
+  - _After: TIRC-C11-T1_
+- [ ] TIRC-C11-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TIRC-REQ-F-119_
+  - _Rules: TIRC-BR-118_
+  - _After: TIRC-C11-T1_
+- [ ] TIRC-C11-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: TIRC-REQ-F-118, TIRC-REQ-F-119_
+  - _Rules: TIRC-BR-117, TIRC-BR-118_
+  - _After: TIRC-C11-T1, TIRC-C11-T2, TIRC-C11-T3_
+- [ ] TIRC-C11-T5 [ui-modernization] Build the screen Add transaction (S-TRANSACTION-ADD)
+  - To the prototype: ui-reference/index.html#/S-TRANSACTION-ADD.
+  - text "Account ID": Enter an account ID or a card number: 'Account or Card Number must be entered...'. Digits only: 'Account ID must be Numeric...'. Must exist: 'Account ID NOT found...'
+  - message "Result"
+  - _Requirements: TIRC-REQ-F-119, TIRC-REQ-F-121, TIRC-REQ-F-120_
+  - _Rules: TIRC-BR-118, TIRC-BR-119, TIRC-BR-120_
+  - _After: TIRC-C11-T2, TIRC-C11-T3, TIRC-C11-T4_
+- [ ] TIRC-C11-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - display "Signed in as"
+  - nav "Main navigation"
+  - _Requirements: TIRC-REQ-F-118, TIRC-REQ-F-120_
+  - _Rules: TIRC-BR-117, TIRC-BR-119_
+  - _After: TIRC-C11-T2, TIRC-C11-T3, TIRC-C11-T4_
+- [ ] TIRC-C11-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 2 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TIRC-C11.json: 6 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-118, TIRC-REQ-F-119, TIRC-REQ-F-120, TIRC-REQ-F-121_
+  - _Criteria: TIRC-C11-AC-01, TIRC-C11-AC-02_
+  - _Golden cases: TIRC-C11-GD-01, TIRC-C11-GD-02, TIRC-C11-GD-03, TIRC-C11-GD-04, TIRC-C11-GD-05, TIRC-C11-GD-06_
+  - _After: TIRC-C11-T1, TIRC-C11-T2, TIRC-C11-T3, TIRC-C11-T4, TIRC-C11-T5, TIRC-C11-T6_
+- [ ] TIRC-C11-T8 [compliance] Review the handling of security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: TIRC-REQ-F-118, TIRC-REQ-F-119, TIRC-REQ-F-120, TIRC-REQ-F-121_
+  - _After: TIRC-C11-T1, TIRC-C11-T2, TIRC-C11-T3, TIRC-C11-T4, TIRC-C11-T5, TIRC-C11-T6_
+
+## TIRC-C12 Add a transaction online (draft)
+
+**Order of replacement:** 99 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money, record updates; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] TIRC-C12-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT03Y, CVTRA05Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVACT01Y.
+  - _Requirements: TIRC-REQ-F-122, TIRC-REQ-F-123, TIRC-REQ-F-124, TIRC-REQ-F-125, TIRC-REQ-F-126, TIRC-REQ-F-127, TIRC-REQ-F-128, TIRC-REQ-F-129, TIRC-REQ-F-130, TIRC-REQ-F-131, TIRC-REQ-F-132, TIRC-REQ-F-133, TIRC-REQ-F-134, TIRC-REQ-F-135, TIRC-REQ-F-136, TIRC-REQ-F-137, TIRC-REQ-F-138, TIRC-REQ-F-139_
+- [ ] TIRC-C12-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TIRC-REQ-F-123, TIRC-REQ-F-124, TIRC-REQ-F-125, TIRC-REQ-F-126, TIRC-REQ-F-127, TIRC-REQ-F-128, TIRC-REQ-F-129, TIRC-REQ-F-130, TIRC-REQ-F-131, TIRC-REQ-F-132, TIRC-REQ-F-133, TIRC-REQ-F-134, TIRC-REQ-F-135, TIRC-REQ-F-136, TIRC-REQ-F-139_
+  - _Rules: TIRC-BR-122, TIRC-BR-123, TIRC-BR-124, TIRC-BR-125, TIRC-BR-126, TIRC-BR-127, TIRC-BR-128, TIRC-BR-129, TIRC-BR-130, TIRC-BR-131, TIRC-BR-132, TIRC-BR-133, TIRC-BR-134, TIRC-BR-135, TIRC-BR-138_
+  - _After: TIRC-C12-T1_
+- [ ] TIRC-C12-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TIRC-REQ-F-137_
+  - _Rules: TIRC-BR-136_
+  - _After: TIRC-C12-T1_
+- [ ] TIRC-C12-T4 [api] Build the services behind the screens
+  - TIRC-BR-121: Handle the add request in one server-side step that validates the whole entry and then either asks for confirmation or saves the transaction.
+  - _Requirements: TIRC-REQ-F-122_
+  - _Rules: TIRC-BR-121_
+  - _After: TIRC-C12-T1, TIRC-C12-T2, TIRC-C12-T3_
+- [ ] TIRC-C12-T5 [ui-modernization] Build the screen Add transaction (S-TRANSACTION-ADD)
+  - To the prototype: ui-reference/index.html#/S-TRANSACTION-ADD.
+  - button "Copy last transaction"
+  - text "Type code": Required: 'Type CD can NOT be empty...' Digits only: 'Type CD must be Numeric...'
+  - text "Category code": Required: 'Category CD can NOT be empty...' Digits only: 'Category CD must be Numeric...'
+  - date "Original date": Required: 'Orig Date can NOT be empty...' Format: 'Orig Date should be in format YYYY-MM-DD'. Real date: 'Orig Date - Not a valid date...' (dates outside the checker's supported range are accepted)
+  - date "Processed date": Required: 'Proc Date can NOT be empty...' Format: 'Proc Date should be in format YYYY-MM-DD'. Real date: 'Proc Date - Not a valid date...'
+  - text "Merchant ID": Required: 'Merchant ID can NOT be empty...' Digits only: 'Merchant ID must be Numeric...'
+  - button "Add transaction"
+  - button "Clear"
+  - message "Result"
+  - dialog "Add this transaction?"
+  - button "Add transaction"
+  - _Requirements: TIRC-REQ-F-122, TIRC-REQ-F-123, TIRC-REQ-F-124, TIRC-REQ-F-125, TIRC-REQ-F-126, TIRC-REQ-F-127, TIRC-REQ-F-128, TIRC-REQ-F-129, TIRC-REQ-F-131, TIRC-REQ-F-133, TIRC-REQ-F-134, TIRC-REQ-F-138, TIRC-REQ-F-139_
+  - _Rules: TIRC-BR-121, TIRC-BR-122, TIRC-BR-123, TIRC-BR-124, TIRC-BR-125, TIRC-BR-126, TIRC-BR-127, TIRC-BR-128, TIRC-BR-130, TIRC-BR-132, TIRC-BR-133, TIRC-BR-137, TIRC-BR-138_
+  - _After: TIRC-C12-T2, TIRC-C12-T3, TIRC-C12-T4_
+- [ ] TIRC-C12-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 20 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TIRC-C12.json: 23 cases, 16 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-122, TIRC-REQ-F-123, TIRC-REQ-F-124, TIRC-REQ-F-125, TIRC-REQ-F-126, TIRC-REQ-F-127, TIRC-REQ-F-128, TIRC-REQ-F-129, TIRC-REQ-F-130, TIRC-REQ-F-131, TIRC-REQ-F-132, TIRC-REQ-F-133, TIRC-REQ-F-134, TIRC-REQ-F-135, TIRC-REQ-F-136, TIRC-REQ-F-137, TIRC-REQ-F-138, TIRC-REQ-F-139_
+  - _Criteria: TIRC-C12-AC-01, TIRC-C12-AC-02, TIRC-C12-AC-03, TIRC-C12-AC-04, TIRC-C12-AC-05, TIRC-C12-AC-06, TIRC-C12-AC-07, TIRC-C12-AC-08, TIRC-C12-AC-09, TIRC-C12-AC-10, TIRC-C12-AC-11, TIRC-C12-AC-12, TIRC-C12-AC-13, TIRC-C12-AC-14, TIRC-C12-AC-15, TIRC-C12-AC-16, TIRC-C12-AC-17, TIRC-C12-AC-18, TIRC-C12-AC-19, TIRC-C12-AC-20_
+  - _Golden cases: TIRC-C12-GD-01, TIRC-C12-GD-02, TIRC-C12-GD-03, TIRC-C12-GD-04, TIRC-C12-GD-05, TIRC-C12-GD-06, TIRC-C12-GD-07, TIRC-C12-GD-08, TIRC-C12-GD-09, TIRC-C12-GD-10, TIRC-C12-GD-11, TIRC-C12-GD-12, TIRC-C12-GD-13, TIRC-C12-GD-14, TIRC-C12-GD-15, TIRC-C12-GD-16, TIRC-C12-GD-17, TIRC-C12-GD-18, TIRC-C12-GD-19, TIRC-C12-GD-20, TIRC-C12-GD-21, TIRC-C12-GD-22, TIRC-C12-GD-23_
+  - _After: TIRC-C12-T1, TIRC-C12-T2, TIRC-C12-T3, TIRC-C12-T4, TIRC-C12-T5_
+- [ ] TIRC-C12-T7 [compliance] Review the handling of card data, money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: TIRC-REQ-F-122, TIRC-REQ-F-123, TIRC-REQ-F-124, TIRC-REQ-F-125, TIRC-REQ-F-126, TIRC-REQ-F-127, TIRC-REQ-F-128, TIRC-REQ-F-129, TIRC-REQ-F-130, TIRC-REQ-F-131, TIRC-REQ-F-132, TIRC-REQ-F-133, TIRC-REQ-F-134, TIRC-REQ-F-135, TIRC-REQ-F-136, TIRC-REQ-F-137, TIRC-REQ-F-138, TIRC-REQ-F-139_
+  - _After: TIRC-C12-T1, TIRC-C12-T2, TIRC-C12-T3, TIRC-C12-T4, TIRC-C12-T5_
+
+## CADFM-C01 Decide card authorization requests (draft)
+
+**Order of replacement:** 100 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] CADFM-C01-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CCPAUERY, CCPAURQY, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: CCPAURLY, CIPAUDTY, CIPAUSMY.
+  - _Requirements: CADFM-REQ-F-001, CADFM-REQ-F-002, CADFM-REQ-F-003, CADFM-REQ-F-004, CADFM-REQ-F-005, CADFM-REQ-F-006, CADFM-REQ-F-007_
+- [ ] CADFM-C01-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CADFM-REQ-F-001, CADFM-REQ-F-002, CADFM-REQ-F-003, CADFM-REQ-F-004, CADFM-REQ-F-005, CADFM-REQ-F-006, CADFM-REQ-F-007_
+  - _Rules: CADFM-BR-001, CADFM-BR-002, CADFM-BR-003, CADFM-BR-004, CADFM-BR-005, CADFM-BR-006, CADFM-BR-007_
+  - _After: CADFM-C01-T1_
+- [ ] CADFM-C01-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: CADFM-REQ-F-001, CADFM-REQ-F-002, CADFM-REQ-F-003, CADFM-REQ-F-004, CADFM-REQ-F-005, CADFM-REQ-F-006, CADFM-REQ-F-007_
+  - _Rules: CADFM-BR-001, CADFM-BR-002, CADFM-BR-003, CADFM-BR-004, CADFM-BR-005, CADFM-BR-006, CADFM-BR-007_
+  - _After: CADFM-C01-T1, CADFM-C01-T2_
+- [ ] CADFM-C01-T4 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 11 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CADFM-C01.json: 17 cases, 10 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-001, CADFM-REQ-F-002, CADFM-REQ-F-003, CADFM-REQ-F-004, CADFM-REQ-F-005, CADFM-REQ-F-006, CADFM-REQ-F-007_
+  - _Criteria: CADFM-C01-AC-01, CADFM-C01-AC-02, CADFM-C01-AC-03, CADFM-C01-AC-04, CADFM-C01-AC-05, CADFM-C01-AC-06, CADFM-C01-AC-07, CADFM-C01-AC-08, CADFM-C01-AC-09, CADFM-C01-AC-10, CADFM-C01-AC-11_
+  - _Golden cases: CADFM-C01-GD-01, CADFM-C01-GD-02, CADFM-C01-GD-03, CADFM-C01-GD-04, CADFM-C01-GD-05, CADFM-C01-GD-06, CADFM-C01-GD-07, CADFM-C01-GD-08, CADFM-C01-GD-09, CADFM-C01-GD-10, CADFM-C01-GD-11, CADFM-C01-GD-12, CADFM-C01-GD-13, CADFM-C01-GD-14, CADFM-C01-GD-15, CADFM-C01-GD-16, CADFM-C01-GD-17_
+  - _After: CADFM-C01-T1, CADFM-C01-T2, CADFM-C01-T3_
+- [ ] CADFM-C01-T5 [compliance] Review the handling of card data, money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CADFM-REQ-F-001, CADFM-REQ-F-002, CADFM-REQ-F-003, CADFM-REQ-F-004, CADFM-REQ-F-005, CADFM-REQ-F-006, CADFM-REQ-F-007_
+  - _After: CADFM-C01-T1, CADFM-C01-T2, CADFM-C01-T3_
+
+## CADFM-C02 Look up card, account, customer and pending summary (draft)
+
+**Order of replacement:** 101 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money, personal data; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] CADFM-C02-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CCPAUERY, CCPAURQY, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: CCPAURLY, CIPAUDTY, CIPAUSMY.
+  - _Requirements: CADFM-REQ-F-008, CADFM-REQ-F-009, CADFM-REQ-F-010, CADFM-REQ-F-011, CADFM-REQ-F-012, CADFM-REQ-F-013_
+- [ ] CADFM-C02-T2 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CADFM-REQ-F-008, CADFM-REQ-F-009, CADFM-REQ-F-010, CADFM-REQ-F-011, CADFM-REQ-F-012, CADFM-REQ-F-013_
+  - _Rules: CADFM-BR-008, CADFM-BR-009, CADFM-BR-010, CADFM-BR-011_
+  - _After: CADFM-C02-T1_
+- [ ] CADFM-C02-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: CADFM-REQ-F-008, CADFM-REQ-F-009, CADFM-REQ-F-010, CADFM-REQ-F-011, CADFM-REQ-F-012, CADFM-REQ-F-013_
+  - _Rules: CADFM-BR-008, CADFM-BR-009, CADFM-BR-010, CADFM-BR-011_
+  - _After: CADFM-C02-T1, CADFM-C02-T2_
+- [ ] CADFM-C02-T4 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 7 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CADFM-C02.json: 7 cases, 7 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-008, CADFM-REQ-F-009, CADFM-REQ-F-010, CADFM-REQ-F-011, CADFM-REQ-F-012, CADFM-REQ-F-013_
+  - _Criteria: CADFM-C02-AC-01, CADFM-C02-AC-02, CADFM-C02-AC-03, CADFM-C02-AC-04, CADFM-C02-AC-05, CADFM-C02-AC-06, CADFM-C02-AC-07_
+  - _Golden cases: CADFM-C02-GD-01, CADFM-C02-GD-02, CADFM-C02-GD-03, CADFM-C02-GD-04, CADFM-C02-GD-05, CADFM-C02-GD-06, CADFM-C02-GD-07_
+  - _After: CADFM-C02-T1, CADFM-C02-T2, CADFM-C02-T3_
+- [ ] CADFM-C02-T5 [compliance] Review the handling of card data, money, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CADFM-REQ-F-008, CADFM-REQ-F-009, CADFM-REQ-F-010, CADFM-REQ-F-011, CADFM-REQ-F-012, CADFM-REQ-F-013_
+  - _After: CADFM-C02-T1, CADFM-C02-T2, CADFM-C02-T3_
+
+## CADFM-C03 Record authorization in pending summary and detail (draft)
+
+**Order of replacement:** 102 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money, record updates; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] CADFM-C03-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CCPAUERY, CCPAURQY, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: CCPAURLY, CIPAUDTY, CIPAUSMY.
+  - _Requirements: CADFM-REQ-F-014, CADFM-REQ-F-015, CADFM-REQ-F-016, CADFM-REQ-F-017, CADFM-REQ-F-018, CADFM-REQ-F-019, CADFM-REQ-F-020, CADFM-REQ-F-021, CADFM-REQ-F-022_
+- [ ] CADFM-C03-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CADFM-REQ-F-014, CADFM-REQ-F-017, CADFM-REQ-F-018, CADFM-REQ-F-019, CADFM-REQ-F-020, CADFM-REQ-F-021_
+  - _Rules: CADFM-BR-012, CADFM-BR-013, CADFM-BR-016, CADFM-BR-017, CADFM-BR-018, CADFM-BR-019, CADFM-BR-020_
+  - _After: CADFM-C03-T1_
+- [ ] CADFM-C03-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CADFM-REQ-F-016_
+  - _Rules: CADFM-BR-013, CADFM-BR-014, CADFM-BR-015_
+  - _After: CADFM-C03-T1_
+- [ ] CADFM-C03-T4 [api] Build the services behind the screens
+  - CADFM-BR-013: Create the account's pending-totals row (keyed by account ID, with customer ID and zeroed totals plus this authorization) in the same transaction as the authorization record; a failed insert raises 'I003' and aborts the request.
+  - CADFM-BR-014: Update the existing pending-totals row for the account in place (an upsert shared with the insert case is acceptable); a failed update raises 'I003' and aborts the request. Guard against concurrent updates to the same account's totals.
+  - CADFM-BR-021: Store a full authorization timestamp (to the millisecond) on each pending authorization and index it descending per account; the inverted YYDDD/HHMMSS key is only a legacy device for newest-first ordering and need not be reproduced.
+  - _Requirements: CADFM-REQ-F-015, CADFM-REQ-F-022_
+  - _Rules: CADFM-BR-014, CADFM-BR-021_
+  - _After: CADFM-C03-T1, CADFM-C03-T2, CADFM-C03-T3_
+- [ ] CADFM-C03-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 10 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CADFM-C03.json: 7 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-014, CADFM-REQ-F-015, CADFM-REQ-F-016, CADFM-REQ-F-017, CADFM-REQ-F-018, CADFM-REQ-F-019, CADFM-REQ-F-020, CADFM-REQ-F-021, CADFM-REQ-F-022_
+  - _Criteria: CADFM-C03-AC-01, CADFM-C03-AC-02, CADFM-C03-AC-03, CADFM-C03-AC-04, CADFM-C03-AC-05, CADFM-C03-AC-06, CADFM-C03-AC-07, CADFM-C03-AC-08, CADFM-C03-AC-09, CADFM-C03-AC-10_
+  - _Golden cases: CADFM-C03-GD-01, CADFM-C03-GD-02, CADFM-C03-GD-03, CADFM-C03-GD-04, CADFM-C03-GD-05, CADFM-C03-GD-06, CADFM-C03-GD-07_
+  - _After: CADFM-C03-T1, CADFM-C03-T2, CADFM-C03-T3, CADFM-C03-T4_
+- [ ] CADFM-C03-T6 [compliance] Review the handling of card data, money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CADFM-REQ-F-014, CADFM-REQ-F-015, CADFM-REQ-F-016, CADFM-REQ-F-017, CADFM-REQ-F-018, CADFM-REQ-F-019, CADFM-REQ-F-020, CADFM-REQ-F-021, CADFM-REQ-F-022_
+  - _After: CADFM-C03-T1, CADFM-C03-T2, CADFM-C03-T3, CADFM-C03-T4_
+
+## CADFM-C07 Answer account inquiry requests (draft)
+
+**Order of replacement:** 103 of 144, money, security and audit. Money, security or audit, so last: it touches money, reporting only; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] CADFM-C07-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y (see data-contracts.md).
+  - _Requirements: CADFM-REQ-F-042, CADFM-REQ-F-043, CADFM-REQ-F-044, CADFM-REQ-F-045, CADFM-REQ-F-046, CADFM-REQ-F-047, CADFM-REQ-F-048, CADFM-REQ-F-049_
+- [ ] CADFM-C07-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CADFM-REQ-F-042, CADFM-REQ-F-043, CADFM-REQ-F-044_
+  - _Rules: CADFM-BR-040, CADFM-BR-041, CADFM-BR-042_
+  - _After: CADFM-C07-T1_
+- [ ] CADFM-C07-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CADFM-REQ-F-045, CADFM-REQ-F-046_
+  - _Rules: CADFM-BR-043, CADFM-BR-044_
+  - _After: CADFM-C07-T1_
+- [ ] CADFM-C07-T4 [api] Build the services behind the screens
+  - CADFM-BR-045: Open message-channel connections in a scoped resource (try-with-resources or equivalent) so only those actually opened are closed, on normal end and on error.
+  - CADFM-BR-046: The reply destination is fixed configuration (the account reply channel, 'CARD.DEMO.REPLY.ACCT' today); the request's reply-to field is ignored.
+  - CADFM-BR-047: Replies are text messages of fixed 1000-byte length carrying the request's message ID and correlation ID so the requester can match them, sent transactionally with the processing of the request.
+  - _Requirements: CADFM-REQ-F-047, CADFM-REQ-F-048, CADFM-REQ-F-049_
+  - _Rules: CADFM-BR-045, CADFM-BR-046, CADFM-BR-047_
+  - _After: CADFM-C07-T1, CADFM-C07-T2, CADFM-C07-T3_
+- [ ] CADFM-C07-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 9 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CADFM-C07.json: 8 cases, 6 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-042, CADFM-REQ-F-043, CADFM-REQ-F-044, CADFM-REQ-F-045, CADFM-REQ-F-046, CADFM-REQ-F-047, CADFM-REQ-F-048, CADFM-REQ-F-049_
+  - _Criteria: CADFM-C07-AC-01, CADFM-C07-AC-02, CADFM-C07-AC-03, CADFM-C07-AC-04, CADFM-C07-AC-05, CADFM-C07-AC-06, CADFM-C07-AC-07, CADFM-C07-AC-08, CADFM-C07-AC-09_
+  - _Golden cases: CADFM-C07-GD-01, CADFM-C07-GD-02, CADFM-C07-GD-03, CADFM-C07-GD-04, CADFM-C07-GD-05, CADFM-C07-GD-06, CADFM-C07-GD-07, CADFM-C07-GD-08_
+  - _After: CADFM-C07-T1, CADFM-C07-T2, CADFM-C07-T3, CADFM-C07-T4_
+- [ ] CADFM-C07-T6 [compliance] Review the handling of money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CADFM-REQ-F-042, CADFM-REQ-F-043, CADFM-REQ-F-044, CADFM-REQ-F-045, CADFM-REQ-F-046, CADFM-REQ-F-047, CADFM-REQ-F-048, CADFM-REQ-F-049_
+  - _After: CADFM-C07-T1, CADFM-C07-T2, CADFM-C07-T3, CADFM-C07-T4_
+
+## CADFM-C09 Decide and answer card authorization requests (draft)
+
+**Order of replacement:** 104 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] CADFM-C09-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CCPAUERY, CCPAURQY, CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: CCPAURLY, CIPAUDTY, CIPAUSMY.
+  - _Requirements: CADFM-REQ-F-063, CADFM-REQ-F-064, CADFM-REQ-F-065, CADFM-REQ-F-066, CADFM-REQ-F-067, CADFM-REQ-F-068, CADFM-REQ-N-001, CADFM-REQ-F-069_
+- [ ] CADFM-C09-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - Ask the owner before carrying the historical artifacts: CADFM-BR-064.
+  - _Requirements: CADFM-REQ-F-063, CADFM-REQ-F-064, CADFM-REQ-F-065, CADFM-REQ-F-066_
+  - _Rules: CADFM-BR-061, CADFM-BR-062, CADFM-BR-063, CADFM-BR-064_
+  - _After: CADFM-C09-T1_
+- [ ] CADFM-C09-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CADFM-REQ-F-069_
+  - _Rules: CADFM-BR-067_
+  - _After: CADFM-C09-T1_
+- [ ] CADFM-C09-T4 [api] Build the services behind the screens
+  - CADFM-BR-065: Define the authorization response as a message contract: card number, transaction id, authorization id code, response code, reason code and approved amount, comma-separated with a comma after each field, for compatibility with existing requesters.
+  - CADFM-BR-066: Publish the response to the request's reply-to destination with its correlation id, non-persistent with a 5-second time-to-live, and outside the request's database transaction so it is sent even if later updates roll back.
+  - _Requirements: CADFM-REQ-F-067, CADFM-REQ-F-068, CADFM-REQ-N-001_
+  - _Rules: CADFM-BR-065, CADFM-BR-066_
+  - _After: CADFM-C09-T1, CADFM-C09-T2, CADFM-C09-T3_
+- [ ] CADFM-C09-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 8 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CADFM-C09.json: 14 cases, 4 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-063, CADFM-REQ-F-064, CADFM-REQ-F-065, CADFM-REQ-F-066, CADFM-REQ-F-067, CADFM-REQ-F-068, CADFM-REQ-N-001, CADFM-REQ-F-069_
+  - _Criteria: CADFM-C09-AC-01, CADFM-C09-AC-02, CADFM-C09-AC-03, CADFM-C09-AC-04, CADFM-C09-AC-05, CADFM-C09-AC-06, CADFM-C09-AC-07, CADFM-C09-AC-08_
+  - _Golden cases: CADFM-C09-GD-01, CADFM-C09-GD-02, CADFM-C09-GD-03, CADFM-C09-GD-04, CADFM-C09-GD-05, CADFM-C09-GD-06, CADFM-C09-GD-07, CADFM-C09-GD-08, CADFM-C09-GD-09, CADFM-C09-GD-10, CADFM-C09-GD-11, CADFM-C09-GD-12, CADFM-C09-GD-13, CADFM-C09-GD-14_
+  - _After: CADFM-C09-T1, CADFM-C09-T2, CADFM-C09-T3, CADFM-C09-T4_
+- [ ] CADFM-C09-T6 [compliance] Review the handling of card data, money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CADFM-REQ-F-063, CADFM-REQ-F-064, CADFM-REQ-F-065, CADFM-REQ-F-066, CADFM-REQ-F-067, CADFM-REQ-F-068, CADFM-REQ-N-001, CADFM-REQ-F-069_
+  - _After: CADFM-C09-T1, CADFM-C09-T2, CADFM-C09-T3, CADFM-C09-T4_
+
+## CADFM-C11 Look up an account's pending authorizations (draft)
+
+**Order of replacement:** 105 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money, personal data; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] CADFM-C11-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CVACT02Y.
+  - _Requirements: CADFM-REQ-F-074, CADFM-REQ-F-075, CADFM-REQ-F-076, CADFM-REQ-F-077, CADFM-REQ-F-078, CADFM-REQ-F-079, CADFM-REQ-F-080, CADFM-REQ-F-081, CADFM-REQ-F-082, CADFM-REQ-F-083, CADFM-REQ-F-084, CADFM-REQ-F-085, CADFM-REQ-F-086, CADFM-REQ-F-087_
+- [ ] CADFM-C11-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CADFM-REQ-F-075, CADFM-REQ-F-076, CADFM-REQ-F-077, CADFM-REQ-F-078, CADFM-REQ-F-080, CADFM-REQ-F-081_
+  - _Rules: CADFM-BR-073, CADFM-BR-074, CADFM-BR-075, CADFM-BR-076, CADFM-BR-077, CADFM-BR-078, CADFM-BR-080, CADFM-BR-081_
+  - _After: CADFM-C11-T1_
+- [ ] CADFM-C11-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CADFM-REQ-F-082, CADFM-REQ-F-079, CADFM-REQ-F-084, CADFM-REQ-F-085_
+  - _Rules: CADFM-BR-079, CADFM-BR-082, CADFM-BR-084, CADFM-BR-085_
+  - _After: CADFM-C11-T1_
+- [ ] CADFM-C11-T4 [api] Build the services behind the screens
+  - CADFM-BR-078: A single account-view query: look up the card link by account number, then the account and customer by their keys, and return the details with the first page of pending authorizations (empty when there are none), with paging reset to the start.
+  - CADFM-BR-083: A keyed lookup of the pending totals by account id; absence is a normal result (zero totals, no list), not an error.
+  - _Requirements: CADFM-REQ-F-083_
+  - _Rules: CADFM-BR-078, CADFM-BR-083_
+  - _After: CADFM-C11-T1, CADFM-C11-T2, CADFM-C11-T3_
+- [ ] CADFM-C11-T5 [ui-modernization] Build the screen Pending authorizations (S-AUTH-LIST)
+  - To the prototype: ui-reference/index.html#/S-AUTH-LIST.
+  - form "Find account"
+  - search "Account ID": Required: 'Please enter Acct Id...'. Digits only: 'Acct Id must be Numeric ...'. Must exist: 'Account:<account> not found in XREF file.', 'Account:<account> not found in ACCT file.' or 'Customer:<customer> not found in CUST file.' Errors appear under the field, focus returns to it and the previous account's details are cleared.
+  - button "Find"
+  - message "Status message": Unsupported key (anything other than Enter, Main menu, Previous page or Next page): 'Invalid key pressed. Please see below...' with focus returned to Account ID and the screen redisplayed. System errors: 'Account:<key> System error while reading XREF file.' (or ACCT / CUST file) with the response and reason codes.
+  - display "Customer ID"
+  - display "Customer name"
   - display "Address"
   - display "Phone"
   - display "Credit limit"
-  - display "Cash credit limit"
+  - display "Cash limit"
   - display "Credit balance"
   - display "Cash balance"
-  - display "Approved authorizations"
-  - display "Approved amount"
-  - display "Declined authorizations"
-  - display "Declined amount"
-  - table "Pending authorizations": Only a row's 'View details' action opens an authorization, so 'Invalid selection. Valid value is S' cannot arise; it is shown if a row without an authorization is opened. Previous is disabled on the first page and announces 'You are already at the top of the page...'; Next is disabled on the last page and announces 'You are already at the bottom of the page...'.
-  - message "Shortcut not available": Unsupported shortcut: 'Invalid key pressed. Please see below...' — use Look up, the table's paging or Main menu.
-  - nav "Main menu"
-  - _Requirements: CAFM-REQ-F-082, CAFM-REQ-F-083, CAFM-REQ-F-084, CAFM-REQ-F-085, CAFM-REQ-F-086, CAFM-REQ-F-087, CAFM-REQ-F-088, CAFM-REQ-F-089, CAFM-REQ-F-090, CAFM-REQ-F-091, CAFM-REQ-F-092, CAFM-REQ-F-093, CAFM-REQ-F-094, CAFM-REQ-F-095, CAFM-REQ-F-096, CAFM-REQ-F-097, CAFM-REQ-F-098, CAFM-REQ-F-099, CAFM-REQ-F-100_
-  - _Rules: CAFM-BR-084, CAFM-BR-085, CAFM-BR-086, CAFM-BR-087, CAFM-BR-088, CAFM-BR-089, CAFM-BR-090, CAFM-BR-091, CAFM-BR-092, CAFM-BR-093, CAFM-BR-094, CAFM-BR-095, CAFM-BR-096, CAFM-BR-097, CAFM-BR-098, CAFM-BR-099, CAFM-BR-100, CAFM-BR-101, CAFM-BR-102, CAFM-BR-103, CAFM-BR-104_
-  - _After: CAFM-C09-T2, CAFM-C09-T3, CAFM-C09-T4_
-- [ ] CAFM-C09-T6 [test-generation] Write a test for every acceptance criterion
-  - 24 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-082, CAFM-REQ-F-083, CAFM-REQ-F-084, CAFM-REQ-F-085, CAFM-REQ-F-086, CAFM-REQ-F-087, CAFM-REQ-F-088, CAFM-REQ-F-089, CAFM-REQ-F-090, CAFM-REQ-F-091, CAFM-REQ-F-092, CAFM-REQ-F-093, CAFM-REQ-F-094, CAFM-REQ-F-095, CAFM-REQ-F-096, CAFM-REQ-F-097, CAFM-REQ-F-098, CAFM-REQ-F-099, CAFM-REQ-F-100_
-  - _Criteria: CAFM-C09-AC-01, CAFM-C09-AC-02, CAFM-C09-AC-03, CAFM-C09-AC-04, CAFM-C09-AC-05, CAFM-C09-AC-06, CAFM-C09-AC-07, CAFM-C09-AC-08, CAFM-C09-AC-09, CAFM-C09-AC-10, CAFM-C09-AC-11, CAFM-C09-AC-12, CAFM-C09-AC-13, CAFM-C09-AC-14, CAFM-C09-AC-15, CAFM-C09-AC-16, CAFM-C09-AC-17, CAFM-C09-AC-18, CAFM-C09-AC-19, CAFM-C09-AC-20, CAFM-C09-AC-21, CAFM-C09-AC-22, CAFM-C09-AC-23, CAFM-C09-AC-24_
-  - _After: CAFM-C09-T1, CAFM-C09-T2, CAFM-C09-T3, CAFM-C09-T4, CAFM-C09-T5_
-- [ ] CAFM-C09-T7 [compliance] Review the handling of card data, money, personal data
+  - display "Approved"
+  - display "Declined"
+  - link "View details": Only a row that holds an authorization can be opened; the legacy 'Invalid selection. Valid value is S' cannot occur because there is no selection code to type.
+  - _Requirements: CADFM-REQ-F-074, CADFM-REQ-F-075, CADFM-REQ-F-076, CADFM-REQ-F-077, CADFM-REQ-F-078, CADFM-REQ-F-079, CADFM-REQ-F-080, CADFM-REQ-F-081, CADFM-REQ-F-082, CADFM-REQ-F-083, CADFM-REQ-F-084, CADFM-REQ-F-085, CADFM-REQ-F-087, CADFM-REQ-F-086_
+  - _Rules: CADFM-BR-072, CADFM-BR-073, CADFM-BR-074, CADFM-BR-075, CADFM-BR-076, CADFM-BR-077, CADFM-BR-078, CADFM-BR-079, CADFM-BR-080, CADFM-BR-081, CADFM-BR-082, CADFM-BR-083, CADFM-BR-084, CADFM-BR-085, CADFM-BR-086, CADFM-BR-087_
+  - _After: CADFM-C11-T2, CADFM-C11-T3, CADFM-C11-T4_
+- [ ] CADFM-C11-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 18 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CADFM-C11.json: 14 cases, 6 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-074, CADFM-REQ-F-075, CADFM-REQ-F-076, CADFM-REQ-F-077, CADFM-REQ-F-078, CADFM-REQ-F-079, CADFM-REQ-F-080, CADFM-REQ-F-081, CADFM-REQ-F-082, CADFM-REQ-F-083, CADFM-REQ-F-084, CADFM-REQ-F-085, CADFM-REQ-F-086, CADFM-REQ-F-087_
+  - _Criteria: CADFM-C11-AC-01, CADFM-C11-AC-02, CADFM-C11-AC-03, CADFM-C11-AC-04, CADFM-C11-AC-05, CADFM-C11-AC-06, CADFM-C11-AC-07, CADFM-C11-AC-08, CADFM-C11-AC-09, CADFM-C11-AC-10, CADFM-C11-AC-11, CADFM-C11-AC-12, CADFM-C11-AC-13, CADFM-C11-AC-14, CADFM-C11-AC-15, CADFM-C11-AC-16, CADFM-C11-AC-17, CADFM-C11-AC-18_
+  - _Golden cases: CADFM-C11-GD-01, CADFM-C11-GD-02, CADFM-C11-GD-03, CADFM-C11-GD-04, CADFM-C11-GD-05, CADFM-C11-GD-06, CADFM-C11-GD-07, CADFM-C11-GD-08, CADFM-C11-GD-09, CADFM-C11-GD-10, CADFM-C11-GD-11, CADFM-C11-GD-12, CADFM-C11-GD-13, CADFM-C11-GD-14_
+  - _After: CADFM-C11-T1, CADFM-C11-T2, CADFM-C11-T3, CADFM-C11-T4, CADFM-C11-T5_
+- [ ] CADFM-C11-T7 [compliance] Review the handling of card data, money, personal data
   - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-082, CAFM-REQ-F-083, CAFM-REQ-F-084, CAFM-REQ-F-085, CAFM-REQ-F-086, CAFM-REQ-F-087, CAFM-REQ-F-088, CAFM-REQ-F-089, CAFM-REQ-F-090, CAFM-REQ-F-091, CAFM-REQ-F-092, CAFM-REQ-F-093, CAFM-REQ-F-094, CAFM-REQ-F-095, CAFM-REQ-F-096, CAFM-REQ-F-097, CAFM-REQ-F-098, CAFM-REQ-F-099, CAFM-REQ-F-100_
-  - _After: CAFM-C09-T1, CAFM-C09-T2, CAFM-C09-T3, CAFM-C09-T4, CAFM-C09-T5_
+  - _Requirements: CADFM-REQ-F-074, CADFM-REQ-F-075, CADFM-REQ-F-076, CADFM-REQ-F-077, CADFM-REQ-F-078, CADFM-REQ-F-079, CADFM-REQ-F-080, CADFM-REQ-F-081, CADFM-REQ-F-082, CADFM-REQ-F-083, CADFM-REQ-F-084, CADFM-REQ-F-085, CADFM-REQ-F-086, CADFM-REQ-F-087_
+  - _After: CADFM-C11-T1, CADFM-C11-T2, CADFM-C11-T3, CADFM-C11-T4, CADFM-C11-T5_
 
-## CAFM-C10 Page through an account's pending authorizations (draft)
+## CADFM-C12 Browse pending authorizations page by page (draft)
 
-- [ ] CAFM-C10-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+**Order of replacement:** 106 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] CADFM-C12-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
   - Working records it passes or builds: CIPAUDTY, CIPAUSMY, COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CVACT02Y.
-  - _Requirements: CAFM-REQ-F-101, CAFM-REQ-F-102, CAFM-REQ-F-103, CAFM-REQ-F-104, CAFM-REQ-F-105, CAFM-REQ-F-106, CAFM-REQ-F-107, CAFM-REQ-F-108_
-- [ ] CAFM-C10-T2 [business-rules] Implement the business rules
+  - _Requirements: CADFM-REQ-F-088, CADFM-REQ-F-089, CADFM-REQ-F-090, CADFM-REQ-F-091, CADFM-REQ-F-092, CADFM-REQ-F-093, CADFM-REQ-F-094, CADFM-REQ-F-095, CADFM-REQ-F-096, CADFM-REQ-F-097_
+- [ ] CADFM-C12-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: CAFM-REQ-F-101, CAFM-REQ-F-103, CAFM-REQ-F-104, CAFM-REQ-F-105, CAFM-REQ-F-106, CAFM-REQ-F-107_
-  - _Rules: CAFM-BR-105, CAFM-BR-107, CAFM-BR-108, CAFM-BR-109, CAFM-BR-110, CAFM-BR-111, CAFM-BR-112_
-  - _After: CAFM-C10-T1_
-- [ ] CAFM-C10-T3 [business-rules] Implement error handling and messages
+  - _Requirements: CADFM-REQ-F-088, CADFM-REQ-F-089, CADFM-REQ-F-091_
+  - _Rules: CADFM-BR-088, CADFM-BR-089, CADFM-BR-091, CADFM-BR-092_
+  - _After: CADFM-C12-T1_
+- [ ] CADFM-C12-T3 [business-rules] Implement error handling and messages
   - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-108_
-  - _Rules: CAFM-BR-113, CAFM-BR-114_
-  - _After: CAFM-C10-T1_
-- [ ] CAFM-C10-T4 [api] Build the services behind the screens
-  - CAFM-BR-106: Use keyset (cursor) pagination over the account's authorizations in newest-first order. For a forward page, start after the last authorization key shown, or from the beginning when there is none. Keep the cursor in session state, not as a page offset.
-  - CAFM-BR-108: For the next page, fetch up to 5 authorizations after the cursor and replace the list rows entirely, so rows from the previous page never remain. Fetch one more to work out whether a further page exists, and keep each page's first key so backward paging works.
-  - _Requirements: CAFM-REQ-F-102_
-  - _Rules: CAFM-BR-106_
-  - _After: CAFM-C10-T1, CAFM-C10-T2, CAFM-C10-T3_
-- [ ] CAFM-C10-T5 [ui-modernization] Build the screen Pending authorizations (S-PENDING-AUTHS)
-  - To the prototype: ui-reference/index.html#/S-PENDING-AUTHS.
-  - table "Pending authorizations": Only a row's 'View details' action opens an authorization, so 'Invalid selection. Valid value is S' cannot arise; it is shown if a row without an authorization is opened. Previous is disabled on the first page and announces 'You are already at the top of the page...'; Next is disabled on the last page and announces 'You are already at the bottom of the page...'.
-  - _Requirements: CAFM-REQ-F-101, CAFM-REQ-F-102, CAFM-REQ-F-103, CAFM-REQ-F-104, CAFM-REQ-F-105, CAFM-REQ-F-106, CAFM-REQ-F-107, CAFM-REQ-F-108_
-  - _Rules: CAFM-BR-105, CAFM-BR-106, CAFM-BR-107, CAFM-BR-108, CAFM-BR-109, CAFM-BR-110, CAFM-BR-111, CAFM-BR-112, CAFM-BR-113, CAFM-BR-114_
-  - _After: CAFM-C10-T2, CAFM-C10-T3, CAFM-C10-T4_
-- [ ] CAFM-C10-T6 [test-generation] Write a test for every acceptance criterion
-  - 13 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-101, CAFM-REQ-F-102, CAFM-REQ-F-103, CAFM-REQ-F-104, CAFM-REQ-F-105, CAFM-REQ-F-106, CAFM-REQ-F-107, CAFM-REQ-F-108_
-  - _Criteria: CAFM-C10-AC-01, CAFM-C10-AC-02, CAFM-C10-AC-03, CAFM-C10-AC-04, CAFM-C10-AC-05, CAFM-C10-AC-06, CAFM-C10-AC-07, CAFM-C10-AC-08, CAFM-C10-AC-09, CAFM-C10-AC-10, CAFM-C10-AC-11, CAFM-C10-AC-12, CAFM-C10-AC-13_
-  - _After: CAFM-C10-T1, CAFM-C10-T2, CAFM-C10-T3, CAFM-C10-T4, CAFM-C10-T5_
-- [ ] CAFM-C10-T7 [compliance] Review the handling of card data, money
+  - _Requirements: CADFM-REQ-F-090_
+  - _Rules: CADFM-BR-090_
+  - _After: CADFM-C12-T1_
+- [ ] CADFM-C12-T4 [api] Build the services behind the screens
+  - CADFM-BR-094: Keyset pagination backward: keep the first authorization key of each page shown so paging back re-queries from that key, newest first, for up to five rows.
+  - CADFM-BR-097: Keyset pagination forward: query the five authorizations after the last key shown (plus one to know whether a further page exists); with no last key, start from the beginning.
+  - _Requirements: CADFM-REQ-F-095_
+  - _Rules: CADFM-BR-097_
+  - _After: CADFM-C12-T1, CADFM-C12-T2, CADFM-C12-T3_
+- [ ] CADFM-C12-T5 [ui-modernization] Build the screen Pending authorizations (S-AUTH-LIST)
+  - To the prototype: ui-reference/index.html#/S-AUTH-LIST.
+  - table "Pending authorizations"
+  - button "Previous page": On the first page the button is disabled and announces 'You are already at the top of the page...'
+  - button "Next page": On the last page the button is disabled and announces 'You are already at the bottom of the page...'
+  - _Requirements: CADFM-REQ-F-088, CADFM-REQ-F-089, CADFM-REQ-F-090, CADFM-REQ-F-091, CADFM-REQ-F-092, CADFM-REQ-F-093, CADFM-REQ-F-094, CADFM-REQ-F-095, CADFM-REQ-F-096, CADFM-REQ-F-097_
+  - _Rules: CADFM-BR-088, CADFM-BR-089, CADFM-BR-090, CADFM-BR-091, CADFM-BR-092, CADFM-BR-093, CADFM-BR-094, CADFM-BR-095, CADFM-BR-096, CADFM-BR-097, CADFM-BR-098, CADFM-BR-099_
+  - _After: CADFM-C12-T2, CADFM-C12-T3, CADFM-C12-T4_
+- [ ] CADFM-C12-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 10 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CADFM-C12.json: 10 cases, 1 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-088, CADFM-REQ-F-089, CADFM-REQ-F-090, CADFM-REQ-F-091, CADFM-REQ-F-092, CADFM-REQ-F-093, CADFM-REQ-F-094, CADFM-REQ-F-095, CADFM-REQ-F-096, CADFM-REQ-F-097_
+  - _Criteria: CADFM-C12-AC-01, CADFM-C12-AC-02, CADFM-C12-AC-03, CADFM-C12-AC-04, CADFM-C12-AC-05, CADFM-C12-AC-06, CADFM-C12-AC-07, CADFM-C12-AC-08, CADFM-C12-AC-09, CADFM-C12-AC-10_
+  - _Golden cases: CADFM-C12-GD-01, CADFM-C12-GD-02, CADFM-C12-GD-03, CADFM-C12-GD-04, CADFM-C12-GD-05, CADFM-C12-GD-06, CADFM-C12-GD-07, CADFM-C12-GD-08, CADFM-C12-GD-09, CADFM-C12-GD-10_
+  - _After: CADFM-C12-T1, CADFM-C12-T2, CADFM-C12-T3, CADFM-C12-T4, CADFM-C12-T5_
+- [ ] CADFM-C12-T7 [compliance] Review the handling of card data, money
   - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-101, CAFM-REQ-F-102, CAFM-REQ-F-103, CAFM-REQ-F-104, CAFM-REQ-F-105, CAFM-REQ-F-106, CAFM-REQ-F-107, CAFM-REQ-F-108_
-  - _After: CAFM-C10-T1, CAFM-C10-T2, CAFM-C10-T3, CAFM-C10-T4, CAFM-C10-T5_
+  - _Requirements: CADFM-REQ-F-088, CADFM-REQ-F-089, CADFM-REQ-F-090, CADFM-REQ-F-091, CADFM-REQ-F-092, CADFM-REQ-F-093, CADFM-REQ-F-094, CADFM-REQ-F-095, CADFM-REQ-F-096, CADFM-REQ-F-097_
+  - _After: CADFM-C12-T1, CADFM-C12-T2, CADFM-C12-T3, CADFM-C12-T4, CADFM-C12-T5_
 
-## CAFM-C11 Select an authorization for detail (draft)
+## CADFM-C13 View an authorization's details (draft)
 
-- [ ] CAFM-C11-T1 [data] Model the data the capability reads and writes
-  - File records: CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
+**Order of replacement:** 107 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] CADFM-C13-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y, CVACT03Y, CVCUS01Y (see data-contracts.md).
   - Working records it passes or builds: CIPAUDTY, CIPAUSMY, COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CVACT02Y.
-  - _Requirements: CAFM-REQ-F-109, CAFM-REQ-F-110, CAFM-REQ-F-111_
-- [ ] CAFM-C11-T2 [business-rules] Implement the business rules
+  - _Requirements: CADFM-REQ-F-098, CADFM-REQ-F-099, CADFM-REQ-F-100, CADFM-REQ-F-101, CADFM-REQ-F-102, CADFM-REQ-F-103, CADFM-REQ-F-104, CADFM-REQ-F-105, CADFM-REQ-F-106, CADFM-REQ-F-107, CADFM-REQ-F-108, CADFM-REQ-F-109, CADFM-REQ-F-110, CADFM-REQ-F-111, CADFM-REQ-F-112, CADFM-REQ-F-113_
+- [ ] CADFM-C13-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: CAFM-REQ-F-109, CAFM-REQ-F-110, CAFM-REQ-F-111_
-  - _Rules: CAFM-BR-115, CAFM-BR-116, CAFM-BR-117_
-  - _After: CAFM-C11-T1_
-- [ ] CAFM-C11-T3 [ui-modernization] Build the screen Pending authorizations (S-PENDING-AUTHS)
-  - To the prototype: ui-reference/index.html#/S-PENDING-AUTHS.
-  - table "Pending authorizations": Only a row's 'View details' action opens an authorization, so 'Invalid selection. Valid value is S' cannot arise; it is shown if a row without an authorization is opened. Previous is disabled on the first page and announces 'You are already at the top of the page...'; Next is disabled on the last page and announces 'You are already at the bottom of the page...'.
-  - _Requirements: CAFM-REQ-F-109, CAFM-REQ-F-110, CAFM-REQ-F-111_
-  - _Rules: CAFM-BR-115, CAFM-BR-116, CAFM-BR-117_
-  - _After: CAFM-C11-T2_
-- [ ] CAFM-C11-T4 [test-generation] Write a test for every acceptance criterion
-  - 4 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-109, CAFM-REQ-F-110, CAFM-REQ-F-111_
-  - _Criteria: CAFM-C11-AC-01, CAFM-C11-AC-02, CAFM-C11-AC-03, CAFM-C11-AC-04_
-  - _After: CAFM-C11-T1, CAFM-C11-T2, CAFM-C11-T3_
-- [ ] CAFM-C11-T5 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-109, CAFM-REQ-F-110, CAFM-REQ-F-111_
-  - _After: CAFM-C11-T1, CAFM-C11-T2, CAFM-C11-T3_
-
-## CAFM-C12 View authorization detail and mark fraud (draft)
-
-- [ ] CAFM-C12-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y.
-  - _Requirements: CAFM-REQ-F-112, CAFM-REQ-F-113, CAFM-REQ-F-114_
-- [ ] CAFM-C12-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CAFM-REQ-F-114_
-  - _Rules: CAFM-BR-120_
-  - _After: CAFM-C12-T1_
-- [ ] CAFM-C12-T3 [business-rules] Implement error handling and messages
+  - _Requirements: CADFM-REQ-F-098, CADFM-REQ-F-099, CADFM-REQ-F-100, CADFM-REQ-F-102, CADFM-REQ-F-104_
+  - _Rules: CADFM-BR-076, CADFM-BR-100, CADFM-BR-101, CADFM-BR-102, CADFM-BR-104, CADFM-BR-106_
+  - _After: CADFM-C13-T1_
+- [ ] CADFM-C13-T3 [business-rules] Implement error handling and messages
   - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-112, CAFM-REQ-F-113_
-  - _Rules: CAFM-BR-118, CAFM-BR-119_
-  - _After: CAFM-C12-T1_
-- [ ] CAFM-C12-T4 [ui-modernization] Build the screen Authorization details (S-AUTH-DETAIL)
+  - _Requirements: CADFM-REQ-F-105, CADFM-REQ-F-106, CADFM-REQ-F-101, CADFM-REQ-F-107, CADFM-REQ-F-108, CADFM-REQ-F-109, CADFM-REQ-F-110, CADFM-REQ-F-111, CADFM-REQ-F-112_
+  - _Rules: CADFM-BR-103, CADFM-BR-107, CADFM-BR-108, CADFM-BR-109, CADFM-BR-110, CADFM-BR-111, CADFM-BR-112, CADFM-BR-113, CADFM-BR-114_
+  - _After: CADFM-C13-T1_
+- [ ] CADFM-C13-T4 [api] Build the services behind the screens
+  - CADFM-BR-105: Pending authorizations are stored in two levels, a summary per account and the individual authorizations under it. Retrieval is a keyed lookup: first the account's summary by account id, then, only when the summary exists, the authorization under that account by its authorization key. Expose it as one 'get authorization (account id, authorization key)' query that returns not-found when either level is missing and a coded error for any other failure.
+  - _Requirements: CADFM-REQ-F-103_
+  - _Rules: CADFM-BR-105_
+  - _After: CADFM-C13-T1, CADFM-C13-T2, CADFM-C13-T3_
+- [ ] CADFM-C13-T5 [ui-modernization] Build the screen Pending authorizations (S-AUTH-LIST)
+  - To the prototype: ui-reference/index.html#/S-AUTH-LIST.
+  - link "View details": Only a row that holds an authorization can be opened; the legacy 'Invalid selection. Valid value is S' cannot occur because there is no selection code to type.
+  - _Requirements: CADFM-REQ-F-098, CADFM-REQ-F-099, CADFM-REQ-F-100, CADFM-REQ-F-113_
+  - _Rules: CADFM-BR-076, CADFM-BR-100, CADFM-BR-101, CADFM-BR-102, CADFM-BR-115_
+  - _After: CADFM-C13-T2, CADFM-C13-T3, CADFM-C13-T4_
+- [ ] CADFM-C13-T6 [ui-modernization] Build the screen Authorization details (S-AUTH-DETAIL)
   - To the prototype: ui-reference/index.html#/S-AUTH-DETAIL.
-  - display "Response"
-  - display "Reason"
-  - button "Mark as fraud / Remove fraud mark"
-  - _Requirements: CAFM-REQ-F-112, CAFM-REQ-F-113, CAFM-REQ-F-114_
-  - _Rules: CAFM-BR-118, CAFM-BR-119, CAFM-BR-120_
-  - _After: CAFM-C12-T2, CAFM-C12-T3_
-- [ ] CAFM-C12-T5 [test-generation] Write a test for every acceptance criterion
-  - 6 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-112, CAFM-REQ-F-113, CAFM-REQ-F-114_
-  - _Criteria: CAFM-C12-AC-01, CAFM-C12-AC-02, CAFM-C12-AC-03, CAFM-C12-AC-04, CAFM-C12-AC-05, CAFM-C12-AC-06_
-  - _After: CAFM-C12-T1, CAFM-C12-T2, CAFM-C12-T3, CAFM-C12-T4_
-- [ ] CAFM-C12-T6 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-112, CAFM-REQ-F-113, CAFM-REQ-F-114_
-  - _After: CAFM-C12-T1, CAFM-C12-T2, CAFM-C12-T3, CAFM-C12-T4_
-
-## CAFM-C13 View pending authorization details (draft)
-
-- [ ] CAFM-C13-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y.
-  - _Requirements: CAFM-REQ-F-115, CAFM-REQ-F-116, CAFM-REQ-F-117, CAFM-REQ-F-118, CAFM-REQ-F-119, CAFM-REQ-F-120, CAFM-REQ-F-121, CAFM-REQ-F-122, CAFM-REQ-F-123, CAFM-REQ-F-124, CAFM-REQ-F-125, CAFM-REQ-F-126_
-- [ ] CAFM-C13-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CAFM-REQ-F-115, CAFM-REQ-F-121, CAFM-REQ-F-122_
-  - _Rules: CAFM-BR-121, CAFM-BR-122, CAFM-BR-123, CAFM-BR-129, CAFM-BR-130_
-  - _After: CAFM-C13-T1_
-- [ ] CAFM-C13-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-124, CAFM-REQ-F-125, CAFM-REQ-F-126, CAFM-REQ-F-116, CAFM-REQ-F-117, CAFM-REQ-F-118, CAFM-REQ-F-119, CAFM-REQ-F-120_
-  - _Rules: CAFM-BR-124, CAFM-BR-125, CAFM-BR-126, CAFM-BR-127, CAFM-BR-128, CAFM-BR-132, CAFM-BR-133, CAFM-BR-134_
-  - _After: CAFM-C13-T1_
-- [ ] CAFM-C13-T4 [api] Build the services behind the screens
-  - CAFM-BR-131: Retrieval is a two-step keyed lookup: first fetch the account's pending authorization summary by account id, and only if it exists fetch the authorization detail belonging to that account whose key equals the selected authorization key. A detail must never be returned without its parent summary, and lookup by key alone (ignoring the account) is not allowed. 'Not found' at either step is a normal outcome, not an error.
-  - _Requirements: CAFM-REQ-F-123_
-  - _Rules: CAFM-BR-131_
-  - _After: CAFM-C13-T1, CAFM-C13-T2, CAFM-C13-T3_
-- [ ] CAFM-C13-T5 [ui-modernization] Build the screen Authorization details (S-AUTH-DETAIL)
-  - To the prototype: ui-reference/index.html#/S-AUTH-DETAIL.
-  - message "Authorization could not be shown": If the account is not numeric or no authorization is selected, details are left blank and the user is sent back to choose an authorization from the list. System errors: ' System error while reading Auth Summary: Code:<code>', ' System error while reading Auth Details: Code:<code>', ' System error while reading next Auth: Code:<code>'.
+  - message "Status message": Unsupported key (anything other than Refresh, Back, Mark/Remove fraud or Next authorization): the selected authorization is reloaded, the invalid-key message is shown and the screen redisplayed. No account or no authorization selected: details stay blank and nothing is read. Read errors: ' System error while reading Auth Summary: Code:<code>', ' System error while reading Auth Details: Code:<code>', ' System error while reading next Auth: Code:<code>'.
+  - button "Refresh"
+  - display "Fraud status"
   - display "Card number"
   - display "Date"
   - display "Time"
   - display "Amount"
-  - display "Authorization code"
-  - display "Card expiry"
-  - display "Fraud status"
-  - display "POS entry mode"
-  - display "Source"
-  - display "Merchant category code"
+  - display "Response"
+  - display "Reason"
+  - display "Processing code"
   - display "Authorization type"
   - display "Transaction ID"
   - display "Match status"
+  - display "POS entry mode"
+  - display "Source"
+  - display "Merchant category code"
+  - display "Card expiry"
   - display "Merchant name"
   - display "Merchant ID"
-  - display "City"
-  - display "State"
-  - display "ZIP"
-  - button "Refresh"
-  - _Requirements: CAFM-REQ-F-115, CAFM-REQ-F-116, CAFM-REQ-F-117, CAFM-REQ-F-118, CAFM-REQ-F-119, CAFM-REQ-F-120, CAFM-REQ-F-121, CAFM-REQ-F-122, CAFM-REQ-F-123, CAFM-REQ-F-124, CAFM-REQ-F-125, CAFM-REQ-F-126_
-  - _Rules: CAFM-BR-121, CAFM-BR-122, CAFM-BR-123, CAFM-BR-124, CAFM-BR-125, CAFM-BR-126, CAFM-BR-127, CAFM-BR-128, CAFM-BR-129, CAFM-BR-130, CAFM-BR-131, CAFM-BR-132, CAFM-BR-133, CAFM-BR-134_
-  - _After: CAFM-C13-T2, CAFM-C13-T3, CAFM-C13-T4_
-- [ ] CAFM-C13-T6 [test-generation] Write a test for every acceptance criterion
-  - 15 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-115, CAFM-REQ-F-116, CAFM-REQ-F-117, CAFM-REQ-F-118, CAFM-REQ-F-119, CAFM-REQ-F-120, CAFM-REQ-F-121, CAFM-REQ-F-122, CAFM-REQ-F-123, CAFM-REQ-F-124, CAFM-REQ-F-125, CAFM-REQ-F-126_
-  - _Criteria: CAFM-C13-AC-01, CAFM-C13-AC-02, CAFM-C13-AC-03, CAFM-C13-AC-04, CAFM-C13-AC-05, CAFM-C13-AC-06, CAFM-C13-AC-07, CAFM-C13-AC-08, CAFM-C13-AC-09, CAFM-C13-AC-10, CAFM-C13-AC-11, CAFM-C13-AC-12, CAFM-C13-AC-13, CAFM-C13-AC-14, CAFM-C13-AC-15_
-  - _After: CAFM-C13-T1, CAFM-C13-T2, CAFM-C13-T3, CAFM-C13-T4, CAFM-C13-T5_
-- [ ] CAFM-C13-T7 [compliance] Review the handling of card data, money
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-115, CAFM-REQ-F-116, CAFM-REQ-F-117, CAFM-REQ-F-118, CAFM-REQ-F-119, CAFM-REQ-F-120, CAFM-REQ-F-121, CAFM-REQ-F-122, CAFM-REQ-F-123, CAFM-REQ-F-124, CAFM-REQ-F-125, CAFM-REQ-F-126_
-  - _After: CAFM-C13-T1, CAFM-C13-T2, CAFM-C13-T3, CAFM-C13-T4, CAFM-C13-T5_
-
-## CAFM-C14 Navigate the authorization detail screen (draft)
-
-- [ ] CAFM-C14-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y.
-  - _Requirements: CAFM-REQ-F-127, CAFM-REQ-F-128, CAFM-REQ-F-129, CAFM-REQ-F-130, CAFM-REQ-F-131, CAFM-REQ-F-132_
-- [ ] CAFM-C14-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CAFM-REQ-F-128, CAFM-REQ-F-129, CAFM-REQ-F-130, CAFM-REQ-F-132_
-  - _Rules: CAFM-BR-136, CAFM-BR-137, CAFM-BR-138, CAFM-BR-139, CAFM-BR-141, CAFM-BR-142_
-  - _After: CAFM-C14-T1_
-- [ ] CAFM-C14-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-131_
-  - _Rules: CAFM-BR-140_
-  - _After: CAFM-C14-T1_
-- [ ] CAFM-C14-T4 [api] Build the services behind the screens
-  - CAFM-BR-135: The detail view can only be reached with an account and a selected authorization supplied by the pending authorization list. If it is opened directly without that context (e.g. a deep link or a fresh session), the application must redirect the user to the pending authorization list instead of showing an empty detail page.
-  - _Requirements: CAFM-REQ-F-127_
-  - _Rules: CAFM-BR-135_
-  - _After: CAFM-C14-T1, CAFM-C14-T2, CAFM-C14-T3_
-- [ ] CAFM-C14-T5 [ui-modernization] Build the screen Authorization details (S-AUTH-DETAIL)
-  - To the prototype: ui-reference/index.html#/S-AUTH-DETAIL.
-  - message "Authorization could not be shown": If the account is not numeric or no authorization is selected, details are left blank and the user is sent back to choose an authorization from the list. System errors: ' System error while reading Auth Summary: Code:<code>', ' System error while reading Auth Details: Code:<code>', ' System error while reading next Auth: Code:<code>'.
-  - message "Shortcut not available": Unsupported shortcut: 'Invalid key pressed. Please see below...' — use Refresh, Next authorization, Mark/Remove fraud or Back.
-  - button "Next authorization"
-  - link "Back to pending authorizations"
-  - _Requirements: CAFM-REQ-F-127, CAFM-REQ-F-128, CAFM-REQ-F-129, CAFM-REQ-F-130, CAFM-REQ-F-131, CAFM-REQ-F-132_
-  - _Rules: CAFM-BR-135, CAFM-BR-136, CAFM-BR-137, CAFM-BR-138, CAFM-BR-139, CAFM-BR-140, CAFM-BR-141, CAFM-BR-142_
-  - _After: CAFM-C14-T2, CAFM-C14-T3, CAFM-C14-T4_
-- [ ] CAFM-C14-T6 [test-generation] Write a test for every acceptance criterion
-  - 8 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-127, CAFM-REQ-F-128, CAFM-REQ-F-129, CAFM-REQ-F-130, CAFM-REQ-F-131, CAFM-REQ-F-132_
-  - _Criteria: CAFM-C14-AC-01, CAFM-C14-AC-02, CAFM-C14-AC-03, CAFM-C14-AC-04, CAFM-C14-AC-05, CAFM-C14-AC-06, CAFM-C14-AC-07, CAFM-C14-AC-08_
-  - _After: CAFM-C14-T1, CAFM-C14-T2, CAFM-C14-T3, CAFM-C14-T4, CAFM-C14-T5_
-- [ ] CAFM-C14-T7 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-127, CAFM-REQ-F-128, CAFM-REQ-F-129, CAFM-REQ-F-130, CAFM-REQ-F-131, CAFM-REQ-F-132_
-  - _After: CAFM-C14-T1, CAFM-C14-T2, CAFM-C14-T3, CAFM-C14-T4, CAFM-C14-T5_
-
-## CAFM-C15 Mark or unmark an authorization as fraud (draft)
-
-- [ ] CAFM-C15-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y.
-  - _Requirements: CAFM-REQ-F-133, CAFM-REQ-F-134, CAFM-REQ-F-135, CAFM-REQ-F-136, CAFM-REQ-F-137, CAFM-REQ-F-138, CAFM-REQ-N-003, CAFM-REQ-F-139, CAFM-REQ-F-140, CAFM-REQ-F-141_
-- [ ] CAFM-C15-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CAFM-REQ-F-133, CAFM-REQ-F-134, CAFM-REQ-F-136, CAFM-REQ-F-137, CAFM-REQ-F-138, CAFM-REQ-F-141_
-  - _Rules: CAFM-BR-143, CAFM-BR-144, CAFM-BR-145, CAFM-BR-146, CAFM-BR-147, CAFM-BR-148, CAFM-BR-149, CAFM-BR-150, CAFM-BR-151, CAFM-BR-156_
-  - _After: CAFM-C15-T1_
-- [ ] CAFM-C15-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-N-003, CAFM-REQ-F-139, CAFM-REQ-F-140_
-  - _Rules: CAFM-BR-152, CAFM-BR-153, CAFM-BR-154, CAFM-BR-155_
-  - _After: CAFM-C15-T1_
-- [ ] CAFM-C15-T4 [api] Build the services behind the screens
-  - CAFM-BR-147: Marking or unmarking fraud calls a separate fraud-recording service, passing the full authorization, account number, customer number and the requested action ('F' or 'R'). The service stamps today's date (MM/DD/YY) as the fraud report date on the authorization it returns and reports success or failure with a message. This call and the save of the authorization record must run in one transaction (or an equivalent saga with compensation) so both commit or both roll back.
-  - _Requirements: CAFM-REQ-F-135_
-  - _Rules: CAFM-BR-147_
-  - _After: CAFM-C15-T1, CAFM-C15-T2, CAFM-C15-T3_
-- [ ] CAFM-C15-T5 [ui-modernization] Build the screen Authorization details (S-AUTH-DETAIL)
-  - To the prototype: ui-reference/index.html#/S-AUTH-DETAIL.
-  - button "Mark as fraud / Remove fraud mark"
-  - dialog "Confirm fraud action"
-  - message "Fraud action result"
-  - _Requirements: CAFM-REQ-F-133, CAFM-REQ-F-134, CAFM-REQ-F-135, CAFM-REQ-F-136, CAFM-REQ-F-137, CAFM-REQ-F-138, CAFM-REQ-N-003, CAFM-REQ-F-139, CAFM-REQ-F-140, CAFM-REQ-F-141_
-  - _Rules: CAFM-BR-143, CAFM-BR-144, CAFM-BR-145, CAFM-BR-146, CAFM-BR-147, CAFM-BR-148, CAFM-BR-149, CAFM-BR-150, CAFM-BR-151, CAFM-BR-152, CAFM-BR-153, CAFM-BR-154, CAFM-BR-155, CAFM-BR-156_
-  - _After: CAFM-C15-T2, CAFM-C15-T3, CAFM-C15-T4_
-- [ ] CAFM-C15-T6 [test-generation] Write a test for every acceptance criterion
-  - 17 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-133, CAFM-REQ-F-134, CAFM-REQ-F-135, CAFM-REQ-F-136, CAFM-REQ-F-137, CAFM-REQ-F-138, CAFM-REQ-N-003, CAFM-REQ-F-139, CAFM-REQ-F-140, CAFM-REQ-F-141_
-  - _Criteria: CAFM-C15-AC-01, CAFM-C15-AC-02, CAFM-C15-AC-03, CAFM-C15-AC-04, CAFM-C15-AC-05, CAFM-C15-AC-06, CAFM-C15-AC-07, CAFM-C15-AC-08, CAFM-C15-AC-09, CAFM-C15-AC-10, CAFM-C15-AC-11, CAFM-C15-AC-12, CAFM-C15-AC-13, CAFM-C15-AC-14, CAFM-C15-AC-15, CAFM-C15-AC-16, CAFM-C15-AC-17_
-  - _After: CAFM-C15-T1, CAFM-C15-T2, CAFM-C15-T3, CAFM-C15-T4, CAFM-C15-T5_
-- [ ] CAFM-C15-T7 [compliance] Review the handling of audit, card data, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-133, CAFM-REQ-F-134, CAFM-REQ-F-135, CAFM-REQ-F-136, CAFM-REQ-F-137, CAFM-REQ-F-138, CAFM-REQ-N-003, CAFM-REQ-F-139, CAFM-REQ-F-140, CAFM-REQ-F-141_
-  - _After: CAFM-C15-T1, CAFM-C15-T2, CAFM-C15-T3, CAFM-C15-T4, CAFM-C15-T5_
-
-## CAFM-C16 Record fraud action in the fraud register (draft)
-
-- [ ] CAFM-C16-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: CIPAUDTY.
-  - _Requirements: CAFM-REQ-F-142, CAFM-REQ-F-143, CAFM-REQ-F-144, CAFM-REQ-F-145, CAFM-REQ-F-146_
-- [ ] CAFM-C16-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CAFM-REQ-F-143, CAFM-REQ-F-144_
-  - _Rules: CAFM-BR-158, CAFM-BR-159_
-  - _After: CAFM-C16-T1_
-- [ ] CAFM-C16-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-145, CAFM-REQ-F-146_
-  - _Rules: CAFM-BR-160, CAFM-BR-161_
-  - _After: CAFM-C16-T1_
-- [ ] CAFM-C16-T4 [api] Build the services behind the screens
-  - CAFM-BR-157: The pending authorization stores its time in complemented form (999999999 minus the time) so newest sorts first. The fraud register needs the real timestamp, so the new application must convert back (999999999 minus the stored value) and combine it with the original authorization date. Card number plus that timestamp is the unique key of a fraud record; if the new data model stores the real time directly, the conversion goes away but the key must stay the same.
-  - _Requirements: CAFM-REQ-F-142_
-  - _Rules: CAFM-BR-157_
-  - _After: CAFM-C16-T1, CAFM-C16-T2, CAFM-C16-T3_
-- [ ] CAFM-C16-T5 [ui-modernization] Build the screen Authorization details (S-AUTH-DETAIL)
-  - To the prototype: ui-reference/index.html#/S-AUTH-DETAIL.
-  - dialog "Confirm fraud action"
-  - message "Fraud action result"
-  - _Requirements: CAFM-REQ-F-142, CAFM-REQ-F-143, CAFM-REQ-F-144, CAFM-REQ-F-145, CAFM-REQ-F-146_
-  - _Rules: CAFM-BR-157, CAFM-BR-158, CAFM-BR-159, CAFM-BR-160, CAFM-BR-161_
-  - _After: CAFM-C16-T2, CAFM-C16-T3, CAFM-C16-T4_
-- [ ] CAFM-C16-T6 [test-generation] Write a test for every acceptance criterion
-  - 5 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-142, CAFM-REQ-F-143, CAFM-REQ-F-144, CAFM-REQ-F-145, CAFM-REQ-F-146_
-  - _Criteria: CAFM-C16-AC-01, CAFM-C16-AC-02, CAFM-C16-AC-03, CAFM-C16-AC-04, CAFM-C16-AC-05_
-  - _After: CAFM-C16-T1, CAFM-C16-T2, CAFM-C16-T3, CAFM-C16-T4, CAFM-C16-T5_
-- [ ] CAFM-C16-T7 [compliance] Review the handling of audit, card data, personal data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-142, CAFM-REQ-F-143, CAFM-REQ-F-144, CAFM-REQ-F-145, CAFM-REQ-F-146_
-  - _After: CAFM-C16-T1, CAFM-C16-T2, CAFM-C16-T3, CAFM-C16-T4, CAFM-C16-T5_
-
-## CAFM-C17 Unload the pending authorization database (draft)
-
-- [ ] CAFM-C17-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, IMSFUNCS, PADFLPCB, PASFLPCB, PAUTBPCB.
-  - _Requirements: CAFM-REQ-F-147, CAFM-REQ-F-148, CAFM-REQ-F-149, CAFM-REQ-F-150, CAFM-REQ-F-151, CAFM-REQ-F-152, CAFM-REQ-F-153, CAFM-REQ-F-154, CAFM-REQ-F-155_
-- [ ] CAFM-C17-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CAFM-REQ-F-149_
-  - _Rules: CAFM-BR-164_
-  - _After: CAFM-C17-T1_
-- [ ] CAFM-C17-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-153, CAFM-REQ-F-154, CAFM-REQ-F-155_
-  - _Rules: CAFM-BR-168, CAFM-BR-169, CAFM-BR-170, CAFM-BR-171_
-  - _After: CAFM-C17-T1_
-- [ ] CAFM-C17-T4 [api] Build the scheduled job
-  - CAFM-BR-162: Needs a scheduled full-database export of pending authorizations that reads the live data without locking out online users, writes a new variable-length extract (records up to 27990 bytes) under a fixed name, and removes the extract if the job fails so no partial file is left registered as complete.
-  - CAFM-BR-163: The export walks all account summaries in storage order and, for each with a numeric account id, writes the summary and then all its details, so every detail follows its parent summary in the output. In a relational model this is an ordered scan of summaries joined to their details.
-  - CAFM-BR-165: Reaching the end of the summaries is the normal finish of the export, not an error; the job completes successfully.
-  - CAFM-BR-166: For each exported summary, every detail belonging to that account is read in turn and each successfully read detail is written to the detail export file.
-  - CAFM-BR-167: Running out of details for a summary is normal: log 'CHILD SEG FLAG GE : Y', reset the per-summary state and move on to the next summary. It must not be treated as an error or stop the job.
-  - _Requirements: CAFM-REQ-F-147, CAFM-REQ-F-148, CAFM-REQ-F-150, CAFM-REQ-F-151, CAFM-REQ-F-152_
-  - _Rules: CAFM-BR-162, CAFM-BR-163, CAFM-BR-165, CAFM-BR-166, CAFM-BR-167_
-  - _After: CAFM-C17-T1, CAFM-C17-T2, CAFM-C17-T3_
-- [ ] CAFM-C17-T5 [test-generation] Write a test for every acceptance criterion
-  - 10 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-147, CAFM-REQ-F-148, CAFM-REQ-F-149, CAFM-REQ-F-150, CAFM-REQ-F-151, CAFM-REQ-F-152, CAFM-REQ-F-153, CAFM-REQ-F-154, CAFM-REQ-F-155_
-  - _Criteria: CAFM-C17-AC-01, CAFM-C17-AC-02, CAFM-C17-AC-03, CAFM-C17-AC-04, CAFM-C17-AC-05, CAFM-C17-AC-06, CAFM-C17-AC-07, CAFM-C17-AC-08, CAFM-C17-AC-09, CAFM-C17-AC-10_
-  - _After: CAFM-C17-T1, CAFM-C17-T2, CAFM-C17-T3, CAFM-C17-T4_
-- [ ] CAFM-C17-T6 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-147, CAFM-REQ-F-148, CAFM-REQ-F-149, CAFM-REQ-F-150, CAFM-REQ-F-151, CAFM-REQ-F-152, CAFM-REQ-F-153, CAFM-REQ-F-154, CAFM-REQ-F-155_
-  - _After: CAFM-C17-T1, CAFM-C17-T2, CAFM-C17-T3, CAFM-C17-T4_
-
-## CAFM-C18 Load pending authorizations into the database (draft)
-
-- [ ] CAFM-C18-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, IMSFUNCS, PAUTBPCB.
-  - _Requirements: CAFM-REQ-F-156, CAFM-REQ-F-157, CAFM-REQ-F-158, CAFM-REQ-F-159, CAFM-REQ-F-160, CAFM-REQ-F-161, CAFM-REQ-F-162, CAFM-REQ-F-163, CAFM-REQ-F-164, CAFM-REQ-F-165_
-- [ ] CAFM-C18-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CAFM-REQ-F-158, CAFM-REQ-F-159_
-  - _Rules: CAFM-BR-175, CAFM-BR-176_
-  - _After: CAFM-C18-T1_
-- [ ] CAFM-C18-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-160, CAFM-REQ-F-161, CAFM-REQ-F-162, CAFM-REQ-F-163, CAFM-REQ-F-164, CAFM-REQ-F-165_
-  - _Rules: CAFM-BR-177, CAFM-BR-178, CAFM-BR-179, CAFM-BR-180_
-  - _After: CAFM-C18-T1_
-- [ ] CAFM-C18-T4 [api] Build the scheduled job
-  - CAFM-BR-172: Needs a scheduled load job that takes two input files, the summary file (AWS.M2.CARDDEMO.PAUTDB.ROOT.FILEO) and the detail file (AWS.M2.CARDDEMO.PAUTDB.CHILD.FILEO), and inserts their contents into the live pending authorization store while it stays available to other users.
-  - CAFM-BR-173: The load runs in two passes: the whole summary file to its end, then the whole detail file to its end. Details are never processed before all summaries are in, so each detail can find its parent.
-  - CAFM-BR-174: Same two-pass order: details are attached to their summary by account ID only after every summary has been loaded. In a relational model this is the parent table loaded before the child table, with the account ID as the foreign key.
-  - _Requirements: CAFM-REQ-F-156, CAFM-REQ-F-157_
-  - _Rules: CAFM-BR-172, CAFM-BR-173, CAFM-BR-174_
-  - _After: CAFM-C18-T1, CAFM-C18-T2, CAFM-C18-T3_
-- [ ] CAFM-C18-T5 [test-generation] Write a test for every acceptance criterion
-  - 12 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-156, CAFM-REQ-F-157, CAFM-REQ-F-158, CAFM-REQ-F-159, CAFM-REQ-F-160, CAFM-REQ-F-161, CAFM-REQ-F-162, CAFM-REQ-F-163, CAFM-REQ-F-164, CAFM-REQ-F-165_
-  - _Criteria: CAFM-C18-AC-01, CAFM-C18-AC-02, CAFM-C18-AC-03, CAFM-C18-AC-04, CAFM-C18-AC-05, CAFM-C18-AC-06, CAFM-C18-AC-07, CAFM-C18-AC-08, CAFM-C18-AC-09, CAFM-C18-AC-10, CAFM-C18-AC-11, CAFM-C18-AC-12_
-  - _After: CAFM-C18-T1, CAFM-C18-T2, CAFM-C18-T3, CAFM-C18-T4_
-- [ ] CAFM-C18-T6 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-156, CAFM-REQ-F-157, CAFM-REQ-F-158, CAFM-REQ-F-159, CAFM-REQ-F-160, CAFM-REQ-F-161, CAFM-REQ-F-162, CAFM-REQ-F-163, CAFM-REQ-F-164, CAFM-REQ-F-165_
-  - _After: CAFM-C18-T1, CAFM-C18-T2, CAFM-C18-T3, CAFM-C18-T4_
-
-## CAFM-C19 Load pending authorization summaries (draft)
-
-- [ ] CAFM-C19-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, IMSFUNCS, PAUTBPCB.
-  - _Requirements: CAFM-REQ-F-166, CAFM-REQ-F-167, CAFM-REQ-F-168, CAFM-REQ-F-169_
-- [ ] CAFM-C19-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CAFM-REQ-F-166, CAFM-REQ-F-167_
-  - _Rules: CAFM-BR-181_
-  - _After: CAFM-C19-T1_
-- [ ] CAFM-C19-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-168, CAFM-REQ-F-169_
-  - _Rules: CAFM-BR-182, CAFM-BR-183_
-  - _After: CAFM-C19-T1_
-- [ ] CAFM-C19-T4 [api] Build the scheduled job
-  - Expose the rules as the service the screens call.
-  - _Requirements: CAFM-REQ-F-166, CAFM-REQ-F-167, CAFM-REQ-F-168, CAFM-REQ-F-169_
-  - _Rules: CAFM-BR-181, CAFM-BR-182, CAFM-BR-183_
-  - _After: CAFM-C19-T1, CAFM-C19-T2, CAFM-C19-T3_
-- [ ] CAFM-C19-T5 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-166, CAFM-REQ-F-167, CAFM-REQ-F-168, CAFM-REQ-F-169_
-  - _Criteria: CAFM-C19-AC-01, CAFM-C19-AC-02, CAFM-C19-AC-03_
-  - _After: CAFM-C19-T1, CAFM-C19-T2, CAFM-C19-T3, CAFM-C19-T4_
-- [ ] CAFM-C19-T6 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-166, CAFM-REQ-F-167, CAFM-REQ-F-168, CAFM-REQ-F-169_
-  - _After: CAFM-C19-T1, CAFM-C19-T2, CAFM-C19-T3, CAFM-C19-T4_
-
-## CAFM-C20 Unload all pending authorizations (draft)
-
-- [ ] CAFM-C20-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, IMSFUNCS, PAUTBPCB.
-  - _Requirements: CAFM-REQ-F-170, CAFM-REQ-F-171, CAFM-REQ-F-172, CAFM-REQ-F-173, CAFM-REQ-F-174, CAFM-REQ-F-175, CAFM-REQ-F-176, CAFM-REQ-F-177, CAFM-REQ-F-178, CAFM-REQ-F-179_
-- [ ] CAFM-C20-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: CAFM-REQ-F-170, CAFM-REQ-F-172, CAFM-REQ-F-174_
-  - _Rules: CAFM-BR-184, CAFM-BR-186, CAFM-BR-188_
-  - _After: CAFM-C20-T1_
-- [ ] CAFM-C20-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-176, CAFM-REQ-F-179_
-  - _Rules: CAFM-BR-190, CAFM-BR-193_
-  - _After: CAFM-C20-T1_
-- [ ] CAFM-C20-T4 [api] Build the scheduled job
-  - CAFM-BR-185: The export reads summaries one after another in storage order until there are none left, and finishes each summary (including its details) before moving to the next. A streaming or paged ordered scan is fine; loading everything into memory is not required.
-  - CAFM-BR-187: Each summary goes to the summary export file as its full 100-byte record image, unchanged, so the file can be reloaded as it is. If the new store changes the summary layout, an explicit fixed 100-byte export format must be defined to keep compatibility.
-  - CAFM-BR-189: End of summaries is the normal finish: close both export files and end the job successfully.
-  - CAFM-BR-191: Each detail goes to the detail export file as a 206-byte record: the parent account id (6-byte packed decimal) followed by the 200-byte detail image. The account prefix is what links each detail back to its summary on reload, so it must always be present.
-  - CAFM-BR-192: Running out of details for the current summary is normal: log 'CHILD SEG FLAG GE : ' with the end flag and continue with the next summary, without treating it as an error.
-  - _Requirements: CAFM-REQ-F-171, CAFM-REQ-F-173, CAFM-REQ-F-175, CAFM-REQ-F-177, CAFM-REQ-F-178_
-  - _Rules: CAFM-BR-185, CAFM-BR-187, CAFM-BR-189, CAFM-BR-191, CAFM-BR-192_
-  - _After: CAFM-C20-T1, CAFM-C20-T2, CAFM-C20-T3_
-- [ ] CAFM-C20-T5 [test-generation] Write a test for every acceptance criterion
-  - 10 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-F-170, CAFM-REQ-F-171, CAFM-REQ-F-172, CAFM-REQ-F-173, CAFM-REQ-F-174, CAFM-REQ-F-175, CAFM-REQ-F-176, CAFM-REQ-F-177, CAFM-REQ-F-178, CAFM-REQ-F-179_
-  - _Criteria: CAFM-C20-AC-01, CAFM-C20-AC-02, CAFM-C20-AC-03, CAFM-C20-AC-04, CAFM-C20-AC-05, CAFM-C20-AC-06, CAFM-C20-AC-07, CAFM-C20-AC-08, CAFM-C20-AC-09, CAFM-C20-AC-10_
-  - _After: CAFM-C20-T1, CAFM-C20-T2, CAFM-C20-T3, CAFM-C20-T4_
-- [ ] CAFM-C20-T6 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-F-170, CAFM-REQ-F-171, CAFM-REQ-F-172, CAFM-REQ-F-173, CAFM-REQ-F-174, CAFM-REQ-F-175, CAFM-REQ-F-176, CAFM-REQ-F-177, CAFM-REQ-F-178, CAFM-REQ-F-179_
-  - _After: CAFM-C20-T1, CAFM-C20-T2, CAFM-C20-T3, CAFM-C20-T4_
-
-## CAFM-C21 Run the unload jobs and manage unload files (draft)
-
-- [ ] CAFM-C21-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: CIPAUDTY, CIPAUSMY, IMSFUNCS, PAUTBPCB.
-  - _Requirements: CAFM-REQ-N-004, CAFM-REQ-N-005, CAFM-REQ-N-006, CAFM-REQ-F-180, CAFM-REQ-F-181, CAFM-REQ-F-182, CAFM-REQ-F-183_
-- [ ] CAFM-C21-T2 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: CAFM-REQ-F-182, CAFM-REQ-F-183_
-  - _Rules: CAFM-BR-199, CAFM-BR-200_
-  - _After: CAFM-C21-T1_
-- [ ] CAFM-C21-T3 [api] Build the scheduled job
-  - CAFM-BR-194: Needs a scheduled batch job running the summary-and-detail unload (DBUNLDGS in the legacy) with read-only, shared access to the pending authorization data and its index, so online use is not blocked while it runs.
-  - CAFM-BR-195: This job writes to two existing output files, the summary file (AWS.M2.CARDDEMO.PAUTDB.ROOT.GSAM) and the detail file (AWS.M2.CARDDEMO.PAUTDB.CHILD.GSAM). No other process may write to them during the run, and they are kept whether the job succeeds or fails, so downstream steps must check the job status before using them.
-  - CAFM-BR-196: Needs a second scheduled export job (PAUDBUNL in the legacy) that reads the pending authorization data and its index with shared, read-only access and writes summaries to the first output file and details to the second.
-  - CAFM-BR-197: The job creates a new summary export file (AWS.M2.CARDDEMO.PAUTDB.ROOT.FILEO) of fixed 100-byte records. It is published or registered only when the job succeeds and is deleted when the job fails, for example by writing to a temporary location and renaming it on success.
-  - CAFM-BR-198: The job creates a new detail export file (AWS.M2.CARDDEMO.PAUTDB.CHILD.FILEO) of fixed 206-byte records. It is published only when the job succeeds and deleted when the job fails, the same way as the summary file.
-  - _Requirements: CAFM-REQ-N-004, CAFM-REQ-N-005, CAFM-REQ-N-006, CAFM-REQ-F-180, CAFM-REQ-F-181_
-  - _Rules: CAFM-BR-194, CAFM-BR-195, CAFM-BR-196, CAFM-BR-197, CAFM-BR-198_
-  - _After: CAFM-C21-T1, CAFM-C21-T2_
-- [ ] CAFM-C21-T4 [test-generation] Write a test for every acceptance criterion
-  - 10 acceptance criteria, each a test named by its ID.
-  - _Requirements: CAFM-REQ-N-004, CAFM-REQ-N-005, CAFM-REQ-N-006, CAFM-REQ-F-180, CAFM-REQ-F-181, CAFM-REQ-F-182, CAFM-REQ-F-183_
-  - _Criteria: CAFM-C21-AC-01, CAFM-C21-AC-02, CAFM-C21-AC-03, CAFM-C21-AC-04, CAFM-C21-AC-05, CAFM-C21-AC-06, CAFM-C21-AC-07, CAFM-C21-AC-08, CAFM-C21-AC-09, CAFM-C21-AC-10_
-  - _After: CAFM-C21-T1, CAFM-C21-T2, CAFM-C21-T3_
-- [ ] CAFM-C21-T5 [compliance] Review the handling of card data
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: CAFM-REQ-N-004, CAFM-REQ-N-005, CAFM-REQ-N-006, CAFM-REQ-F-180, CAFM-REQ-F-181, CAFM-REQ-F-182, CAFM-REQ-F-183_
-  - _After: CAFM-C21-T1, CAFM-C21-T2, CAFM-C21-T3_
-
-## SOM-C01 Register online CardDemo programs and transactions (draft)
-
-- [ ] SOM-C01-T1 [api] Build the scheduled job
-  - SOM-BR-001: The sign-on entry point must be set up as part of deployment configuration, such as a route table or service registration. Its legacy code CC00 maps to the sign-on screen, and it must be usable from any node or region (the legacy data location ANY). Keep CC00 as an alias only if outside links or operators still use it.
-  - SOM-BR-002: Register the admin menu as a deployable entry point (a route or service) that answers to the legacy code CCAD. It must be declared in the same deployment configuration as sign-on (the CARDDEMO group), so the two are always released together.
-  - SOM-BR-003: A second legacy code, CCDM, must open the same admin menu. Model it as an alias route or redirect to the admin menu entry point, not as a separate screen. No location restriction is needed (ANY).
-  - _Requirements: SOM-REQ-F-001, SOM-REQ-F-002, SOM-REQ-F-003_
-  - _Rules: SOM-BR-001, SOM-BR-002, SOM-BR-003_
-- [ ] SOM-C01-T2 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: SOM-REQ-F-001, SOM-REQ-F-002, SOM-REQ-F-003_
-  - _Criteria: SOM-C01-AC-01, SOM-C01-AC-02, SOM-C01-AC-03_
-  - _After: SOM-C01-T1_
-- [ ] SOM-C01-T3 [compliance] Review the handling of security
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: SOM-REQ-F-001, SOM-REQ-F-002, SOM-REQ-F-003_
-  - _After: SOM-C01-T1_
-
-## SOM-C02 Navigate the Admin Menu (draft)
-
-- [ ] SOM-C02-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: COADM02Y, COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
-  - _Requirements: SOM-REQ-F-004, SOM-REQ-F-005, SOM-REQ-F-006, SOM-REQ-F-007, SOM-REQ-F-008, SOM-REQ-F-009, SOM-REQ-F-010, SOM-REQ-F-011, SOM-REQ-N-001_
-- [ ] SOM-C02-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - Ask the owner before carrying the historical artifacts: SOM-BR-012.
-  - _Requirements: SOM-REQ-F-006, SOM-REQ-F-007, SOM-REQ-F-008, SOM-REQ-F-009, SOM-REQ-N-001, SOM-REQ-F-011_
-  - _Rules: SOM-BR-006, SOM-BR-007, SOM-BR-008, SOM-BR-009, SOM-BR-010, SOM-BR-012, SOM-BR-013_
-  - _After: SOM-C02-T1_
-- [ ] SOM-C02-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: SOM-REQ-F-010, SOM-REQ-F-004, SOM-REQ-F-005_
-  - _Rules: SOM-BR-004, SOM-BR-005, SOM-BR-011_
-  - _After: SOM-C02-T1_
-- [ ] SOM-C02-T4 [ui-modernization] Build the screen Home (S-HOME)
-  - To the prototype: ui-reference/index.html#/S-HOME.
-  - page "Home"
-  - list "Functions": Only listed functions can be opened, so no option number can be wrong; a request for a function that does not exist shows 'Please enter a valid option number...'; a regular user requesting an admin-only function gets 'No access - Admin Only option... '
-  - message "Home messages": An unsupported action shows 'Invalid key pressed. Please see below...'
-  - _Requirements: SOM-REQ-F-004, SOM-REQ-F-005, SOM-REQ-F-006, SOM-REQ-F-007, SOM-REQ-F-008, SOM-REQ-F-009, SOM-REQ-F-010, SOM-REQ-F-011, SOM-REQ-N-001_
-  - _Rules: SOM-BR-004, SOM-BR-005, SOM-BR-006, SOM-BR-007, SOM-BR-008, SOM-BR-009, SOM-BR-010, SOM-BR-011, SOM-BR-012, SOM-BR-013_
-  - _After: SOM-C02-T2, SOM-C02-T3_
-- [ ] SOM-C02-T5 [test-generation] Write a test for every acceptance criterion
-  - 15 acceptance criteria, each a test named by its ID.
-  - _Requirements: SOM-REQ-F-004, SOM-REQ-F-005, SOM-REQ-F-006, SOM-REQ-F-007, SOM-REQ-F-008, SOM-REQ-F-009, SOM-REQ-F-010, SOM-REQ-F-011, SOM-REQ-N-001_
-  - _Criteria: SOM-C02-AC-01, SOM-C02-AC-02, SOM-C02-AC-03, SOM-C02-AC-04, SOM-C02-AC-05, SOM-C02-AC-06, SOM-C02-AC-07, SOM-C02-AC-08, SOM-C02-AC-09, SOM-C02-AC-10, SOM-C02-AC-11, SOM-C02-AC-12, SOM-C02-AC-13, SOM-C02-AC-14, SOM-C02-AC-15_
-  - _After: SOM-C02-T1, SOM-C02-T2, SOM-C02-T3, SOM-C02-T4_
-- [ ] SOM-C02-T6 [compliance] Review the handling of security
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: SOM-REQ-F-004, SOM-REQ-F-005, SOM-REQ-F-006, SOM-REQ-F-007, SOM-REQ-F-008, SOM-REQ-F-009, SOM-REQ-F-010, SOM-REQ-F-011, SOM-REQ-N-001_
-  - _After: SOM-C02-T1, SOM-C02-T2, SOM-C02-T3, SOM-C02-T4_
-
-## SOM-C03 Navigate the Main Menu with access control (draft)
-
-- [ ] SOM-C03-T1 [data] Model the data the capability reads and writes
-  - Working records it passes or builds: COCOM01Y, COMEN02Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
-  - _Requirements: SOM-REQ-F-012, SOM-REQ-F-013, SOM-REQ-F-014, SOM-REQ-F-015, SOM-REQ-F-016, SOM-REQ-F-017, SOM-REQ-F-018, SOM-REQ-F-019, SOM-REQ-F-020, SOM-REQ-F-021, SOM-REQ-F-022, SOM-REQ-F-023, SOM-REQ-F-024, SOM-REQ-F-025_
-- [ ] SOM-C03-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: SOM-REQ-F-012, SOM-REQ-F-016, SOM-REQ-F-017, SOM-REQ-F-018, SOM-REQ-F-019, SOM-REQ-F-020, SOM-REQ-F-022, SOM-REQ-F-023_
-  - _Rules: SOM-BR-014, SOM-BR-017, SOM-BR-019, SOM-BR-020, SOM-BR-021, SOM-BR-022, SOM-BR-023, SOM-BR-024, SOM-BR-026, SOM-BR-027_
-  - _After: SOM-C03-T1_
-- [ ] SOM-C03-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: SOM-REQ-F-024, SOM-REQ-F-015, SOM-REQ-F-021_
-  - _Rules: SOM-BR-018, SOM-BR-025, SOM-BR-028_
-  - _After: SOM-C03-T1_
-- [ ] SOM-C03-T4 [api] Build the services behind the screens
-  - SOM-BR-015: The menu needs a 'first display' state and a 'handle input' state held in the user's session. The first request after sign-on, or after returning from a function, shows the menu. Later submits from the menu are read and acted on. A web app does this naturally with GET to show the menu and POST to submit it, inside an authenticated session.
-  - SOM-BR-016: When the menu is reached by navigation, not by submitting the menu form, render a clean menu with no message and no input processing. Then record in the session that the next request from this screen is a submit, which replaces the legacy re-enter flag (context = 1).
-  - SOM-BR-017: On submit, act on the action taken. Enter (the submit action) processes the chosen option. PF3 (a Back or Sign out action) returns to sign-on. Any other action shows the menu again with 'Invalid key pressed. Please see below...'. In a modern UI, map function keys to explicit buttons and reject any unknown action value sent to the server.
-  - SOM-BR-019: Normalise the typed option before validating: trim trailing spaces, right-align it into two digits and pad it with leading zeros (for example '7' becomes '07'). Show the normalised number back in the field. Text that is not a number must still fail the option check.
-  - SOM-BR-029: The menu keeps no server-side process waiting between interactions. After each response, the session (user, user type, origin screen) must persist so that the next submit arrives back at the Main Menu (legacy transaction CM00) with the same session data. Use a stateless request handler with session storage.
-  - _Requirements: SOM-REQ-F-013, SOM-REQ-F-014, SOM-REQ-F-025_
-  - _Rules: SOM-BR-015, SOM-BR-016, SOM-BR-017, SOM-BR-029_
-  - _After: SOM-C03-T1, SOM-C03-T2, SOM-C03-T3_
-- [ ] SOM-C03-T5 [ui-modernization] Build the screen Home (S-HOME)
-  - To the prototype: ui-reference/index.html#/S-HOME.
-  - page "Home"
-  - list "Functions": Only listed functions can be opened, so no option number can be wrong; a request for a function that does not exist shows 'Please enter a valid option number...'; a regular user requesting an admin-only function gets 'No access - Admin Only option... '
-  - link "Pending Authorization View"
-  - message "Home messages": An unsupported action shows 'Invalid key pressed. Please see below...'
-  - _Requirements: SOM-REQ-F-012, SOM-REQ-F-013, SOM-REQ-F-014, SOM-REQ-F-015, SOM-REQ-F-016, SOM-REQ-F-017, SOM-REQ-F-018, SOM-REQ-F-019, SOM-REQ-F-020, SOM-REQ-F-021, SOM-REQ-F-022, SOM-REQ-F-023, SOM-REQ-F-024, SOM-REQ-F-025_
-  - _Rules: SOM-BR-014, SOM-BR-015, SOM-BR-016, SOM-BR-017, SOM-BR-018, SOM-BR-019, SOM-BR-020, SOM-BR-021, SOM-BR-022, SOM-BR-023, SOM-BR-024, SOM-BR-025, SOM-BR-026, SOM-BR-027, SOM-BR-028, SOM-BR-029_
-  - _After: SOM-C03-T2, SOM-C03-T3, SOM-C03-T4_
-- [ ] SOM-C03-T6 [test-generation] Write a test for every acceptance criterion
+  - display "Location"
+  - _Requirements: CADFM-REQ-F-101, CADFM-REQ-F-102, CADFM-REQ-F-103, CADFM-REQ-F-104, CADFM-REQ-F-105, CADFM-REQ-F-106, CADFM-REQ-F-107, CADFM-REQ-F-108, CADFM-REQ-F-109, CADFM-REQ-F-110, CADFM-REQ-F-111, CADFM-REQ-F-112, CADFM-REQ-F-113_
+  - _Rules: CADFM-BR-103, CADFM-BR-104, CADFM-BR-105, CADFM-BR-106, CADFM-BR-107, CADFM-BR-108, CADFM-BR-109, CADFM-BR-110, CADFM-BR-111, CADFM-BR-112, CADFM-BR-113, CADFM-BR-114, CADFM-BR-115_
+  - _After: CADFM-C13-T2, CADFM-C13-T3, CADFM-C13-T4_
+- [ ] CADFM-C13-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
   - 23 acceptance criteria, each a test named by its ID.
-  - _Requirements: SOM-REQ-F-012, SOM-REQ-F-013, SOM-REQ-F-014, SOM-REQ-F-015, SOM-REQ-F-016, SOM-REQ-F-017, SOM-REQ-F-018, SOM-REQ-F-019, SOM-REQ-F-020, SOM-REQ-F-021, SOM-REQ-F-022, SOM-REQ-F-023, SOM-REQ-F-024, SOM-REQ-F-025_
-  - _Criteria: SOM-C03-AC-01, SOM-C03-AC-02, SOM-C03-AC-03, SOM-C03-AC-04, SOM-C03-AC-05, SOM-C03-AC-06, SOM-C03-AC-07, SOM-C03-AC-08, SOM-C03-AC-09, SOM-C03-AC-10, SOM-C03-AC-11, SOM-C03-AC-12, SOM-C03-AC-13, SOM-C03-AC-14, SOM-C03-AC-15, SOM-C03-AC-16, SOM-C03-AC-17, SOM-C03-AC-18, SOM-C03-AC-19, SOM-C03-AC-20, SOM-C03-AC-21, SOM-C03-AC-22, SOM-C03-AC-23_
-  - _After: SOM-C03-T1, SOM-C03-T2, SOM-C03-T3, SOM-C03-T4, SOM-C03-T5_
-- [ ] SOM-C03-T7 [compliance] Review the handling of security
+  - Golden dataset golden/CADFM-C13.json: 21 cases, 9 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-098, CADFM-REQ-F-099, CADFM-REQ-F-100, CADFM-REQ-F-101, CADFM-REQ-F-102, CADFM-REQ-F-103, CADFM-REQ-F-104, CADFM-REQ-F-105, CADFM-REQ-F-106, CADFM-REQ-F-107, CADFM-REQ-F-108, CADFM-REQ-F-109, CADFM-REQ-F-110, CADFM-REQ-F-111, CADFM-REQ-F-112, CADFM-REQ-F-113_
+  - _Criteria: CADFM-C13-AC-01, CADFM-C13-AC-02, CADFM-C13-AC-03, CADFM-C13-AC-04, CADFM-C13-AC-05, CADFM-C13-AC-06, CADFM-C13-AC-07, CADFM-C13-AC-08, CADFM-C13-AC-09, CADFM-C13-AC-10, CADFM-C13-AC-11, CADFM-C13-AC-12, CADFM-C13-AC-13, CADFM-C13-AC-14, CADFM-C13-AC-15, CADFM-C13-AC-16, CADFM-C13-AC-17, CADFM-C13-AC-18, CADFM-C13-AC-19, CADFM-C13-AC-20, CADFM-C13-AC-21, CADFM-C13-AC-22, CADFM-C13-AC-23_
+  - _Golden cases: CADFM-C13-GD-01, CADFM-C13-GD-02, CADFM-C13-GD-03, CADFM-C13-GD-04, CADFM-C13-GD-05, CADFM-C13-GD-06, CADFM-C13-GD-07, CADFM-C13-GD-08, CADFM-C13-GD-09, CADFM-C13-GD-10, CADFM-C13-GD-11, CADFM-C13-GD-12, CADFM-C13-GD-13, CADFM-C13-GD-14, CADFM-C13-GD-15, CADFM-C13-GD-16, CADFM-C13-GD-17, CADFM-C13-GD-18, CADFM-C13-GD-19, CADFM-C13-GD-20, CADFM-C13-GD-21_
+  - _After: CADFM-C13-T1, CADFM-C13-T2, CADFM-C13-T3, CADFM-C13-T4, CADFM-C13-T5, CADFM-C13-T6_
+- [ ] CADFM-C13-T8 [compliance] Review the handling of card data, money
   - Check storage, logs, screens and audit against the rules.
-  - _Requirements: SOM-REQ-F-012, SOM-REQ-F-013, SOM-REQ-F-014, SOM-REQ-F-015, SOM-REQ-F-016, SOM-REQ-F-017, SOM-REQ-F-018, SOM-REQ-F-019, SOM-REQ-F-020, SOM-REQ-F-021, SOM-REQ-F-022, SOM-REQ-F-023, SOM-REQ-F-024, SOM-REQ-F-025_
-  - _After: SOM-C03-T1, SOM-C03-T2, SOM-C03-T3, SOM-C03-T4, SOM-C03-T5_
+  - _Requirements: CADFM-REQ-F-098, CADFM-REQ-F-099, CADFM-REQ-F-100, CADFM-REQ-F-101, CADFM-REQ-F-102, CADFM-REQ-F-103, CADFM-REQ-F-104, CADFM-REQ-F-105, CADFM-REQ-F-106, CADFM-REQ-F-107, CADFM-REQ-F-108, CADFM-REQ-F-109, CADFM-REQ-F-110, CADFM-REQ-F-111, CADFM-REQ-F-112, CADFM-REQ-F-113_
+  - _After: CADFM-C13-T1, CADFM-C13-T2, CADFM-C13-T3, CADFM-C13-T4, CADFM-C13-T5, CADFM-C13-T6_
 
-## SOM-C04 Send the CardDemo test file by FTP (draft)
+## BMDEI-C01 Export the full card portfolio to one migration file (draft)
 
-- [ ] SOM-C04-T1 [business-rules] Implement the business rules
+**Order of replacement:** 108 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money, personal data, security; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] BMDEI-C01-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y, CVACT02Y, CVACT03Y, CVCUS01Y, CVEXPORT, CVTRA05Y (see data-contracts.md).
+  - _Requirements: BMDEI-REQ-F-001, BMDEI-REQ-F-002, BMDEI-REQ-F-003, BMDEI-REQ-F-004, BMDEI-REQ-F-005, BMDEI-REQ-F-006, BMDEI-REQ-F-007, BMDEI-REQ-F-008, BMDEI-REQ-F-009, BMDEI-REQ-F-010, BMDEI-REQ-F-011, BMDEI-REQ-F-012, BMDEI-REQ-F-013, BMDEI-REQ-N-001, BMDEI-REQ-F-014_
+- [ ] BMDEI-C01-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: SOM-REQ-F-026, SOM-REQ-F-027_
-  - _Rules: SOM-BR-030, SOM-BR-031_
-- [ ] SOM-C04-T2 [api] Build the scheduled job
-  - Expose the rules as the service the screens call.
-  - _Requirements: SOM-REQ-F-026, SOM-REQ-F-027_
-  - _Rules: SOM-BR-030, SOM-BR-031_
-  - _After: SOM-C04-T1_
-- [ ] SOM-C04-T3 [test-generation] Write a test for every acceptance criterion
-  - 2 acceptance criteria, each a test named by its ID.
-  - _Requirements: SOM-REQ-F-026, SOM-REQ-F-027_
-  - _Criteria: SOM-C04-AC-01, SOM-C04-AC-02_
-  - _After: SOM-C04-T1, SOM-C04-T2_
-- [ ] SOM-C04-T4 [compliance] Review the handling of security
+  - _Requirements: BMDEI-REQ-F-005, BMDEI-REQ-F-008, BMDEI-REQ-N-001_
+  - _Rules: BMDEI-BR-005, BMDEI-BR-008, BMDEI-BR-014_
+  - _After: BMDEI-C01-T1_
+- [ ] BMDEI-C01-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: BMDEI-REQ-F-014_
+  - _Rules: BMDEI-BR-015_
+  - _After: BMDEI-C01-T1_
+- [ ] BMDEI-C01-T4 [api] Build the scheduled job
+  - BMDEI-BR-001: Read the clock once at job start, format it as 'YYYY-MM-DD HH:MM:SS.00' and pass that value to every record writer. Do not read the clock again for each record.
+  - BMDEI-BR-002: Each run writes to a new, empty migration target, either by replacing any earlier file or by writing a new versioned object. Nothing from an earlier run may be appended to or mixed into it.
+  - BMDEI-BR-003: A scheduled batch job with read-only access to the customer, account, cross-reference, transaction and card stores. It must not lock out online users while it runs, and it writes its run messages to the job log.
+  - BMDEI-BR-004: The job runs in fixed steps (prepare, then customers, accounts, cross-references, transactions, cards) into one output, so record types appear in that order in the file.
+  - BMDEI-BR-006: One run-wide counter, starting at 1, held by the job and shared by all record-type writers. It is never reset between record types.
+  - BMDEI-BR-007: Each output record carries a common header: the run timestamp taken at start and the next value of the shared sequence counter.
+  - BMDEI-BR-009: Read every customer in full and map it to a type 'C' migration record with the listed fields, one output record per customer.
+  - BMDEI-BR-010: Read every account in full and map it to a type 'A' migration record with the listed fields, one output record per account.
+  - BMDEI-BR-011: Read every card cross-reference in full and map it to a type 'X' migration record (card number, customer id, account id).
+  - BMDEI-BR-012: Read every transaction in full and map it to a type 'T' migration record with the listed fields, one output record per transaction.
+  - BMDEI-BR-013: Read every card in full and map it to a type 'D' migration record with the common header (run timestamp, sequence, branch '0001', region 'NORTH') and the card fields.
+  - _Requirements: BMDEI-REQ-F-001, BMDEI-REQ-F-002, BMDEI-REQ-F-003, BMDEI-REQ-F-004, BMDEI-REQ-F-006, BMDEI-REQ-F-007, BMDEI-REQ-F-009, BMDEI-REQ-F-010, BMDEI-REQ-F-011, BMDEI-REQ-F-012, BMDEI-REQ-F-013_
+  - _Rules: BMDEI-BR-001, BMDEI-BR-002, BMDEI-BR-003, BMDEI-BR-004, BMDEI-BR-006, BMDEI-BR-007, BMDEI-BR-009, BMDEI-BR-010, BMDEI-BR-011, BMDEI-BR-012, BMDEI-BR-013_
+  - _After: BMDEI-C01-T1, BMDEI-C01-T2, BMDEI-C01-T3_
+- [ ] BMDEI-C01-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 19 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/BMDEI-C01.json: 7 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: BMDEI-REQ-F-001, BMDEI-REQ-F-002, BMDEI-REQ-F-003, BMDEI-REQ-F-004, BMDEI-REQ-F-005, BMDEI-REQ-F-006, BMDEI-REQ-F-007, BMDEI-REQ-F-008, BMDEI-REQ-F-009, BMDEI-REQ-F-010, BMDEI-REQ-F-011, BMDEI-REQ-F-012, BMDEI-REQ-F-013, BMDEI-REQ-N-001, BMDEI-REQ-F-014_
+  - _Criteria: BMDEI-C01-AC-01, BMDEI-C01-AC-02, BMDEI-C01-AC-03, BMDEI-C01-AC-04, BMDEI-C01-AC-05, BMDEI-C01-AC-06, BMDEI-C01-AC-07, BMDEI-C01-AC-08, BMDEI-C01-AC-09, BMDEI-C01-AC-10, BMDEI-C01-AC-11, BMDEI-C01-AC-12, BMDEI-C01-AC-13, BMDEI-C01-AC-14, BMDEI-C01-AC-15, BMDEI-C01-AC-16, BMDEI-C01-AC-17, BMDEI-C01-AC-18, BMDEI-C01-AC-19_
+  - _Golden cases: BMDEI-C01-GD-01, BMDEI-C01-GD-02, BMDEI-C01-GD-03, BMDEI-C01-GD-04, BMDEI-C01-GD-05, BMDEI-C01-GD-06, BMDEI-C01-GD-07_
+  - _After: BMDEI-C01-T1, BMDEI-C01-T2, BMDEI-C01-T3, BMDEI-C01-T4_
+- [ ] BMDEI-C01-T6 [compliance] Review the handling of card data, money, personal data, security
   - Check storage, logs, screens and audit against the rules.
-  - _Requirements: SOM-REQ-F-026, SOM-REQ-F-027_
-  - _After: SOM-C04-T1, SOM-C04-T2_
+  - _Requirements: BMDEI-REQ-F-001, BMDEI-REQ-F-002, BMDEI-REQ-F-003, BMDEI-REQ-F-004, BMDEI-REQ-F-005, BMDEI-REQ-F-006, BMDEI-REQ-F-007, BMDEI-REQ-F-008, BMDEI-REQ-F-009, BMDEI-REQ-F-010, BMDEI-REQ-F-011, BMDEI-REQ-F-012, BMDEI-REQ-F-013, BMDEI-REQ-N-001, BMDEI-REQ-F-014_
+  - _After: BMDEI-C01-T1, BMDEI-C01-T2, BMDEI-C01-T3, BMDEI-C01-T4_
 
-## SOM-C05 Back up and distribute the FTP test file (draft)
+## BMDEI-C03 Import the migration file into normalized target files (draft)
 
-- [ ] SOM-C05-T1 [api] Build the scheduled job
-  - SOM-BR-032: A batch step that copies every record of the FTP test file into its existing backup file (or object), replacing what is there. It must not stop other readers using either file while it runs, for example by copying to a temporary file and then renaming it, or by copying object to object in storage.
-  - SOM-BR-033: Once the backup step finishes, the job must trigger the follow-on job (INTRDRJ2) using its stored job definition, unchanged. In the new application this is a dependency in the scheduler or workflow (backup, then distribute), or an event or message that starts the follow-on job, not a submission of job text.
-  - SOM-BR-034: The follow-on job copies every record of the backup file into the existing second copy (the legacy '.INTRDR' copy). Like the first step, it must not lock out other jobs reading or writing these files while it runs.
-  - _Requirements: SOM-REQ-F-028, SOM-REQ-F-029, SOM-REQ-F-030_
-  - _Rules: SOM-BR-032, SOM-BR-033, SOM-BR-034_
-- [ ] SOM-C05-T2 [test-generation] Write a test for every acceptance criterion
-  - 3 acceptance criteria, each a test named by its ID.
-  - _Requirements: SOM-REQ-F-028, SOM-REQ-F-029, SOM-REQ-F-030_
-  - _Criteria: SOM-C05-AC-01, SOM-C05-AC-02, SOM-C05-AC-03_
-  - _After: SOM-C05-T1_
+**Order of replacement:** 109 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money, personal data, record updates; high risk. Follows Export account master extracts: they share CVACT01Y.
 
-## SOM-C06 Authorize online transaction under the card security profile (draft)
-
-- [ ] SOM-C06-T1 [business-rules] Implement the business rules
+- [ ] BMDEI-C03-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y, CVACT02Y, CVACT03Y, CVCUS01Y, CVEXPORT, CVTRA05Y (see data-contracts.md).
+  - _Requirements: BMDEI-REQ-F-018, BMDEI-REQ-F-019, BMDEI-REQ-F-020, BMDEI-REQ-F-021, BMDEI-REQ-F-022, BMDEI-REQ-F-023, BMDEI-REQ-F-024, BMDEI-REQ-F-025, BMDEI-REQ-F-026, BMDEI-REQ-F-027, BMDEI-REQ-N-002, BMDEI-REQ-F-028, BMDEI-REQ-F-029, BMDEI-REQ-F-030, BMDEI-REQ-F-031_
+- [ ] BMDEI-C03-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: SOM-REQ-F-031_
-  - _Rules: SOM-BR-035_
-- [ ] SOM-C06-T2 [api] Build the scheduled job
-  - Expose the rules as the service the screens call.
-  - _Requirements: SOM-REQ-F-031_
-  - _Rules: SOM-BR-035_
-  - _After: SOM-C06-T1_
-- [ ] SOM-C06-T3 [test-generation] Write a test for every acceptance criterion
-  - 1 acceptance criteria, each a test named by its ID.
-  - _Requirements: SOM-REQ-F-031_
-  - _Criteria: SOM-C06-AC-01_
-  - _After: SOM-C06-T1, SOM-C06-T2_
-- [ ] SOM-C06-T4 [compliance] Review the handling of audit, security
+  - Ask the owner before carrying the historical artifacts: BMDEI-BR-036.
+  - _Requirements: BMDEI-REQ-N-002, BMDEI-REQ-F-028, BMDEI-REQ-F-022, BMDEI-REQ-F-023, BMDEI-REQ-F-029, BMDEI-REQ-F-030, BMDEI-REQ-F-031_
+  - _Rules: BMDEI-BR-024, BMDEI-BR-025, BMDEI-BR-026, BMDEI-BR-028, BMDEI-BR-032, BMDEI-BR-033, BMDEI-BR-034, BMDEI-BR-035, BMDEI-BR-036_
+  - _After: BMDEI-C03-T1_
+- [ ] BMDEI-C03-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: BMDEI-REQ-F-020, BMDEI-REQ-F-021_
+  - _Rules: BMDEI-BR-022, BMDEI-BR-023_
+  - _After: BMDEI-C03-T1_
+- [ ] BMDEI-C03-T4 [api] Build the scheduled job
+  - BMDEI-BR-019: Before loading, create new, empty target stores for customers, accounts, card cross-references and transactions, dedicated to this import run (for example, staging tables or files per run).
+  - BMDEI-BR-020: Also create a new import error log for the run, holding one entry per rejected record.
+  - BMDEI-BR-021: A scheduled batch job that takes the migration file produced by the export job as read-only input and writes to the target stores and error log.
+  - BMDEI-BR-024: Read the migration file sequentially in sequence-number order until end of data, adding 1 to a run-level 'total read' counter for each record before dispatching it.
+  - BMDEI-BR-026: Dispatch on the record-type code: 'C', 'A', 'X', 'T', 'D' go to their mappers and any other code goes to the unknown-record handler.
+  - BMDEI-BR-027: Map a type 'C' record field by field onto a newly initialised customer and insert it into the customer target store.
+  - BMDEI-BR-028: Map a type 'A' record field by field onto a newly initialised account, insert it into the account target store and add 1 to Accounts Imported once the insert succeeds.
+  - BMDEI-BR-029: Type 'A' records are written to the account target store, using the field mapping of the account mapper.
+  - BMDEI-BR-030: Map a type 'X' record onto a newly initialised cross-reference (card number, customer id, account id) and insert it into the cross-reference target store.
+  - BMDEI-BR-031: Map a type 'T' record field by field onto a newly initialised transaction and insert it into the transaction target store.
+  - _Requirements: BMDEI-REQ-F-018, BMDEI-REQ-F-019, BMDEI-REQ-F-024, BMDEI-REQ-F-025, BMDEI-REQ-F-026, BMDEI-REQ-F-027_
+  - _Rules: BMDEI-BR-019, BMDEI-BR-020, BMDEI-BR-021, BMDEI-BR-027, BMDEI-BR-028, BMDEI-BR-029, BMDEI-BR-030, BMDEI-BR-031_
+  - _After: BMDEI-C03-T1, BMDEI-C03-T2, BMDEI-C03-T3_
+- [ ] BMDEI-C03-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 21 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/BMDEI-C03.json: 15 cases, 10 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: BMDEI-REQ-F-018, BMDEI-REQ-F-019, BMDEI-REQ-F-020, BMDEI-REQ-F-021, BMDEI-REQ-F-022, BMDEI-REQ-F-023, BMDEI-REQ-F-024, BMDEI-REQ-F-025, BMDEI-REQ-F-026, BMDEI-REQ-F-027, BMDEI-REQ-N-002, BMDEI-REQ-F-028, BMDEI-REQ-F-029, BMDEI-REQ-F-030, BMDEI-REQ-F-031_
+  - _Criteria: BMDEI-C03-AC-01, BMDEI-C03-AC-02, BMDEI-C03-AC-03, BMDEI-C03-AC-04, BMDEI-C03-AC-05, BMDEI-C03-AC-06, BMDEI-C03-AC-07, BMDEI-C03-AC-08, BMDEI-C03-AC-09, BMDEI-C03-AC-10, BMDEI-C03-AC-11, BMDEI-C03-AC-12, BMDEI-C03-AC-13, BMDEI-C03-AC-14, BMDEI-C03-AC-15, BMDEI-C03-AC-16, BMDEI-C03-AC-17, BMDEI-C03-AC-18, BMDEI-C03-AC-19, BMDEI-C03-AC-20, BMDEI-C03-AC-21_
+  - _Golden cases: BMDEI-C03-GD-01, BMDEI-C03-GD-02, BMDEI-C03-GD-03, BMDEI-C03-GD-04, BMDEI-C03-GD-05, BMDEI-C03-GD-06, BMDEI-C03-GD-07, BMDEI-C03-GD-08, BMDEI-C03-GD-09, BMDEI-C03-GD-10, BMDEI-C03-GD-11, BMDEI-C03-GD-12, BMDEI-C03-GD-13, BMDEI-C03-GD-14, BMDEI-C03-GD-15_
+  - _After: BMDEI-C03-T1, BMDEI-C03-T2, BMDEI-C03-T3, BMDEI-C03-T4_
+- [ ] BMDEI-C03-T6 [compliance] Review the handling of card data, money, personal data
   - Check storage, logs, screens and audit against the rules.
-  - _Requirements: SOM-REQ-F-031_
-  - _After: SOM-C06-T1, SOM-C06-T2_
+  - _Requirements: BMDEI-REQ-F-018, BMDEI-REQ-F-019, BMDEI-REQ-F-020, BMDEI-REQ-F-021, BMDEI-REQ-F-022, BMDEI-REQ-F-023, BMDEI-REQ-F-024, BMDEI-REQ-F-025, BMDEI-REQ-F-026, BMDEI-REQ-F-027, BMDEI-REQ-N-002, BMDEI-REQ-F-028, BMDEI-REQ-F-029, BMDEI-REQ-F-030, BMDEI-REQ-F-031_
+  - _After: BMDEI-C03-T1, BMDEI-C03-T2, BMDEI-C03-T3, BMDEI-C03-T4_
 
-## USPM-C01 Sign on to CardDemo (draft)
+## BMDEI-C04 Log unknown record types during import (draft)
+
+**Order of replacement:** 110 of 144, money, security and audit. Money, security or audit, so last: it touches audit; high risk. Follows Export account master extracts: they share CVACT01Y.
+
+- [ ] BMDEI-C04-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT01Y, CVACT02Y, CVACT03Y, CVCUS01Y, CVEXPORT, CVTRA05Y (see data-contracts.md).
+  - _Requirements: BMDEI-REQ-F-032, BMDEI-REQ-F-033, BMDEI-REQ-F-034_
+- [ ] BMDEI-C04-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: BMDEI-REQ-F-033_
+  - _Rules: BMDEI-BR-025_
+  - _After: BMDEI-C04-T1_
+- [ ] BMDEI-C04-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: BMDEI-REQ-F-032, BMDEI-REQ-F-034_
+  - _Rules: BMDEI-BR-026, BMDEI-BR-037, BMDEI-BR-038_
+  - _After: BMDEI-C04-T1_
+- [ ] BMDEI-C04-T4 [api] Build the scheduled job
+  - BMDEI-BR-026: The import's type dispatch sends any code other than 'C', 'A', 'X', 'T' or 'D' to the unknown-record handler, which writes the error log entry and updates the unknown and error counters.
+  - _Requirements: BMDEI-REQ-F-032, BMDEI-REQ-F-033, BMDEI-REQ-F-034_
+  - _Rules: BMDEI-BR-025, BMDEI-BR-026, BMDEI-BR-037, BMDEI-BR-038_
+  - _After: BMDEI-C04-T1, BMDEI-C04-T2, BMDEI-C04-T3_
+- [ ] BMDEI-C04-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 8 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/BMDEI-C04.json: 5 cases, 4 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: BMDEI-REQ-F-032, BMDEI-REQ-F-033, BMDEI-REQ-F-034_
+  - _Criteria: BMDEI-C04-AC-01, BMDEI-C04-AC-02, BMDEI-C04-AC-03, BMDEI-C04-AC-04, BMDEI-C04-AC-05, BMDEI-C04-AC-06, BMDEI-C04-AC-07, BMDEI-C04-AC-08_
+  - _Golden cases: BMDEI-C04-GD-01, BMDEI-C04-GD-02, BMDEI-C04-GD-03, BMDEI-C04-GD-04, BMDEI-C04-GD-05_
+  - _After: BMDEI-C04-T1, BMDEI-C04-T2, BMDEI-C04-T3, BMDEI-C04-T4_
+- [ ] BMDEI-C04-T6 [compliance] Review the handling of audit
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: BMDEI-REQ-F-032, BMDEI-REQ-F-033, BMDEI-REQ-F-034_
+  - _After: BMDEI-C04-T1, BMDEI-C04-T2, BMDEI-C04-T3, BMDEI-C04-T4_
+
+## TIRC-C01 Produce the daily transaction report (draft)
+
+**Order of replacement:** 111 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money, reporting only; high risk. Follows Calculate and post monthly interest: they share CVACT03Y, CVTRA05Y.
+
+- [ ] TIRC-C01-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT03Y, CVTRA03Y, CVTRA04Y, CVTRA05Y (see data-contracts.md).
+  - Working records it passes or builds: CVTRA07Y.
+  - _Requirements: TIRC-REQ-F-001, TIRC-REQ-F-002, TIRC-REQ-F-003, TIRC-REQ-F-004, TIRC-REQ-F-005, TIRC-REQ-F-006, TIRC-REQ-F-007, TIRC-REQ-F-008, TIRC-REQ-F-009, TIRC-REQ-F-010, TIRC-REQ-F-011, TIRC-REQ-F-012, TIRC-REQ-F-013, TIRC-REQ-F-014_
+- [ ] TIRC-C01-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TIRC-REQ-F-003, TIRC-REQ-F-007, TIRC-REQ-F-008, TIRC-REQ-F-011, TIRC-REQ-F-012_
+  - _Rules: TIRC-BR-003, TIRC-BR-006, TIRC-BR-007, TIRC-BR-010, TIRC-BR-011_
+  - _After: TIRC-C01-T1_
+- [ ] TIRC-C01-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TIRC-REQ-F-002, TIRC-REQ-F-004, TIRC-REQ-F-005, TIRC-REQ-F-013, TIRC-REQ-F-014, TIRC-REQ-F-006, TIRC-REQ-F-009, TIRC-REQ-F-010_
+  - _Rules: TIRC-BR-002, TIRC-BR-004, TIRC-BR-005, TIRC-BR-008, TIRC-BR-009, TIRC-BR-012, TIRC-BR-013_
+  - _After: TIRC-C01-T1_
+- [ ] TIRC-C01-T4 [api] Build the scheduled job
+  - TIRC-BR-001: Run as a scheduled batch job that takes the reporting date range as a parameter, streams the transactions in order, resolves account, type and category by keyed lookups against the reference data, and writes the report as an output document.
+  - _Requirements: TIRC-REQ-F-001_
+  - _Rules: TIRC-BR-001_
+  - _After: TIRC-C01-T1, TIRC-C01-T2, TIRC-C01-T3_
+- [ ] TIRC-C01-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 18 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TIRC-C01.json: 17 cases, 4 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-001, TIRC-REQ-F-002, TIRC-REQ-F-003, TIRC-REQ-F-004, TIRC-REQ-F-005, TIRC-REQ-F-006, TIRC-REQ-F-007, TIRC-REQ-F-008, TIRC-REQ-F-009, TIRC-REQ-F-010, TIRC-REQ-F-011, TIRC-REQ-F-012, TIRC-REQ-F-013, TIRC-REQ-F-014_
+  - _Criteria: TIRC-C01-AC-01, TIRC-C01-AC-02, TIRC-C01-AC-03, TIRC-C01-AC-04, TIRC-C01-AC-05, TIRC-C01-AC-06, TIRC-C01-AC-07, TIRC-C01-AC-08, TIRC-C01-AC-09, TIRC-C01-AC-10, TIRC-C01-AC-11, TIRC-C01-AC-12, TIRC-C01-AC-13, TIRC-C01-AC-14, TIRC-C01-AC-15, TIRC-C01-AC-16, TIRC-C01-AC-17, TIRC-C01-AC-18_
+  - _Golden cases: TIRC-C01-GD-01, TIRC-C01-GD-02, TIRC-C01-GD-03, TIRC-C01-GD-04, TIRC-C01-GD-05, TIRC-C01-GD-06, TIRC-C01-GD-07, TIRC-C01-GD-08, TIRC-C01-GD-09, TIRC-C01-GD-10, TIRC-C01-GD-11, TIRC-C01-GD-12, TIRC-C01-GD-13, TIRC-C01-GD-14, TIRC-C01-GD-15, TIRC-C01-GD-16, TIRC-C01-GD-17_
+  - _After: TIRC-C01-T1, TIRC-C01-T2, TIRC-C01-T3, TIRC-C01-T4_
+- [ ] TIRC-C01-T6 [compliance] Review the handling of card data, money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: TIRC-REQ-F-001, TIRC-REQ-F-002, TIRC-REQ-F-003, TIRC-REQ-F-004, TIRC-REQ-F-005, TIRC-REQ-F-006, TIRC-REQ-F-007, TIRC-REQ-F-008, TIRC-REQ-F-009, TIRC-REQ-F-010, TIRC-REQ-F-011, TIRC-REQ-F-012, TIRC-REQ-F-013, TIRC-REQ-F-014_
+  - _After: TIRC-C01-T1, TIRC-C01-T2, TIRC-C01-T3, TIRC-C01-T4_
+
+## TIRC-C03 Request a transaction report for a period (draft)
+
+**Order of replacement:** 112 of 144, money, security and audit. Money, security or audit, so last: it touches reporting only, security; high risk. Follows Calculate and post monthly interest: they share CVTRA05Y.
+
+- [ ] TIRC-C03-T1 [data] Model the data the capability reads and writes
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CVTRA05Y.
+  - _Requirements: TIRC-REQ-F-019, TIRC-REQ-F-020, TIRC-REQ-F-021, TIRC-REQ-F-022, TIRC-REQ-F-023, TIRC-REQ-F-024, TIRC-REQ-F-025, TIRC-REQ-F-026, TIRC-REQ-F-027, TIRC-REQ-F-028, TIRC-REQ-F-029, TIRC-REQ-F-030, TIRC-REQ-F-031, TIRC-REQ-F-032, TIRC-REQ-F-033, TIRC-REQ-F-034, TIRC-REQ-F-035_
+- [ ] TIRC-C03-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TIRC-REQ-F-019, TIRC-REQ-F-024, TIRC-REQ-F-025, TIRC-REQ-F-026, TIRC-REQ-F-027, TIRC-REQ-F-029, TIRC-REQ-F-031, TIRC-REQ-F-032, TIRC-REQ-F-033, TIRC-REQ-F-034, TIRC-REQ-F-035_
+  - _Rules: TIRC-BR-017, TIRC-BR-021, TIRC-BR-022, TIRC-BR-023, TIRC-BR-024, TIRC-BR-027, TIRC-BR-029, TIRC-BR-030, TIRC-BR-031, TIRC-BR-032, TIRC-BR-033_
+  - _After: TIRC-C03-T1_
+- [ ] TIRC-C03-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TIRC-REQ-F-020_
+  - _Rules: TIRC-BR-018_
+  - _After: TIRC-C03-T1_
+- [ ] TIRC-C03-T4 [api] Build the services behind the screens
+  - TIRC-BR-025: Pass the computed Monthly start and end dates (YYYY-MM-DD) as parameters of the report request that goes to confirmation and is then queued as the report job.
+  - TIRC-BR-026: Pass the computed Yearly start and end dates (YYYY-MM-DD) as parameters of the report request that goes to confirmation and is then queued as the report job.
+  - TIRC-BR-028: Normalise the custom date parts to numbers before validation, and show them back as two-digit month and day and four-digit year. Typed date inputs that parse to integers do this.
+  - _Requirements: TIRC-REQ-F-028, TIRC-REQ-F-030_
+  - _Rules: TIRC-BR-025, TIRC-BR-026, TIRC-BR-028_
+  - _After: TIRC-C03-T1, TIRC-C03-T2, TIRC-C03-T3_
+- [ ] TIRC-C03-T5 [ui-modernization] Build the screen Transaction reports (S-REPORT-REQUEST)
+  - To the prototype: ui-reference/index.html#/S-REPORT-REQUEST.
+  - radio "Report period": One must be chosen: 'Select a report type to print report...'
+  - date "Start date": Required for Custom: each missing part is reported ('Start Date - Month can NOT be empty...', likewise Day and Year). Month 1-12, day 1-31, numeric year: 'Start Date - Not a valid Month...', likewise Day and Year. Real calendar date: 'Start Date - Not a valid date...'
+  - date "End date": Required for Custom: each missing part is reported ('End Date - Month can NOT be empty...', likewise Day and Year). Month 1-12, day 1-31, numeric year: 'End Date - Not a valid Month...', likewise Day and Year. Real calendar date: 'End Date - Not a valid date...'
+  - button "Submit report"
+  - message "Result"
+  - button "Submit"
+  - _Requirements: TIRC-REQ-F-020, TIRC-REQ-F-021, TIRC-REQ-F-023, TIRC-REQ-F-024, TIRC-REQ-F-025, TIRC-REQ-F-029, TIRC-REQ-F-030, TIRC-REQ-F-031, TIRC-REQ-F-033, TIRC-REQ-F-035, TIRC-REQ-F-022_
+  - _Rules: TIRC-BR-018, TIRC-BR-019, TIRC-BR-020, TIRC-BR-021, TIRC-BR-022, TIRC-BR-027, TIRC-BR-028, TIRC-BR-029, TIRC-BR-031, TIRC-BR-033_
+  - _After: TIRC-C03-T2, TIRC-C03-T3, TIRC-C03-T4_
+- [ ] TIRC-C03-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - display "Signed in as"
+  - _Requirements: TIRC-REQ-F-019_
+  - _Rules: TIRC-BR-017_
+  - _After: TIRC-C03-T2, TIRC-C03-T3, TIRC-C03-T4_
+- [ ] TIRC-C03-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 20 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TIRC-C03.json: 27 cases, 11 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-019, TIRC-REQ-F-020, TIRC-REQ-F-021, TIRC-REQ-F-022, TIRC-REQ-F-023, TIRC-REQ-F-024, TIRC-REQ-F-025, TIRC-REQ-F-026, TIRC-REQ-F-027, TIRC-REQ-F-028, TIRC-REQ-F-029, TIRC-REQ-F-030, TIRC-REQ-F-031, TIRC-REQ-F-032, TIRC-REQ-F-033, TIRC-REQ-F-034, TIRC-REQ-F-035_
+  - _Criteria: TIRC-C03-AC-01, TIRC-C03-AC-02, TIRC-C03-AC-03, TIRC-C03-AC-04, TIRC-C03-AC-05, TIRC-C03-AC-06, TIRC-C03-AC-07, TIRC-C03-AC-08, TIRC-C03-AC-09, TIRC-C03-AC-10, TIRC-C03-AC-11, TIRC-C03-AC-12, TIRC-C03-AC-13, TIRC-C03-AC-14, TIRC-C03-AC-15, TIRC-C03-AC-16, TIRC-C03-AC-17, TIRC-C03-AC-18, TIRC-C03-AC-19, TIRC-C03-AC-20_
+  - _Golden cases: TIRC-C03-GD-01, TIRC-C03-GD-02, TIRC-C03-GD-03, TIRC-C03-GD-04, TIRC-C03-GD-05, TIRC-C03-GD-06, TIRC-C03-GD-07, TIRC-C03-GD-08, TIRC-C03-GD-09, TIRC-C03-GD-10, TIRC-C03-GD-11, TIRC-C03-GD-12, TIRC-C03-GD-13, TIRC-C03-GD-14, TIRC-C03-GD-15, TIRC-C03-GD-16, TIRC-C03-GD-17, TIRC-C03-GD-18, TIRC-C03-GD-19, TIRC-C03-GD-20, TIRC-C03-GD-21, TIRC-C03-GD-22, TIRC-C03-GD-23, TIRC-C03-GD-24, TIRC-C03-GD-25, TIRC-C03-GD-26, TIRC-C03-GD-27_
+  - _After: TIRC-C03-T1, TIRC-C03-T2, TIRC-C03-T3, TIRC-C03-T4, TIRC-C03-T5, TIRC-C03-T6_
+- [ ] TIRC-C03-T8 [compliance] Review the handling of security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: TIRC-REQ-F-019, TIRC-REQ-F-020, TIRC-REQ-F-021, TIRC-REQ-F-022, TIRC-REQ-F-023, TIRC-REQ-F-024, TIRC-REQ-F-025, TIRC-REQ-F-026, TIRC-REQ-F-027, TIRC-REQ-F-028, TIRC-REQ-F-029, TIRC-REQ-F-030, TIRC-REQ-F-031, TIRC-REQ-F-032, TIRC-REQ-F-033, TIRC-REQ-F-034, TIRC-REQ-F-035_
+  - _After: TIRC-C03-T1, TIRC-C03-T2, TIRC-C03-T3, TIRC-C03-T4, TIRC-C03-T5, TIRC-C03-T6_
+
+## TIRC-C05 Browse the transaction list (draft)
+
+**Order of replacement:** 113 of 144, money, security and audit. Money, security or audit, so last: it touches money, reporting only; high risk. Follows Calculate and post monthly interest: they share CVTRA05Y.
+
+- [ ] TIRC-C05-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVTRA05Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
+  - _Requirements: TIRC-REQ-F-044, TIRC-REQ-F-045, TIRC-REQ-F-046, TIRC-REQ-F-047, TIRC-REQ-F-048, TIRC-REQ-F-049, TIRC-REQ-F-050, TIRC-REQ-F-051, TIRC-REQ-F-052, TIRC-REQ-F-053, TIRC-REQ-F-054, TIRC-REQ-F-055, TIRC-REQ-F-056, TIRC-REQ-F-057, TIRC-REQ-F-058, TIRC-REQ-F-059, TIRC-REQ-F-060, TIRC-REQ-F-061, TIRC-REQ-F-062_
+- [ ] TIRC-C05-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TIRC-REQ-F-044, TIRC-REQ-F-045, TIRC-REQ-F-046, TIRC-REQ-F-048, TIRC-REQ-F-049, TIRC-REQ-F-054, TIRC-REQ-F-055, TIRC-REQ-F-059_
+  - _Rules: TIRC-BR-042, TIRC-BR-043, TIRC-BR-044, TIRC-BR-046, TIRC-BR-047, TIRC-BR-052, TIRC-BR-053, TIRC-BR-054, TIRC-BR-057_
+  - _After: TIRC-C05-T1_
+- [ ] TIRC-C05-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TIRC-REQ-F-061, TIRC-REQ-F-062, TIRC-REQ-F-047, TIRC-REQ-F-051, TIRC-REQ-F-056_
+  - _Rules: TIRC-BR-045, TIRC-BR-048, TIRC-BR-049, TIRC-BR-054, TIRC-BR-059, TIRC-BR-060_
+  - _After: TIRC-C05-T1_
+- [ ] TIRC-C05-T4 [api] Build the services behind the screens
+  - TIRC-BR-050: Keep the first and last transaction IDs of the current page in the paging state (keyset or cursor pagination), so the previous page is read backward from the first ID and the next page forward from the last ID.
+  - _Requirements: TIRC-REQ-F-052_
+  - _Rules: TIRC-BR-050_
+  - _After: TIRC-C05-T1, TIRC-C05-T2, TIRC-C05-T3_
+- [ ] TIRC-C05-T5 [ui-modernization] Build the screen Transactions (S-TRANSACTION-LIST)
+  - To the prototype: ui-reference/index.html#/S-TRANSACTION-LIST.
+  - search "Start at transaction ID": Digits only: 'Tran ID must be Numeric ...'. If no transaction is at or after it: 'You are at the top of the page...'
+  - button "Go"
+  - table "Transactions"
+  - link "View"
+  - button "Previous page / Next page"
+  - message "Message"
+  - _Requirements: TIRC-REQ-F-044, TIRC-REQ-F-045, TIRC-REQ-F-046, TIRC-REQ-F-047, TIRC-REQ-F-048, TIRC-REQ-F-049, TIRC-REQ-F-050, TIRC-REQ-F-051, TIRC-REQ-F-052, TIRC-REQ-F-053, TIRC-REQ-F-054, TIRC-REQ-F-055, TIRC-REQ-F-062, TIRC-REQ-F-057, TIRC-REQ-F-058, TIRC-REQ-F-060_
+  - _Rules: TIRC-BR-042, TIRC-BR-043, TIRC-BR-044, TIRC-BR-045, TIRC-BR-046, TIRC-BR-047, TIRC-BR-048, TIRC-BR-049, TIRC-BR-050, TIRC-BR-051, TIRC-BR-052, TIRC-BR-053, TIRC-BR-054, TIRC-BR-055, TIRC-BR-056, TIRC-BR-058, TIRC-BR-060_
+  - _After: TIRC-C05-T2, TIRC-C05-T3, TIRC-C05-T4_
+- [ ] TIRC-C05-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 19 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TIRC-C05.json: 20 cases, 6 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-044, TIRC-REQ-F-045, TIRC-REQ-F-046, TIRC-REQ-F-047, TIRC-REQ-F-048, TIRC-REQ-F-049, TIRC-REQ-F-050, TIRC-REQ-F-051, TIRC-REQ-F-052, TIRC-REQ-F-053, TIRC-REQ-F-054, TIRC-REQ-F-055, TIRC-REQ-F-056, TIRC-REQ-F-057, TIRC-REQ-F-058, TIRC-REQ-F-059, TIRC-REQ-F-060, TIRC-REQ-F-061, TIRC-REQ-F-062_
+  - _Criteria: TIRC-C05-AC-01, TIRC-C05-AC-02, TIRC-C05-AC-03, TIRC-C05-AC-04, TIRC-C05-AC-05, TIRC-C05-AC-06, TIRC-C05-AC-07, TIRC-C05-AC-08, TIRC-C05-AC-09, TIRC-C05-AC-10, TIRC-C05-AC-11, TIRC-C05-AC-12, TIRC-C05-AC-13, TIRC-C05-AC-14, TIRC-C05-AC-15, TIRC-C05-AC-16, TIRC-C05-AC-17, TIRC-C05-AC-18, TIRC-C05-AC-19_
+  - _Golden cases: TIRC-C05-GD-01, TIRC-C05-GD-02, TIRC-C05-GD-03, TIRC-C05-GD-04, TIRC-C05-GD-05, TIRC-C05-GD-06, TIRC-C05-GD-07, TIRC-C05-GD-08, TIRC-C05-GD-09, TIRC-C05-GD-10, TIRC-C05-GD-11, TIRC-C05-GD-12, TIRC-C05-GD-13, TIRC-C05-GD-14, TIRC-C05-GD-15, TIRC-C05-GD-16, TIRC-C05-GD-17, TIRC-C05-GD-18, TIRC-C05-GD-19, TIRC-C05-GD-20_
+  - _After: TIRC-C05-T1, TIRC-C05-T2, TIRC-C05-T3, TIRC-C05-T4, TIRC-C05-T5_
+- [ ] TIRC-C05-T7 [compliance] Review the handling of money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: TIRC-REQ-F-044, TIRC-REQ-F-045, TIRC-REQ-F-046, TIRC-REQ-F-047, TIRC-REQ-F-048, TIRC-REQ-F-049, TIRC-REQ-F-050, TIRC-REQ-F-051, TIRC-REQ-F-052, TIRC-REQ-F-053, TIRC-REQ-F-054, TIRC-REQ-F-055, TIRC-REQ-F-056, TIRC-REQ-F-057, TIRC-REQ-F-058, TIRC-REQ-F-059, TIRC-REQ-F-060, TIRC-REQ-F-061, TIRC-REQ-F-062_
+  - _After: TIRC-C05-T1, TIRC-C05-T2, TIRC-C05-T3, TIRC-C05-T4, TIRC-C05-T5_
+
+## TIRC-C06 Browse and select transactions from the transaction list (draft)
+
+**Order of replacement:** 114 of 144, money, security and audit. Money, security or audit, so last: it touches card data, security; high risk. Follows Calculate and post monthly interest: they share CVTRA05Y.
+
+- [ ] TIRC-C06-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVTRA05Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
+  - _Requirements: TIRC-REQ-F-063, TIRC-REQ-F-064, TIRC-REQ-F-065, TIRC-REQ-F-066, TIRC-REQ-F-067, TIRC-REQ-F-068, TIRC-REQ-F-069, TIRC-REQ-F-070, TIRC-REQ-F-071, TIRC-REQ-F-072, TIRC-REQ-F-073, TIRC-REQ-F-074, TIRC-REQ-N-001_
+- [ ] TIRC-C06-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TIRC-REQ-F-063, TIRC-REQ-F-068, TIRC-REQ-F-072, TIRC-REQ-F-074_
+  - _Rules: TIRC-BR-061, TIRC-BR-064, TIRC-BR-068, TIRC-BR-070_
+  - _After: TIRC-C06-T1_
+- [ ] TIRC-C06-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TIRC-REQ-F-064_
+  - _Rules: TIRC-BR-062_
+  - _After: TIRC-C06-T1_
+- [ ] TIRC-C06-T4 [api] Build the services behind the screens
+  - TIRC-BR-069: Hold the selected row and transaction ID only for the current request, and clear them from the screen state when no row is marked, so a stale selection never opens a transaction.
+  - TIRC-BR-071: Keep the list's paging state (page number, first and last IDs, next-page flag) in the user's session or the client between requests, so the screen stays stateful across interactions.
+  - _Requirements: TIRC-REQ-F-073, TIRC-REQ-N-001_
+  - _Rules: TIRC-BR-069, TIRC-BR-071_
+  - _After: TIRC-C06-T1, TIRC-C06-T2, TIRC-C06-T3_
+- [ ] TIRC-C06-T5 [ui-modernization] Build the screen Transactions (S-TRANSACTION-LIST)
+  - To the prototype: ui-reference/index.html#/S-TRANSACTION-LIST.
+  - search "Start at transaction ID": Digits only: 'Tran ID must be Numeric ...'. If no transaction is at or after it: 'You are at the top of the page...'
+  - button "Go"
+  - link "View"
+  - button "Previous page / Next page"
+  - message "Message"
+  - _Requirements: TIRC-REQ-F-064, TIRC-REQ-F-065, TIRC-REQ-F-071, TIRC-REQ-F-072, TIRC-REQ-F-066, TIRC-REQ-F-067, TIRC-REQ-F-069, TIRC-REQ-F-070_
+  - _Rules: TIRC-BR-062, TIRC-BR-063, TIRC-BR-065, TIRC-BR-066, TIRC-BR-067, TIRC-BR-068_
+  - _After: TIRC-C06-T2, TIRC-C06-T3, TIRC-C06-T4_
+- [ ] TIRC-C06-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - display "Signed in as"
+  - _Requirements: TIRC-REQ-F-063_
+  - _Rules: TIRC-BR-061_
+  - _After: TIRC-C06-T2, TIRC-C06-T3, TIRC-C06-T4_
+- [ ] TIRC-C06-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 9 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TIRC-C06.json: 17 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-063, TIRC-REQ-F-064, TIRC-REQ-F-065, TIRC-REQ-F-066, TIRC-REQ-F-067, TIRC-REQ-F-068, TIRC-REQ-F-069, TIRC-REQ-F-070, TIRC-REQ-F-071, TIRC-REQ-F-072, TIRC-REQ-F-073, TIRC-REQ-F-074, TIRC-REQ-N-001_
+  - _Criteria: TIRC-C06-AC-01, TIRC-C06-AC-02, TIRC-C06-AC-03, TIRC-C06-AC-04, TIRC-C06-AC-05, TIRC-C06-AC-06, TIRC-C06-AC-07, TIRC-C06-AC-08, TIRC-C06-AC-09_
+  - _Golden cases: TIRC-C06-GD-01, TIRC-C06-GD-02, TIRC-C06-GD-03, TIRC-C06-GD-04, TIRC-C06-GD-05, TIRC-C06-GD-06, TIRC-C06-GD-07, TIRC-C06-GD-08, TIRC-C06-GD-09, TIRC-C06-GD-10, TIRC-C06-GD-11, TIRC-C06-GD-12, TIRC-C06-GD-13, TIRC-C06-GD-14, TIRC-C06-GD-15, TIRC-C06-GD-16, TIRC-C06-GD-17_
+  - _After: TIRC-C06-T1, TIRC-C06-T2, TIRC-C06-T3, TIRC-C06-T4, TIRC-C06-T5, TIRC-C06-T6_
+- [ ] TIRC-C06-T8 [compliance] Review the handling of card data, security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: TIRC-REQ-F-063, TIRC-REQ-F-064, TIRC-REQ-F-065, TIRC-REQ-F-066, TIRC-REQ-F-067, TIRC-REQ-F-068, TIRC-REQ-F-069, TIRC-REQ-F-070, TIRC-REQ-F-071, TIRC-REQ-F-072, TIRC-REQ-F-073, TIRC-REQ-F-074, TIRC-REQ-N-001_
+  - _After: TIRC-C06-T1, TIRC-C06-T2, TIRC-C06-T3, TIRC-C06-T4, TIRC-C06-T5, TIRC-C06-T6_
+
+## TIRC-C07 View a transaction's details (draft)
+
+**Order of replacement:** 115 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money, security; high risk. Follows Calculate and post monthly interest: they share CVTRA05Y.
+
+- [ ] TIRC-C07-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVTRA05Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
+  - _Requirements: TIRC-REQ-F-075, TIRC-REQ-F-076, TIRC-REQ-F-077, TIRC-REQ-F-078, TIRC-REQ-F-079, TIRC-REQ-F-080, TIRC-REQ-F-081, TIRC-REQ-F-082, TIRC-REQ-F-083, TIRC-REQ-F-084, TIRC-REQ-F-085, TIRC-REQ-F-086, TIRC-REQ-F-087, TIRC-REQ-F-088, TIRC-REQ-N-002, TIRC-REQ-N-003_
+- [ ] TIRC-C07-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TIRC-REQ-F-075, TIRC-REQ-F-077, TIRC-REQ-F-078, TIRC-REQ-F-079, TIRC-REQ-F-081_
+  - _Rules: TIRC-BR-072, TIRC-BR-074, TIRC-BR-075, TIRC-BR-076, TIRC-BR-078_
+  - _After: TIRC-C07-T1_
+- [ ] TIRC-C07-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TIRC-REQ-F-082, TIRC-REQ-F-083, TIRC-REQ-F-084, TIRC-REQ-F-086_
+  - _Rules: TIRC-BR-079, TIRC-BR-080, TIRC-BR-081, TIRC-BR-083_
+  - _After: TIRC-C07-T1_
+- [ ] TIRC-C07-T4 [api] Build the services behind the screens
+  - TIRC-BR-077: Get the transaction by its primary key (transaction ID) with a single read-only lookup, and clear the previous result before showing the new one.
+  - TIRC-BR-086: Read the transaction without any lock. The legacy update lock is never used to change the record, so a plain read-only query is enough.
+  - TIRC-BR-087: Keep the user's session (signed-on user, calling screen, selected transaction) between requests, so each interaction returns to the same view.
+  - _Requirements: TIRC-REQ-F-080, TIRC-REQ-N-002, TIRC-REQ-N-003_
+  - _Rules: TIRC-BR-077, TIRC-BR-086, TIRC-BR-087_
+  - _After: TIRC-C07-T1, TIRC-C07-T2, TIRC-C07-T3_
+- [ ] TIRC-C07-T5 [ui-modernization] Build the screen Transaction (S-TRANSACTION-VIEW)
+  - To the prototype: ui-reference/index.html#/S-TRANSACTION-VIEW.
+  - search "Transaction ID": Required: 'Tran ID can NOT be empty...' Must exist: 'Transaction ID NOT found...'
+  - button "Show transaction"
+  - button "Clear"
+  - link "Back to transactions"
+  - message "Message"
+  - display "Transaction ID"
+  - display "Amount"
+  - _Requirements: TIRC-REQ-F-076, TIRC-REQ-F-077, TIRC-REQ-F-078, TIRC-REQ-F-079, TIRC-REQ-F-080, TIRC-REQ-F-081, TIRC-REQ-F-082, TIRC-REQ-F-083, TIRC-REQ-F-084, TIRC-REQ-F-086, TIRC-REQ-F-087, TIRC-REQ-F-088, TIRC-REQ-N-002, TIRC-REQ-F-085_
+  - _Rules: TIRC-BR-073, TIRC-BR-074, TIRC-BR-075, TIRC-BR-076, TIRC-BR-077, TIRC-BR-078, TIRC-BR-079, TIRC-BR-080, TIRC-BR-081, TIRC-BR-082, TIRC-BR-083, TIRC-BR-084, TIRC-BR-085, TIRC-BR-086_
+  - _After: TIRC-C07-T2, TIRC-C07-T3, TIRC-C07-T4_
+- [ ] TIRC-C07-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - display "Signed in as"
+  - nav "Main navigation"
+  - _Requirements: TIRC-REQ-F-075, TIRC-REQ-F-085_
+  - _Rules: TIRC-BR-072, TIRC-BR-082_
+  - _After: TIRC-C07-T2, TIRC-C07-T3, TIRC-C07-T4_
+- [ ] TIRC-C07-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 13 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TIRC-C07.json: 18 cases, 9 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-075, TIRC-REQ-F-076, TIRC-REQ-F-077, TIRC-REQ-F-078, TIRC-REQ-F-079, TIRC-REQ-F-080, TIRC-REQ-F-081, TIRC-REQ-F-082, TIRC-REQ-F-083, TIRC-REQ-F-084, TIRC-REQ-F-085, TIRC-REQ-F-086, TIRC-REQ-F-087, TIRC-REQ-F-088, TIRC-REQ-N-002, TIRC-REQ-N-003_
+  - _Criteria: TIRC-C07-AC-01, TIRC-C07-AC-02, TIRC-C07-AC-03, TIRC-C07-AC-04, TIRC-C07-AC-05, TIRC-C07-AC-06, TIRC-C07-AC-07, TIRC-C07-AC-08, TIRC-C07-AC-09, TIRC-C07-AC-10, TIRC-C07-AC-11, TIRC-C07-AC-12, TIRC-C07-AC-13_
+  - _Golden cases: TIRC-C07-GD-01, TIRC-C07-GD-02, TIRC-C07-GD-03, TIRC-C07-GD-04, TIRC-C07-GD-05, TIRC-C07-GD-06, TIRC-C07-GD-07, TIRC-C07-GD-08, TIRC-C07-GD-09, TIRC-C07-GD-10, TIRC-C07-GD-11, TIRC-C07-GD-12, TIRC-C07-GD-13, TIRC-C07-GD-14, TIRC-C07-GD-15, TIRC-C07-GD-16, TIRC-C07-GD-17, TIRC-C07-GD-18_
+  - _After: TIRC-C07-T1, TIRC-C07-T2, TIRC-C07-T3, TIRC-C07-T4, TIRC-C07-T5, TIRC-C07-T6_
+- [ ] TIRC-C07-T8 [compliance] Review the handling of card data, money, security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: TIRC-REQ-F-075, TIRC-REQ-F-076, TIRC-REQ-F-077, TIRC-REQ-F-078, TIRC-REQ-F-079, TIRC-REQ-F-080, TIRC-REQ-F-081, TIRC-REQ-F-082, TIRC-REQ-F-083, TIRC-REQ-F-084, TIRC-REQ-F-085, TIRC-REQ-F-086, TIRC-REQ-F-087, TIRC-REQ-F-088, TIRC-REQ-N-002, TIRC-REQ-N-003_
+  - _After: TIRC-C07-T1, TIRC-C07-T2, TIRC-C07-T3, TIRC-C07-T4, TIRC-C07-T5, TIRC-C07-T6_
+
+## CCRM-C01 Find cards in the card list (draft)
+
+**Order of replacement:** 116 of 144, money, security and audit. Money, security or audit, so last: it touches card data, security; high risk. Follows Enter and check the account to update: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y.
+
+- [ ] CCRM-C01-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CVACT02Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y.
+  - _Requirements: CCRM-REQ-F-001, CCRM-REQ-F-002, CCRM-REQ-F-003, CCRM-REQ-F-004, CCRM-REQ-F-005, CCRM-REQ-F-006, CCRM-REQ-F-007, CCRM-REQ-F-008, CCRM-REQ-F-009, CCRM-REQ-F-010, CCRM-REQ-F-011, CCRM-REQ-F-012, CCRM-REQ-N-001, CCRM-REQ-F-013, CCRM-REQ-F-014, CCRM-REQ-F-015, CCRM-REQ-F-016, CCRM-REQ-F-017, CCRM-REQ-F-018, CCRM-REQ-F-019, CCRM-REQ-F-020, CCRM-REQ-F-021, CCRM-REQ-F-022_
+- [ ] CCRM-C01-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CCRM-REQ-F-001, CCRM-REQ-F-002, CCRM-REQ-F-003, CCRM-REQ-F-004, CCRM-REQ-F-005, CCRM-REQ-F-006, CCRM-REQ-F-007, CCRM-REQ-F-008, CCRM-REQ-F-011, CCRM-REQ-F-012, CCRM-REQ-N-001_
+  - _Rules: CCRM-BR-001, CCRM-BR-002, CCRM-BR-003, CCRM-BR-004, CCRM-BR-005, CCRM-BR-006, CCRM-BR-007, CCRM-BR-008, CCRM-BR-011, CCRM-BR-012, CCRM-BR-013_
+  - _After: CCRM-C01-T1_
+- [ ] CCRM-C01-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CCRM-REQ-F-013, CCRM-REQ-F-014, CCRM-REQ-F-015, CCRM-REQ-F-020, CCRM-REQ-F-021, CCRM-REQ-F-022_
+  - _Rules: CCRM-BR-014, CCRM-BR-015, CCRM-BR-016, CCRM-BR-021, CCRM-BR-022, CCRM-BR-023_
+  - _After: CCRM-C01-T1_
+- [ ] CCRM-C01-T4 [api] Build the services behind the screens
+  - CCRM-BR-010: Opening the list with no carried context creates a new browse session for the user with these defaults: regular user, page 1, and 'last page shown' set to false. Keep this browse state (page number, first and next-page cards, filters) per user session on the server, not in the page.
+  - _Requirements: CCRM-REQ-F-010_
+  - _Rules: CCRM-BR-010_
+  - _After: CCRM-C01-T1, CCRM-C01-T2, CCRM-C01-T3_
+- [ ] CCRM-C01-T5 [ui-modernization] Build the screen Credit cards (S-CARD-LIST)
+  - To the prototype: ui-reference/index.html#/S-CARD-LIST.
+  - page "Credit cards"
+  - form "Filter cards"
+  - text "Account number": Optional; blank or all zeros means no account filter. If supplied and not an 11-digit number: 'ACCOUNT FILTER,IF SUPPLIED MUST BE A 11 DIGIT NUMBER', shown under the field, which is marked invalid and focused; the list is not re-read. Enter all 11 digits or clear the field.
+  - text "Card number": Optional; blank or all zeros means no card number filter. If supplied and not a 16-digit number: 'CARD ID FILTER,IF SUPPLIED MUST BE A 16 DIGIT NUMBER', shown under the field, which is marked invalid; the list is not re-read (the account message leads the summary if both fail). Enter all 16 digits or clear the field.
+  - button "Apply filter"
+  - button "Clear filters"
+  - message "Filter error"
+  - table "Cards"
+  - button "View"
+  - message "List status"
+  - _Requirements: CCRM-REQ-F-001, CCRM-REQ-F-002, CCRM-REQ-F-003, CCRM-REQ-F-004, CCRM-REQ-F-005, CCRM-REQ-F-006, CCRM-REQ-F-007, CCRM-REQ-F-008, CCRM-REQ-F-009, CCRM-REQ-F-010, CCRM-REQ-F-011, CCRM-REQ-F-012, CCRM-REQ-N-001, CCRM-REQ-F-013, CCRM-REQ-F-014, CCRM-REQ-F-015, CCRM-REQ-F-016, CCRM-REQ-F-017, CCRM-REQ-F-018, CCRM-REQ-F-019, CCRM-REQ-F-020, CCRM-REQ-F-021, CCRM-REQ-F-022_
+  - _Rules: CCRM-BR-001, CCRM-BR-002, CCRM-BR-003, CCRM-BR-004, CCRM-BR-005, CCRM-BR-006, CCRM-BR-007, CCRM-BR-008, CCRM-BR-009, CCRM-BR-010, CCRM-BR-011, CCRM-BR-012, CCRM-BR-013, CCRM-BR-014, CCRM-BR-015, CCRM-BR-016, CCRM-BR-017, CCRM-BR-018, CCRM-BR-019, CCRM-BR-020, CCRM-BR-021, CCRM-BR-022, CCRM-BR-023_
+  - _After: CCRM-C01-T2, CCRM-C01-T3, CCRM-C01-T4_
+- [ ] CCRM-C01-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - link "Card list"
+  - _Requirements: CCRM-REQ-F-011_
+  - _Rules: CCRM-BR-011_
+  - _After: CCRM-C01-T2, CCRM-C01-T3, CCRM-C01-T4_
+- [ ] CCRM-C01-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 28 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CCRM-C01.json: 33 cases, 13 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CCRM-REQ-F-001, CCRM-REQ-F-002, CCRM-REQ-F-003, CCRM-REQ-F-004, CCRM-REQ-F-005, CCRM-REQ-F-006, CCRM-REQ-F-007, CCRM-REQ-F-008, CCRM-REQ-F-009, CCRM-REQ-F-010, CCRM-REQ-F-011, CCRM-REQ-F-012, CCRM-REQ-N-001, CCRM-REQ-F-013, CCRM-REQ-F-014, CCRM-REQ-F-015, CCRM-REQ-F-016, CCRM-REQ-F-017, CCRM-REQ-F-018, CCRM-REQ-F-019, CCRM-REQ-F-020, CCRM-REQ-F-021, CCRM-REQ-F-022_
+  - _Criteria: CCRM-C01-AC-01, CCRM-C01-AC-02, CCRM-C01-AC-03, CCRM-C01-AC-04, CCRM-C01-AC-05, CCRM-C01-AC-06, CCRM-C01-AC-07, CCRM-C01-AC-08, CCRM-C01-AC-09, CCRM-C01-AC-10, CCRM-C01-AC-11, CCRM-C01-AC-12, CCRM-C01-AC-13, CCRM-C01-AC-14, CCRM-C01-AC-15, CCRM-C01-AC-16, CCRM-C01-AC-17, CCRM-C01-AC-18, CCRM-C01-AC-19, CCRM-C01-AC-20, CCRM-C01-AC-21, CCRM-C01-AC-22, CCRM-C01-AC-23, CCRM-C01-AC-24, CCRM-C01-AC-25, CCRM-C01-AC-26, CCRM-C01-AC-27, CCRM-C01-AC-28_
+  - _Golden cases: CCRM-C01-GD-01, CCRM-C01-GD-02, CCRM-C01-GD-03, CCRM-C01-GD-04, CCRM-C01-GD-05, CCRM-C01-GD-06, CCRM-C01-GD-07, CCRM-C01-GD-08, CCRM-C01-GD-09, CCRM-C01-GD-10, CCRM-C01-GD-11, CCRM-C01-GD-12, CCRM-C01-GD-13, CCRM-C01-GD-14, CCRM-C01-GD-15, CCRM-C01-GD-16, CCRM-C01-GD-17, CCRM-C01-GD-18, CCRM-C01-GD-19, CCRM-C01-GD-20, CCRM-C01-GD-21, CCRM-C01-GD-22, CCRM-C01-GD-23, CCRM-C01-GD-24, CCRM-C01-GD-25, CCRM-C01-GD-26, CCRM-C01-GD-27, CCRM-C01-GD-28, CCRM-C01-GD-29, CCRM-C01-GD-30, CCRM-C01-GD-31, CCRM-C01-GD-32, CCRM-C01-GD-33_
+  - _After: CCRM-C01-T1, CCRM-C01-T2, CCRM-C01-T3, CCRM-C01-T4, CCRM-C01-T5, CCRM-C01-T6_
+- [ ] CCRM-C01-T8 [compliance] Review the handling of card data, security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CCRM-REQ-F-001, CCRM-REQ-F-002, CCRM-REQ-F-003, CCRM-REQ-F-004, CCRM-REQ-F-005, CCRM-REQ-F-006, CCRM-REQ-F-007, CCRM-REQ-F-008, CCRM-REQ-F-009, CCRM-REQ-F-010, CCRM-REQ-F-011, CCRM-REQ-F-012, CCRM-REQ-N-001, CCRM-REQ-F-013, CCRM-REQ-F-014, CCRM-REQ-F-015, CCRM-REQ-F-016, CCRM-REQ-F-017, CCRM-REQ-F-018, CCRM-REQ-F-019, CCRM-REQ-F-020, CCRM-REQ-F-021, CCRM-REQ-F-022_
+  - _After: CCRM-C01-T1, CCRM-C01-T2, CCRM-C01-T3, CCRM-C01-T4, CCRM-C01-T5, CCRM-C01-T6_
+
+## CCRM-C05 View card details (draft)
+
+**Order of replacement:** 117 of 144, money, security and audit. Money, security or audit, so last: it touches card data, personal data, security; high risk. Follows Enter and check the account to update: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+
+- [ ] CCRM-C05-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, CVACT02Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSTRPFY, CSUSR01Y, CVCRD01Y, CVCUS01Y.
+  - _Requirements: CCRM-REQ-F-044, CCRM-REQ-F-045, CCRM-REQ-F-046, CCRM-REQ-F-047, CCRM-REQ-F-048, CCRM-REQ-F-049, CCRM-REQ-F-050, CCRM-REQ-F-051, CCRM-REQ-F-052, CCRM-REQ-F-053, CCRM-REQ-F-054, CCRM-REQ-F-055_
+- [ ] CCRM-C05-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CCRM-REQ-F-044, CCRM-REQ-F-045, CCRM-REQ-F-046, CCRM-REQ-F-047, CCRM-REQ-F-048, CCRM-REQ-F-049, CCRM-REQ-F-050, CCRM-REQ-F-051_
+  - _Rules: CCRM-BR-048, CCRM-BR-049, CCRM-BR-050, CCRM-BR-051, CCRM-BR-052, CCRM-BR-053, CCRM-BR-054, CCRM-BR-055_
+  - _After: CCRM-C05-T1_
+- [ ] CCRM-C05-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CCRM-REQ-F-052, CCRM-REQ-F-053, CCRM-REQ-F-054, CCRM-REQ-F-055_
+  - _Rules: CCRM-BR-056, CCRM-BR-057, CCRM-BR-058, CCRM-BR-059, CCRM-BR-060_
+  - _After: CCRM-C05-T1_
+- [ ] CCRM-C05-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: CCRM-REQ-F-044, CCRM-REQ-F-045, CCRM-REQ-F-046, CCRM-REQ-F-047, CCRM-REQ-F-048, CCRM-REQ-F-049, CCRM-REQ-F-050, CCRM-REQ-F-051, CCRM-REQ-F-052, CCRM-REQ-F-053, CCRM-REQ-F-054, CCRM-REQ-F-055_
+  - _Rules: CCRM-BR-048, CCRM-BR-049, CCRM-BR-050, CCRM-BR-051, CCRM-BR-052, CCRM-BR-053, CCRM-BR-054, CCRM-BR-055, CCRM-BR-056, CCRM-BR-057, CCRM-BR-058, CCRM-BR-059, CCRM-BR-060_
+  - _After: CCRM-C05-T1, CCRM-C05-T2, CCRM-C05-T3_
+- [ ] CCRM-C05-T5 [ui-modernization] Build the screen Card details (S-CARD-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-CARD-DETAIL.
+  - page "Card details"
+  - form "Find a card"
+  - text "Account number": Required. Blank, '*' or all zeros: 'Account number not provided'. Not an 11-digit number: 'ACCOUNT FILTER,IF SUPPLIED MUST BE A 11 DIGIT NUMBER'. The field is marked invalid and focused; enter the 11-digit account number.
+  - text "Card number": Required. Blank, '*' or all zeros: 'Card number not provided'. Not a 16-digit number: 'CARD ID FILTER,IF SUPPLIED MUST BE A 16 DIGIT NUMBER'. The field is marked invalid; the summary shows the first failing message, account first; enter the 16-digit card number.
+  - button "Find card": Both blank, '*' or zero: 'No input received' and no lookup; enter the account number and card number. Card not on file: 'Did not find cards for this search condition', both fields marked invalid; check both numbers.
+  - message "Status message"
+  - display "Name on card"
+  - display "Expiry date"
+  - display "Status"
+  - _Requirements: CCRM-REQ-F-044, CCRM-REQ-F-045, CCRM-REQ-F-046, CCRM-REQ-F-047, CCRM-REQ-F-048, CCRM-REQ-F-049, CCRM-REQ-F-050, CCRM-REQ-F-051, CCRM-REQ-F-052, CCRM-REQ-F-053, CCRM-REQ-F-054, CCRM-REQ-F-055_
+  - _Rules: CCRM-BR-048, CCRM-BR-049, CCRM-BR-050, CCRM-BR-051, CCRM-BR-052, CCRM-BR-053, CCRM-BR-054, CCRM-BR-055, CCRM-BR-056, CCRM-BR-057, CCRM-BR-058, CCRM-BR-059, CCRM-BR-060_
+  - _After: CCRM-C05-T2, CCRM-C05-T3, CCRM-C05-T4_
+- [ ] CCRM-C05-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 22 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CCRM-C05.json: 28 cases, 21 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CCRM-REQ-F-044, CCRM-REQ-F-045, CCRM-REQ-F-046, CCRM-REQ-F-047, CCRM-REQ-F-048, CCRM-REQ-F-049, CCRM-REQ-F-050, CCRM-REQ-F-051, CCRM-REQ-F-052, CCRM-REQ-F-053, CCRM-REQ-F-054, CCRM-REQ-F-055_
+  - _Criteria: CCRM-C05-AC-01, CCRM-C05-AC-02, CCRM-C05-AC-03, CCRM-C05-AC-04, CCRM-C05-AC-05, CCRM-C05-AC-06, CCRM-C05-AC-07, CCRM-C05-AC-08, CCRM-C05-AC-09, CCRM-C05-AC-10, CCRM-C05-AC-11, CCRM-C05-AC-12, CCRM-C05-AC-13, CCRM-C05-AC-14, CCRM-C05-AC-15, CCRM-C05-AC-16, CCRM-C05-AC-17, CCRM-C05-AC-18, CCRM-C05-AC-19, CCRM-C05-AC-20, CCRM-C05-AC-21, CCRM-C05-AC-22_
+  - _Golden cases: CCRM-C05-GD-01, CCRM-C05-GD-02, CCRM-C05-GD-03, CCRM-C05-GD-04, CCRM-C05-GD-05, CCRM-C05-GD-06, CCRM-C05-GD-07, CCRM-C05-GD-08, CCRM-C05-GD-09, CCRM-C05-GD-10, CCRM-C05-GD-11, CCRM-C05-GD-12, CCRM-C05-GD-13, CCRM-C05-GD-14, CCRM-C05-GD-15, CCRM-C05-GD-16, CCRM-C05-GD-17, CCRM-C05-GD-18, CCRM-C05-GD-19, CCRM-C05-GD-20, CCRM-C05-GD-21, CCRM-C05-GD-22, CCRM-C05-GD-23, CCRM-C05-GD-24, CCRM-C05-GD-25, CCRM-C05-GD-26, CCRM-C05-GD-27, CCRM-C05-GD-28_
+  - _After: CCRM-C05-T1, CCRM-C05-T2, CCRM-C05-T3, CCRM-C05-T4, CCRM-C05-T5_
+- [ ] CCRM-C05-T7 [compliance] Review the handling of card data, personal data, security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CCRM-REQ-F-044, CCRM-REQ-F-045, CCRM-REQ-F-046, CCRM-REQ-F-047, CCRM-REQ-F-048, CCRM-REQ-F-049, CCRM-REQ-F-050, CCRM-REQ-F-051, CCRM-REQ-F-052, CCRM-REQ-F-053, CCRM-REQ-F-054, CCRM-REQ-F-055_
+  - _After: CCRM-C05-T1, CCRM-C05-T2, CCRM-C05-T3, CCRM-C05-T4, CCRM-C05-T5_
+
+## AMS-C01 Sign on to CardDemo and be routed by user type (draft)
+
+**Order of replacement:** 118 of 144, money, security and audit. Money, security or audit, so last: it touches personal data, security; high risk. Follows Enter and check the account to update: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
+
+- [ ] AMS-C01-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSUSR01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
+  - _Requirements: AMS-REQ-F-001, AMS-REQ-F-002, AMS-REQ-F-003, AMS-REQ-F-004, AMS-REQ-F-005, AMS-REQ-F-006, AMS-REQ-F-007, AMS-REQ-F-008, AMS-REQ-F-009, AMS-REQ-F-010, AMS-REQ-F-011, AMS-REQ-F-012, AMS-REQ-F-013, AMS-REQ-F-014_
+- [ ] AMS-C01-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: AMS-REQ-F-002, AMS-REQ-F-003, AMS-REQ-F-004, AMS-REQ-F-005, AMS-REQ-F-006, AMS-REQ-F-007, AMS-REQ-F-008, AMS-REQ-F-010, AMS-REQ-F-011, AMS-REQ-F-012_
+  - _Rules: AMS-BR-002, AMS-BR-003, AMS-BR-004, AMS-BR-005, AMS-BR-006, AMS-BR-007, AMS-BR-008, AMS-BR-009, AMS-BR-011, AMS-BR-012, AMS-BR-013_
+  - _After: AMS-C01-T1_
+- [ ] AMS-C01-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: AMS-REQ-F-009, AMS-REQ-F-001_
+  - _Rules: AMS-BR-001, AMS-BR-010_
+  - _After: AMS-C01-T1_
+- [ ] AMS-C01-T4 [api] Build the services and the scheduled job
+  - AMS-BR-015: The sign-on page stays open and accepts the next submission until the user signs on or leaves. Each submission is handled as its own request, and the only thing kept between requests is the session (no state on the server per screen).
+  - _Requirements: AMS-REQ-F-014_
+  - _Rules: AMS-BR-015_
+  - _After: AMS-C01-T1, AMS-C01-T2, AMS-C01-T3_
+- [ ] AMS-C01-T5 [ui-modernization] Build the screen Sign in to CardDemo (S-SIGN-ON)
+  - To the prototype: ui-reference/index.html#/S-SIGN-ON.
+  - form "Sign in"
+  - text "User ID": Required. If blank: 'Please enter User ID ...', focus returns to User ID and the user is not looked up. If no user has this ID: 'User not found. Try again ...' and focus returns to User ID.
+  - password "Password": Required when a User ID is given. If blank: 'Please enter Password ...', focus moves to Password and the user is not looked up. If it does not match the stored password: 'Wrong Password. Try again ...' and focus moves to Password.
+  - button "Sign in"
+  - message "Sign-in problem": Shows the message of the sign-in check that failed. Empty when the page first opens.
+  - button "Exit CardDemo"
+  - _Requirements: AMS-REQ-F-001, AMS-REQ-F-002, AMS-REQ-F-003, AMS-REQ-F-004, AMS-REQ-F-005, AMS-REQ-F-006, AMS-REQ-F-007, AMS-REQ-F-008, AMS-REQ-F-009, AMS-REQ-F-010, AMS-REQ-F-011, AMS-REQ-F-012, AMS-REQ-F-013, AMS-REQ-F-014_
+  - _Rules: AMS-BR-001, AMS-BR-002, AMS-BR-003, AMS-BR-004, AMS-BR-005, AMS-BR-006, AMS-BR-007, AMS-BR-008, AMS-BR-009, AMS-BR-010, AMS-BR-011, AMS-BR-012, AMS-BR-013, AMS-BR-014, AMS-BR-015_
+  - _After: AMS-C01-T2, AMS-C01-T3, AMS-C01-T4_
+- [ ] AMS-C01-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 15 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/AMS-C01.json: 23 cases, 8 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: AMS-REQ-F-001, AMS-REQ-F-002, AMS-REQ-F-003, AMS-REQ-F-004, AMS-REQ-F-005, AMS-REQ-F-006, AMS-REQ-F-007, AMS-REQ-F-008, AMS-REQ-F-009, AMS-REQ-F-010, AMS-REQ-F-011, AMS-REQ-F-012, AMS-REQ-F-013, AMS-REQ-F-014_
+  - _Criteria: AMS-C01-AC-01, AMS-C01-AC-02, AMS-C01-AC-03, AMS-C01-AC-04, AMS-C01-AC-05, AMS-C01-AC-06, AMS-C01-AC-07, AMS-C01-AC-08, AMS-C01-AC-09, AMS-C01-AC-10, AMS-C01-AC-11, AMS-C01-AC-12, AMS-C01-AC-13, AMS-C01-AC-14, AMS-C01-AC-15_
+  - _Golden cases: AMS-C01-GD-01, AMS-C01-GD-02, AMS-C01-GD-03, AMS-C01-GD-04, AMS-C01-GD-05, AMS-C01-GD-06, AMS-C01-GD-07, AMS-C01-GD-08, AMS-C01-GD-09, AMS-C01-GD-10, AMS-C01-GD-11, AMS-C01-GD-12, AMS-C01-GD-13, AMS-C01-GD-14, AMS-C01-GD-15, AMS-C01-GD-16, AMS-C01-GD-17, AMS-C01-GD-18, AMS-C01-GD-19, AMS-C01-GD-20, AMS-C01-GD-21, AMS-C01-GD-22, AMS-C01-GD-23_
+  - _After: AMS-C01-T1, AMS-C01-T2, AMS-C01-T3, AMS-C01-T4, AMS-C01-T5_
+- [ ] AMS-C01-T7 [compliance] Review the handling of personal data, security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: AMS-REQ-F-001, AMS-REQ-F-002, AMS-REQ-F-003, AMS-REQ-F-004, AMS-REQ-F-005, AMS-REQ-F-006, AMS-REQ-F-007, AMS-REQ-F-008, AMS-REQ-F-009, AMS-REQ-F-010, AMS-REQ-F-011, AMS-REQ-F-012, AMS-REQ-F-013, AMS-REQ-F-014_
+  - _After: AMS-C01-T1, AMS-C01-T2, AMS-C01-T3, AMS-C01-T4, AMS-C01-T5_
+
+## AMS-C02 Choose a function from the main menu (draft)
+
+**Order of replacement:** 119 of 144, money, security and audit. Money, security or audit, so last: it touches security; high risk. Follows Enter and check the account to update: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
+
+- [ ] AMS-C02-T1 [data] Model the data the capability reads and writes
+  - Working records it passes or builds: COCOM01Y, COMEN02Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
+  - _Requirements: AMS-REQ-N-001, AMS-REQ-F-015, AMS-REQ-F-016, AMS-REQ-F-017, AMS-REQ-F-018, AMS-REQ-F-019, AMS-REQ-F-020, AMS-REQ-N-002, AMS-REQ-F-021, AMS-REQ-F-022, AMS-REQ-F-023, AMS-REQ-F-024, AMS-REQ-F-025, AMS-REQ-F-026_
+- [ ] AMS-C02-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - Ask the owner before carrying the historical artifacts: AMS-BR-028.
+  - _Requirements: AMS-REQ-F-020, AMS-REQ-N-002, AMS-REQ-F-022, AMS-REQ-F-025_
+  - _Rules: AMS-BR-022, AMS-BR-023, AMS-BR-025, AMS-BR-028_
+  - _After: AMS-C02-T1_
+- [ ] AMS-C02-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: AMS-REQ-F-024, AMS-REQ-F-018_
+  - _Rules: AMS-BR-020, AMS-BR-027_
+  - _After: AMS-C02-T1_
+- [ ] AMS-C02-T4 [api] Build the services behind the screens
+  - AMS-BR-017: Treat the first request for the menu (arrival from sign-on or from a function) differently from a submitted form: on arrival, show the menu with no message and no input to check.
+  - AMS-BR-018: Handle a submitted menu form by its action: 'select' checks and dispatches the option, 'back/exit' goes to the sign-on screen, and any other action is rejected with the invalid-key message.
+  - AMS-BR-021: Turn the option field into a two-digit number before checking it (trim it, pad with leading zeros so '3' becomes '03') and show the result back in the field. A numeric input of up to two digits does the same job.
+  - AMS-BR-029: When no function is opened, keep the signed-on session and the menu as the current page, so the user's next action is handled by the main menu.
+  - _Requirements: AMS-REQ-F-015, AMS-REQ-F-016, AMS-REQ-F-019, AMS-REQ-F-026_
+  - _Rules: AMS-BR-017, AMS-BR-018, AMS-BR-021, AMS-BR-029_
+  - _After: AMS-C02-T1, AMS-C02-T2, AMS-C02-T3_
+- [ ] AMS-C02-T5 [ui-modernization] Build the screen Home (S-HOME)
+  - To the prototype: ui-reference/index.html#/S-HOME.
+  - section "Accounts"
+  - link "View account"
+  - link "Update account"
+  - link "Pay bill"
+  - link "Credit cards"
+  - link "View card"
+  - link "Update card"
+  - link "Pending authorizations"
+  - link "Transactions"
+  - link "View transaction"
+  - link "Add transaction"
+  - link "Transaction reports"
+  - message "Function not available": Only listed, installed functions for the user's type open. A regular user asking for an admin-only function is refused with 'No access - Admin Only option... '. An option that is not numeric, is zero or is greater than 11 gives 'Please enter a valid option number...' and opens nothing. An unsupported key gives 'Invalid key pressed. Please see below...' and does nothing else.
+  - button "Sign out"
+  - _Requirements: AMS-REQ-N-001, AMS-REQ-F-015, AMS-REQ-F-016, AMS-REQ-F-017, AMS-REQ-F-018, AMS-REQ-F-019, AMS-REQ-F-020, AMS-REQ-N-002, AMS-REQ-F-021, AMS-REQ-F-022, AMS-REQ-F-023, AMS-REQ-F-024, AMS-REQ-F-025, AMS-REQ-F-026_
+  - _Rules: AMS-BR-016, AMS-BR-017, AMS-BR-018, AMS-BR-019, AMS-BR-020, AMS-BR-021, AMS-BR-022, AMS-BR-023, AMS-BR-024, AMS-BR-025, AMS-BR-026, AMS-BR-027, AMS-BR-028, AMS-BR-029_
+  - _After: AMS-C02-T2, AMS-C02-T3, AMS-C02-T4_
+- [ ] AMS-C02-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 15 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/AMS-C02.json: 17 cases, 6 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: AMS-REQ-N-001, AMS-REQ-F-015, AMS-REQ-F-016, AMS-REQ-F-017, AMS-REQ-F-018, AMS-REQ-F-019, AMS-REQ-F-020, AMS-REQ-N-002, AMS-REQ-F-021, AMS-REQ-F-022, AMS-REQ-F-023, AMS-REQ-F-024, AMS-REQ-F-025, AMS-REQ-F-026_
+  - _Criteria: AMS-C02-AC-01, AMS-C02-AC-02, AMS-C02-AC-03, AMS-C02-AC-04, AMS-C02-AC-05, AMS-C02-AC-06, AMS-C02-AC-07, AMS-C02-AC-08, AMS-C02-AC-09, AMS-C02-AC-10, AMS-C02-AC-11, AMS-C02-AC-12, AMS-C02-AC-13, AMS-C02-AC-14, AMS-C02-AC-15_
+  - _Golden cases: AMS-C02-GD-01, AMS-C02-GD-02, AMS-C02-GD-03, AMS-C02-GD-04, AMS-C02-GD-05, AMS-C02-GD-06, AMS-C02-GD-07, AMS-C02-GD-08, AMS-C02-GD-09, AMS-C02-GD-10, AMS-C02-GD-11, AMS-C02-GD-12, AMS-C02-GD-13, AMS-C02-GD-14, AMS-C02-GD-15, AMS-C02-GD-16, AMS-C02-GD-17_
+  - _After: AMS-C02-T1, AMS-C02-T2, AMS-C02-T3, AMS-C02-T4, AMS-C02-T5_
+- [ ] AMS-C02-T7 [compliance] Review the handling of security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: AMS-REQ-N-001, AMS-REQ-F-015, AMS-REQ-F-016, AMS-REQ-F-017, AMS-REQ-F-018, AMS-REQ-F-019, AMS-REQ-F-020, AMS-REQ-N-002, AMS-REQ-F-021, AMS-REQ-F-022, AMS-REQ-F-023, AMS-REQ-F-024, AMS-REQ-F-025, AMS-REQ-F-026_
+  - _After: AMS-C02-T1, AMS-C02-T2, AMS-C02-T3, AMS-C02-T4, AMS-C02-T5_
+
+## AMS-C03 Choose an administrator function from the admin menu (draft)
+
+**Order of replacement:** 120 of 144, money, security and audit. Money, security or audit, so last: it touches security; high risk. Follows Enter and check the account to update: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
+
+- [ ] AMS-C03-T1 [data] Model the data the capability reads and writes
+  - Working records it passes or builds: COADM02Y, COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
+  - _Requirements: AMS-REQ-F-027, AMS-REQ-F-028, AMS-REQ-F-029, AMS-REQ-F-030, AMS-REQ-F-031, AMS-REQ-F-032, AMS-REQ-F-033, AMS-REQ-F-034, AMS-REQ-F-035, AMS-REQ-N-003_
+- [ ] AMS-C03-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - Ask the owner before carrying the historical artifacts: AMS-BR-036.
+  - _Requirements: AMS-REQ-F-028, AMS-REQ-F-030, AMS-REQ-F-031, AMS-REQ-N-003, AMS-REQ-F-033_
+  - _Rules: AMS-BR-031, AMS-BR-033, AMS-BR-034, AMS-BR-036, AMS-BR-039_
+  - _After: AMS-C03-T1_
+- [ ] AMS-C03-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: AMS-REQ-F-032, AMS-REQ-F-027_
+  - _Rules: AMS-BR-030, AMS-BR-035_
+  - _After: AMS-C03-T1_
+- [ ] AMS-C03-T4 [api] Build the services behind the screens
+  - AMS-BR-032: Turn the admin option field into a two-digit number before checking it (trim it, pad with leading zeros) and show the result back in the field. A numeric input of up to two digits does the same job.
+  - _Requirements: AMS-REQ-F-029_
+  - _Rules: AMS-BR-032_
+  - _After: AMS-C03-T1, AMS-C03-T2, AMS-C03-T3_
+- [ ] AMS-C03-T5 [ui-modernization] Build the screen Administration (S-ADMIN-HOME)
+  - To the prototype: ui-reference/index.html#/S-ADMIN-HOME.
+  - section "User security"
+  - link "Users"
+  - link "Add user"
+  - link "Update user"
+  - link "Delete user"
+  - link "Transaction types"
+  - link "Maintain transaction type"
+  - message "Function not available": An option that is not a number, is zero or is greater than 6 gives 'Please enter a valid option number...' and opens nothing. An unsupported key gives 'Invalid key pressed. Please see below...'. A function that is not installed gives 'This option is not installed ...'.
+  - button "Sign out"
+  - _Requirements: AMS-REQ-F-027, AMS-REQ-F-028, AMS-REQ-F-029, AMS-REQ-F-030, AMS-REQ-F-031, AMS-REQ-F-032, AMS-REQ-F-033, AMS-REQ-F-034, AMS-REQ-F-035, AMS-REQ-N-003_
+  - _Rules: AMS-BR-030, AMS-BR-031, AMS-BR-032, AMS-BR-033, AMS-BR-034, AMS-BR-035, AMS-BR-036, AMS-BR-037, AMS-BR-038, AMS-BR-039_
+  - _After: AMS-C03-T2, AMS-C03-T3, AMS-C03-T4_
+- [ ] AMS-C03-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 12 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/AMS-C03.json: 14 cases, 3 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: AMS-REQ-F-027, AMS-REQ-F-028, AMS-REQ-F-029, AMS-REQ-F-030, AMS-REQ-F-031, AMS-REQ-F-032, AMS-REQ-F-033, AMS-REQ-F-034, AMS-REQ-F-035, AMS-REQ-N-003_
+  - _Criteria: AMS-C03-AC-01, AMS-C03-AC-02, AMS-C03-AC-03, AMS-C03-AC-04, AMS-C03-AC-05, AMS-C03-AC-06, AMS-C03-AC-07, AMS-C03-AC-08, AMS-C03-AC-09, AMS-C03-AC-10, AMS-C03-AC-11, AMS-C03-AC-12_
+  - _Golden cases: AMS-C03-GD-01, AMS-C03-GD-02, AMS-C03-GD-03, AMS-C03-GD-04, AMS-C03-GD-05, AMS-C03-GD-06, AMS-C03-GD-07, AMS-C03-GD-08, AMS-C03-GD-09, AMS-C03-GD-10, AMS-C03-GD-11, AMS-C03-GD-12, AMS-C03-GD-13, AMS-C03-GD-14_
+  - _After: AMS-C03-T1, AMS-C03-T2, AMS-C03-T3, AMS-C03-T4, AMS-C03-T5_
+- [ ] AMS-C03-T7 [compliance] Review the handling of security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: AMS-REQ-F-027, AMS-REQ-F-028, AMS-REQ-F-029, AMS-REQ-F-030, AMS-REQ-F-031, AMS-REQ-F-032, AMS-REQ-F-033, AMS-REQ-F-034, AMS-REQ-F-035, AMS-REQ-N-003_
+  - _After: AMS-C03-T1, AMS-C03-T2, AMS-C03-T3, AMS-C03-T4, AMS-C03-T5_
+
+## TTRDM-C11 Leave transaction type maintenance (draft)
+
+**Order of replacement:** 121 of 144, money, security and audit. Money, security or audit, so last: it touches security; high risk. Follows Enter and check the account to update: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSMSG02Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
+
+- [ ] TTRDM-C11-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSMSG02Y, TRANSACTION_TYPE, TRANSACTION_TYPE_CATEGORY (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSSETATY, CSSTRPFY, CSUSR01Y, CSUTLDWY, CVCRD01Y.
+  - _Requirements: TTRDM-REQ-F-093, TTRDM-REQ-F-094_
+- [ ] TTRDM-C11-T2 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: TTRDM-REQ-F-093, TTRDM-REQ-F-094_
+  - _Rules: TTRDM-BR-119, TTRDM-BR-120_
+  - _After: TTRDM-C11-T1_
+- [ ] TTRDM-C11-T3 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - link "Admin menu"
+  - _Requirements: TTRDM-REQ-F-093, TTRDM-REQ-F-094_
+  - _Rules: TTRDM-BR-119, TTRDM-BR-120_
+  - _After: TTRDM-C11-T2_
+- [ ] TTRDM-C11-T4 [test-generation] Write a test for every acceptance criterion
+  - 0 acceptance criteria, each a test named by its ID.
+  - _Requirements: TTRDM-REQ-F-093, TTRDM-REQ-F-094_
+  - _After: TTRDM-C11-T1, TTRDM-C11-T2, TTRDM-C11-T3_
+- [ ] TTRDM-C11-T5 [compliance] Review the handling of security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: TTRDM-REQ-F-093, TTRDM-REQ-F-094_
+  - _After: TTRDM-C11-T1, TTRDM-C11-T2, TTRDM-C11-T3_
+
+## USPM-C01 Browse user security records (draft)
+
+**Order of replacement:** 122 of 144, money, security and audit. Money, security or audit, so last: it touches personal data, security; high risk. Follows Enter and check the account to update: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
 
 - [ ] USPM-C01-T1 [data] Model the data the capability reads and writes
-  - File records: CSUSR01Y (see data-contracts.md).
+  - Stored records (file records, tables or entities): CSUSR01Y (see data-contracts.md).
   - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
-  - _Requirements: USPM-REQ-F-001, USPM-REQ-F-002, USPM-REQ-F-003, USPM-REQ-F-004, USPM-REQ-F-005, USPM-REQ-F-006, USPM-REQ-F-007, USPM-REQ-F-008, USPM-REQ-N-001, USPM-REQ-F-009, USPM-REQ-F-010, USPM-REQ-F-011, USPM-REQ-F-012, USPM-REQ-F-013, USPM-REQ-F-014_
+  - _Requirements: USPM-REQ-F-001, USPM-REQ-F-002, USPM-REQ-F-003, USPM-REQ-F-004, USPM-REQ-F-005, USPM-REQ-F-006, USPM-REQ-F-007, USPM-REQ-F-008, USPM-REQ-F-009, USPM-REQ-F-010, USPM-REQ-F-011, USPM-REQ-F-012, USPM-REQ-F-013, USPM-REQ-F-014, USPM-REQ-F-015, USPM-REQ-F-016, USPM-REQ-F-017, USPM-REQ-F-018, USPM-REQ-F-019_
 - [ ] USPM-C01-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: USPM-REQ-F-002, USPM-REQ-F-003, USPM-REQ-F-004, USPM-REQ-F-005, USPM-REQ-F-006, USPM-REQ-F-008, USPM-REQ-N-001, USPM-REQ-F-009, USPM-REQ-F-010, USPM-REQ-F-011, USPM-REQ-F-012, USPM-REQ-F-013_
-  - _Rules: USPM-BR-002, USPM-BR-003, USPM-BR-004, USPM-BR-005, USPM-BR-006, USPM-BR-008, USPM-BR-009, USPM-BR-010, USPM-BR-011, USPM-BR-012, USPM-BR-013, USPM-BR-014, USPM-BR-015, USPM-BR-016_
+  - _Requirements: USPM-REQ-F-007, USPM-REQ-F-012, USPM-REQ-F-013, USPM-REQ-F-014_
+  - _Rules: USPM-BR-007, USPM-BR-008, USPM-BR-014, USPM-BR-015, USPM-BR-016_
   - _After: USPM-C01-T1_
 - [ ] USPM-C01-T3 [business-rules] Implement error handling and messages
   - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: USPM-REQ-F-007, USPM-REQ-F-001_
-  - _Rules: USPM-BR-001, USPM-BR-007_
+  - _Requirements: USPM-REQ-F-018, USPM-REQ-F-015_
+  - _Rules: USPM-BR-017, USPM-BR-020_
   - _After: USPM-C01-T1_
 - [ ] USPM-C01-T4 [api] Build the services behind the screens
-  - USPM-BR-010: After a successful sign-on, create a server-side session that holds the upper-cased user ID, the user type read from the user security record, the origin (sign-on, transaction 'CC00' / program 'COSGN00C') and a first-entry flag (context 0). Every later screen reads this session to identify the user and decide what they may do.
-  - USPM-BR-017: Whenever the sign-on page is shown again (first visit, an input error or an unsupported action), keep the user on the sign-on step and carry any existing session data forward to the next request. No separate state is needed beyond the normal web request/response cycle.
-  - _Requirements: USPM-REQ-F-014_
-  - _Rules: USPM-BR-017_
+  - USPM-BR-003: Each request to the user list starts from a clean view state: no error, end-of-list or more-pages flags, an empty message and focus on the search field; carry nothing over from the previous response except the paging state.
+  - USPM-BR-018: Return the user ID of the first row with each page (as a 'before' cursor) so the previous-page request can read the users keyed before it.
+  - USPM-BR-019: Return the user ID of the last row with each page (as an 'after' cursor) so the next-page request can read the users keyed after it; this needs a user ID-ordered range query.
+  - USPM-BR-021: Keep the list's paging state (page number, first and last user ID shown, more-pages flag) in the client or session between requests rather than in a conversational transaction.
+  - _Requirements: USPM-REQ-F-003, USPM-REQ-F-016, USPM-REQ-F-017, USPM-REQ-F-019_
+  - _Rules: USPM-BR-003, USPM-BR-018, USPM-BR-019, USPM-BR-021_
   - _After: USPM-C01-T1, USPM-C01-T2, USPM-C01-T3_
-- [ ] USPM-C01-T5 [ui-modernization] Build the screen Sign in (S-SIGN-IN)
-  - To the prototype: ui-reference/index.html#/S-SIGN-IN.
-  - page "Sign in to CardDemo"
-  - form "Sign in"
-  - text "User ID": Required: 'Please enter User ID ...'. Unknown ID: 'User not found. Try again ...'. Lookup failure: 'Unable to verify the User ...'. Focus returns to User ID.
-  - password "Password": Required: 'Please enter Password ...'. Mismatch: 'Wrong Password. Try again ...' and focus returns to Password.
-  - button "Sign in"
-  - message "Sign-in problem": An unsupported action shows 'Invalid key pressed. Please see below...'
-  - message "Signed out"
-  - _Requirements: USPM-REQ-F-001, USPM-REQ-F-002, USPM-REQ-F-003, USPM-REQ-F-004, USPM-REQ-F-005, USPM-REQ-F-006, USPM-REQ-F-007, USPM-REQ-F-008, USPM-REQ-N-001, USPM-REQ-F-009, USPM-REQ-F-010, USPM-REQ-F-011, USPM-REQ-F-012, USPM-REQ-F-013, USPM-REQ-F-014_
-  - _Rules: USPM-BR-001, USPM-BR-002, USPM-BR-003, USPM-BR-004, USPM-BR-005, USPM-BR-006, USPM-BR-007, USPM-BR-008, USPM-BR-009, USPM-BR-010, USPM-BR-011, USPM-BR-012, USPM-BR-013, USPM-BR-014, USPM-BR-015, USPM-BR-016, USPM-BR-017_
+- [ ] USPM-C01-T5 [ui-modernization] Build the screen Users (S-USER-LIST)
+  - To the prototype: ui-reference/index.html#/S-USER-LIST.
+  - search "Start from user ID"
+  - button "Search"
+  - table "Users": Previous is disabled on the first page and announces 'You are already at the top of the page...'. Next is disabled on the last page and announces 'You are already at the bottom of the page...'. On reaching the end it says 'You have reached the bottom of the page...' or 'You have reached the top of the page...'. Rows offer only the Edit and Delete actions, so 'Invalid selection. Valid values are U and D' cannot occur
+  - message "Status": A failed read stops the page and shows 'Unable to lookup User...'. Keys other than the listed shortcuts are ignored, so 'Invalid key pressed. Please see below...' is not needed
+  - _Requirements: USPM-REQ-F-002, USPM-REQ-F-003, USPM-REQ-F-004, USPM-REQ-F-006, USPM-REQ-F-007, USPM-REQ-F-008, USPM-REQ-F-009, USPM-REQ-F-010, USPM-REQ-F-011, USPM-REQ-F-012, USPM-REQ-F-013, USPM-REQ-F-014, USPM-REQ-F-015, USPM-REQ-F-016, USPM-REQ-F-017, USPM-REQ-F-018, USPM-REQ-F-019, USPM-REQ-F-001, USPM-REQ-F-005_
+  - _Rules: USPM-BR-001, USPM-BR-002, USPM-BR-003, USPM-BR-004, USPM-BR-005, USPM-BR-006, USPM-BR-007, USPM-BR-008, USPM-BR-009, USPM-BR-010, USPM-BR-011, USPM-BR-012, USPM-BR-013, USPM-BR-014, USPM-BR-015, USPM-BR-016, USPM-BR-017, USPM-BR-018, USPM-BR-019, USPM-BR-020, USPM-BR-021_
   - _After: USPM-C01-T2, USPM-C01-T3, USPM-C01-T4_
-- [ ] USPM-C01-T6 [test-generation] Write a test for every acceptance criterion
-  - 19 acceptance criteria, each a test named by its ID.
-  - _Requirements: USPM-REQ-F-001, USPM-REQ-F-002, USPM-REQ-F-003, USPM-REQ-F-004, USPM-REQ-F-005, USPM-REQ-F-006, USPM-REQ-F-007, USPM-REQ-F-008, USPM-REQ-N-001, USPM-REQ-F-009, USPM-REQ-F-010, USPM-REQ-F-011, USPM-REQ-F-012, USPM-REQ-F-013, USPM-REQ-F-014_
-  - _Criteria: USPM-C01-AC-01, USPM-C01-AC-02, USPM-C01-AC-03, USPM-C01-AC-04, USPM-C01-AC-05, USPM-C01-AC-06, USPM-C01-AC-07, USPM-C01-AC-08, USPM-C01-AC-09, USPM-C01-AC-10, USPM-C01-AC-11, USPM-C01-AC-12, USPM-C01-AC-13, USPM-C01-AC-14, USPM-C01-AC-15, USPM-C01-AC-16, USPM-C01-AC-17, USPM-C01-AC-18, USPM-C01-AC-19_
-  - _After: USPM-C01-T1, USPM-C01-T2, USPM-C01-T3, USPM-C01-T4, USPM-C01-T5_
-- [ ] USPM-C01-T7 [compliance] Review the handling of audit, security
+- [ ] USPM-C01-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - link "Admin home"
+  - _Requirements: USPM-REQ-F-005_
+  - _Rules: USPM-BR-005_
+  - _After: USPM-C01-T2, USPM-C01-T3, USPM-C01-T4_
+- [ ] USPM-C01-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 12 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/USPM-C01.json: 18 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: USPM-REQ-F-001, USPM-REQ-F-002, USPM-REQ-F-003, USPM-REQ-F-004, USPM-REQ-F-005, USPM-REQ-F-006, USPM-REQ-F-007, USPM-REQ-F-008, USPM-REQ-F-009, USPM-REQ-F-010, USPM-REQ-F-011, USPM-REQ-F-012, USPM-REQ-F-013, USPM-REQ-F-014, USPM-REQ-F-015, USPM-REQ-F-016, USPM-REQ-F-017, USPM-REQ-F-018, USPM-REQ-F-019_
+  - _Criteria: USPM-C01-AC-01, USPM-C01-AC-02, USPM-C01-AC-03, USPM-C01-AC-04, USPM-C01-AC-05, USPM-C01-AC-06, USPM-C01-AC-07, USPM-C01-AC-08, USPM-C01-AC-09, USPM-C01-AC-10, USPM-C01-AC-11, USPM-C01-AC-12_
+  - _Golden cases: USPM-C01-GD-01, USPM-C01-GD-02, USPM-C01-GD-03, USPM-C01-GD-04, USPM-C01-GD-05, USPM-C01-GD-06, USPM-C01-GD-07, USPM-C01-GD-08, USPM-C01-GD-09, USPM-C01-GD-10, USPM-C01-GD-11, USPM-C01-GD-12, USPM-C01-GD-13, USPM-C01-GD-14, USPM-C01-GD-15, USPM-C01-GD-16, USPM-C01-GD-17, USPM-C01-GD-18_
+  - _After: USPM-C01-T1, USPM-C01-T2, USPM-C01-T3, USPM-C01-T4, USPM-C01-T5, USPM-C01-T6_
+- [ ] USPM-C01-T8 [compliance] Review the handling of personal data, security
   - Check storage, logs, screens and audit against the rules.
-  - _Requirements: USPM-REQ-F-001, USPM-REQ-F-002, USPM-REQ-F-003, USPM-REQ-F-004, USPM-REQ-F-005, USPM-REQ-F-006, USPM-REQ-F-007, USPM-REQ-F-008, USPM-REQ-N-001, USPM-REQ-F-009, USPM-REQ-F-010, USPM-REQ-F-011, USPM-REQ-F-012, USPM-REQ-F-013, USPM-REQ-F-014_
-  - _After: USPM-C01-T1, USPM-C01-T2, USPM-C01-T3, USPM-C01-T4, USPM-C01-T5_
+  - _Requirements: USPM-REQ-F-001, USPM-REQ-F-002, USPM-REQ-F-003, USPM-REQ-F-004, USPM-REQ-F-005, USPM-REQ-F-006, USPM-REQ-F-007, USPM-REQ-F-008, USPM-REQ-F-009, USPM-REQ-F-010, USPM-REQ-F-011, USPM-REQ-F-012, USPM-REQ-F-013, USPM-REQ-F-014, USPM-REQ-F-015, USPM-REQ-F-016, USPM-REQ-F-017, USPM-REQ-F-018, USPM-REQ-F-019_
+  - _After: USPM-C01-T1, USPM-C01-T2, USPM-C01-T3, USPM-C01-T4, USPM-C01-T5, USPM-C01-T6_
 
-## USPM-C02 Browse the user list (draft)
+## USPM-C02 Select a user to update or delete from the list (draft)
+
+**Order of replacement:** 123 of 144, money, security and audit. Money, security or audit, so last: it touches security; high risk. Follows Enter and check the account to update: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
 
 - [ ] USPM-C02-T1 [data] Model the data the capability reads and writes
-  - File records: CSUSR01Y (see data-contracts.md).
+  - Stored records (file records, tables or entities): CSUSR01Y (see data-contracts.md).
   - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
-  - _Requirements: USPM-REQ-F-015, USPM-REQ-F-016, USPM-REQ-F-017, USPM-REQ-F-018, USPM-REQ-F-019, USPM-REQ-F-020, USPM-REQ-F-021, USPM-REQ-F-022, USPM-REQ-F-023, USPM-REQ-F-024, USPM-REQ-F-025, USPM-REQ-F-026, USPM-REQ-F-027, USPM-REQ-F-028, USPM-REQ-F-029, USPM-REQ-F-030, USPM-REQ-F-031, USPM-REQ-F-032, USPM-REQ-F-033_
+  - _Requirements: USPM-REQ-F-020, USPM-REQ-F-021, USPM-REQ-F-022, USPM-REQ-F-023, USPM-REQ-F-024_
 - [ ] USPM-C02-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: USPM-REQ-F-015, USPM-REQ-F-017, USPM-REQ-F-018, USPM-REQ-F-023, USPM-REQ-F-024, USPM-REQ-F-025, USPM-REQ-F-026, USPM-REQ-F-028, USPM-REQ-F-029, USPM-REQ-F-031_
-  - _Rules: USPM-BR-018, USPM-BR-020, USPM-BR-021, USPM-BR-026, USPM-BR-027, USPM-BR-028, USPM-BR-029, USPM-BR-030, USPM-BR-032, USPM-BR-033, USPM-BR-035_
+  - _Requirements: USPM-REQ-F-020, USPM-REQ-F-021, USPM-REQ-F-022, USPM-REQ-F-023, USPM-REQ-F-024_
+  - _Rules: USPM-BR-022, USPM-BR-023, USPM-BR-024, USPM-BR-025, USPM-BR-026, USPM-BR-027_
   - _After: USPM-C02-T1_
-- [ ] USPM-C02-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: USPM-REQ-F-027, USPM-REQ-F-032, USPM-REQ-F-016, USPM-REQ-F-019, USPM-REQ-F-020_
-  - _Rules: USPM-BR-019, USPM-BR-022, USPM-BR-023, USPM-BR-031, USPM-BR-036_
-  - _After: USPM-C02-T1_
-- [ ] USPM-C02-T4 [api] Build the services behind the screens
-  - USPM-BR-024: Keep the User ID of the first row on the current page as the backward paging cursor. 'Previous page' reads the users whose keys come before this ID, in descending key order.
-  - USPM-BR-025: Keep the User ID of the tenth row on the current page as the forward paging cursor. 'Next page' reads users with keys after this ID, in ascending order (keyset pagination on User ID).
-  - USPM-BR-034: Set the 'next page available' flag to true every time the user pages backward, including when the request is refused at the top of the list, so that 'Next page' is always allowed after a 'Previous page' request.
-  - USPM-BR-037: Keep the list's paging state between requests: page number, first and last User ID shown, and the next-page flag. Store it in the session or as a cursor token passed with each request, so the next action continues from the same position.
-  - _Requirements: USPM-REQ-F-021, USPM-REQ-F-022, USPM-REQ-F-030, USPM-REQ-F-033_
-  - _Rules: USPM-BR-024, USPM-BR-025, USPM-BR-034, USPM-BR-037_
-  - _After: USPM-C02-T1, USPM-C02-T2, USPM-C02-T3_
-- [ ] USPM-C02-T5 [ui-modernization] Build the screen Users (S-USER-LIST)
+- [ ] USPM-C02-T3 [api] Build the services behind the screens
+  - USPM-BR-023: When the list is submitted with no row marked, discard any previously remembered selected user and action, so a stale selection can never open the update or delete screen.
+  - _Requirements: USPM-REQ-F-020, USPM-REQ-F-021, USPM-REQ-F-022, USPM-REQ-F-023, USPM-REQ-F-024_
+  - _Rules: USPM-BR-022, USPM-BR-023, USPM-BR-024, USPM-BR-025, USPM-BR-026, USPM-BR-027_
+  - _After: USPM-C02-T1, USPM-C02-T2_
+- [ ] USPM-C02-T4 [ui-modernization] Build the screen Users (S-USER-LIST)
   - To the prototype: ui-reference/index.html#/S-USER-LIST.
-  - page "Users"
-  - search "Search by User ID"
-  - table "Users": On the first page: 'You are already at the top of the page...'; on the last page: 'You are already at the bottom of the page...'
-  - message "List messages": An unsupported action shows 'Invalid key pressed. Please see below...'
-  - _Requirements: USPM-REQ-F-015, USPM-REQ-F-016, USPM-REQ-F-017, USPM-REQ-F-018, USPM-REQ-F-019, USPM-REQ-F-020, USPM-REQ-F-021, USPM-REQ-F-022, USPM-REQ-F-023, USPM-REQ-F-024, USPM-REQ-F-025, USPM-REQ-F-026, USPM-REQ-F-027, USPM-REQ-F-028, USPM-REQ-F-029, USPM-REQ-F-030, USPM-REQ-F-031, USPM-REQ-F-032, USPM-REQ-F-033_
-  - _Rules: USPM-BR-018, USPM-BR-019, USPM-BR-020, USPM-BR-021, USPM-BR-022, USPM-BR-023, USPM-BR-024, USPM-BR-025, USPM-BR-026, USPM-BR-027, USPM-BR-028, USPM-BR-029, USPM-BR-030, USPM-BR-031, USPM-BR-032, USPM-BR-033, USPM-BR-034, USPM-BR-035, USPM-BR-036, USPM-BR-037_
-  - _After: USPM-C02-T2, USPM-C02-T3, USPM-C02-T4_
-- [ ] USPM-C02-T6 [test-generation] Write a test for every acceptance criterion
-  - 25 acceptance criteria, each a test named by its ID.
-  - _Requirements: USPM-REQ-F-015, USPM-REQ-F-016, USPM-REQ-F-017, USPM-REQ-F-018, USPM-REQ-F-019, USPM-REQ-F-020, USPM-REQ-F-021, USPM-REQ-F-022, USPM-REQ-F-023, USPM-REQ-F-024, USPM-REQ-F-025, USPM-REQ-F-026, USPM-REQ-F-027, USPM-REQ-F-028, USPM-REQ-F-029, USPM-REQ-F-030, USPM-REQ-F-031, USPM-REQ-F-032, USPM-REQ-F-033_
-  - _Criteria: USPM-C02-AC-01, USPM-C02-AC-02, USPM-C02-AC-03, USPM-C02-AC-04, USPM-C02-AC-05, USPM-C02-AC-06, USPM-C02-AC-07, USPM-C02-AC-08, USPM-C02-AC-09, USPM-C02-AC-10, USPM-C02-AC-11, USPM-C02-AC-12, USPM-C02-AC-13, USPM-C02-AC-14, USPM-C02-AC-15, USPM-C02-AC-16, USPM-C02-AC-17, USPM-C02-AC-18, USPM-C02-AC-19, USPM-C02-AC-20, USPM-C02-AC-21, USPM-C02-AC-22, USPM-C02-AC-23, USPM-C02-AC-24, USPM-C02-AC-25_
-  - _After: USPM-C02-T1, USPM-C02-T2, USPM-C02-T3, USPM-C02-T4, USPM-C02-T5_
-- [ ] USPM-C02-T7 [compliance] Review the handling of personal data, security
+  - table "Users": Previous is disabled on the first page and announces 'You are already at the top of the page...'. Next is disabled on the last page and announces 'You are already at the bottom of the page...'. On reaching the end it says 'You have reached the bottom of the page...' or 'You have reached the top of the page...'. Rows offer only the Edit and Delete actions, so 'Invalid selection. Valid values are U and D' cannot occur
+  - button "Edit"
+  - button "Delete"
+  - _Requirements: USPM-REQ-F-020, USPM-REQ-F-021, USPM-REQ-F-022, USPM-REQ-F-023, USPM-REQ-F-024_
+  - _Rules: USPM-BR-022, USPM-BR-023, USPM-BR-024, USPM-BR-025, USPM-BR-026, USPM-BR-027_
+  - _After: USPM-C02-T2, USPM-C02-T3_
+- [ ] USPM-C02-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 7 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/USPM-C02.json: 11 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: USPM-REQ-F-020, USPM-REQ-F-021, USPM-REQ-F-022, USPM-REQ-F-023, USPM-REQ-F-024_
+  - _Criteria: USPM-C02-AC-01, USPM-C02-AC-02, USPM-C02-AC-03, USPM-C02-AC-04, USPM-C02-AC-05, USPM-C02-AC-06, USPM-C02-AC-07_
+  - _Golden cases: USPM-C02-GD-01, USPM-C02-GD-02, USPM-C02-GD-03, USPM-C02-GD-04, USPM-C02-GD-05, USPM-C02-GD-06, USPM-C02-GD-07, USPM-C02-GD-08, USPM-C02-GD-09, USPM-C02-GD-10, USPM-C02-GD-11_
+  - _After: USPM-C02-T1, USPM-C02-T2, USPM-C02-T3, USPM-C02-T4_
+- [ ] USPM-C02-T6 [compliance] Review the handling of security
   - Check storage, logs, screens and audit against the rules.
-  - _Requirements: USPM-REQ-F-015, USPM-REQ-F-016, USPM-REQ-F-017, USPM-REQ-F-018, USPM-REQ-F-019, USPM-REQ-F-020, USPM-REQ-F-021, USPM-REQ-F-022, USPM-REQ-F-023, USPM-REQ-F-024, USPM-REQ-F-025, USPM-REQ-F-026, USPM-REQ-F-027, USPM-REQ-F-028, USPM-REQ-F-029, USPM-REQ-F-030, USPM-REQ-F-031, USPM-REQ-F-032, USPM-REQ-F-033_
-  - _After: USPM-C02-T1, USPM-C02-T2, USPM-C02-T3, USPM-C02-T4, USPM-C02-T5_
+  - _Requirements: USPM-REQ-F-020, USPM-REQ-F-021, USPM-REQ-F-022, USPM-REQ-F-023, USPM-REQ-F-024_
+  - _After: USPM-C02-T1, USPM-C02-T2, USPM-C02-T3, USPM-C02-T4_
 
-## USPM-C03 Select a user to update or delete (draft)
+## USPM-C03 Add a new user (draft)
+
+**Order of replacement:** 124 of 144, money, security and audit. Money, security or audit, so last: it touches personal data, security, record updates; high risk. Follows Enter and check the account to update: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
 
 - [ ] USPM-C03-T1 [data] Model the data the capability reads and writes
-  - File records: CSUSR01Y (see data-contracts.md).
+  - Stored records (file records, tables or entities): CSUSR01Y (see data-contracts.md).
   - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
-  - _Requirements: USPM-REQ-F-034, USPM-REQ-F-035, USPM-REQ-F-036, USPM-REQ-F-037, USPM-REQ-F-038_
+  - _Requirements: USPM-REQ-F-025, USPM-REQ-F-026, USPM-REQ-F-027, USPM-REQ-F-028, USPM-REQ-F-029, USPM-REQ-F-030, USPM-REQ-F-031, USPM-REQ-F-032, USPM-REQ-F-033, USPM-REQ-F-034, USPM-REQ-F-035, USPM-REQ-F-036, USPM-REQ-F-037, USPM-REQ-F-038, USPM-REQ-F-039_
 - [ ] USPM-C03-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: USPM-REQ-F-034, USPM-REQ-F-036, USPM-REQ-F-037, USPM-REQ-F-038_
-  - _Rules: USPM-BR-038, USPM-BR-041, USPM-BR-042, USPM-BR-043_
+  - _Requirements: USPM-REQ-F-025, USPM-REQ-F-030, USPM-REQ-F-031, USPM-REQ-F-032, USPM-REQ-F-033, USPM-REQ-F-034, USPM-REQ-F-035, USPM-REQ-F-036, USPM-REQ-F-038_
+  - _Rules: USPM-BR-028, USPM-BR-033, USPM-BR-034, USPM-BR-035, USPM-BR-036, USPM-BR-037, USPM-BR-038, USPM-BR-039, USPM-BR-041_
   - _After: USPM-C03-T1_
-- [ ] USPM-C03-T3 [api] Build the services behind the screens
-  - USPM-BR-039: When the list is submitted with no row marked, clear any pending selected action and user held in the session and simply reload the list, so that a stale selection can never open the update or delete screen.
-  - USPM-BR-040: Reset the pending selection (action code and selected User ID) to empty on every submit that has no marked row, before the routing decision is made.
-  - _Requirements: USPM-REQ-F-035_
-  - _Rules: USPM-BR-039, USPM-BR-040_
-  - _After: USPM-C03-T1, USPM-C03-T2_
-- [ ] USPM-C03-T4 [ui-modernization] Build the screen Users (S-USER-LIST)
-  - To the prototype: ui-reference/index.html#/S-USER-LIST.
-  - search "Search by User ID"
-  - button "Edit": Only Edit and Delete are offered, so 'Invalid selection. Valid values are U and D' cannot arise
-  - button "Delete"
-  - _Requirements: USPM-REQ-F-034, USPM-REQ-F-035, USPM-REQ-F-036, USPM-REQ-F-037, USPM-REQ-F-038_
-  - _Rules: USPM-BR-038, USPM-BR-039, USPM-BR-040, USPM-BR-041, USPM-BR-042, USPM-BR-043_
-  - _After: USPM-C03-T2, USPM-C03-T3_
-- [ ] USPM-C03-T5 [test-generation] Write a test for every acceptance criterion
-  - 8 acceptance criteria, each a test named by its ID.
-  - _Requirements: USPM-REQ-F-034, USPM-REQ-F-035, USPM-REQ-F-036, USPM-REQ-F-037, USPM-REQ-F-038_
-  - _Criteria: USPM-C03-AC-01, USPM-C03-AC-02, USPM-C03-AC-03, USPM-C03-AC-04, USPM-C03-AC-05, USPM-C03-AC-06, USPM-C03-AC-07, USPM-C03-AC-08_
-  - _After: USPM-C03-T1, USPM-C03-T2, USPM-C03-T3, USPM-C03-T4_
-- [ ] USPM-C03-T6 [compliance] Review the handling of security
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: USPM-REQ-F-034, USPM-REQ-F-035, USPM-REQ-F-036, USPM-REQ-F-037, USPM-REQ-F-038_
-  - _After: USPM-C03-T1, USPM-C03-T2, USPM-C03-T3, USPM-C03-T4_
-
-## USPM-C04 Add a new user (draft)
-
-- [ ] USPM-C04-T1 [data] Model the data the capability reads and writes
-  - File records: CSUSR01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
-  - _Requirements: USPM-REQ-F-039, USPM-REQ-F-040, USPM-REQ-F-041, USPM-REQ-F-042, USPM-REQ-F-043, USPM-REQ-F-044, USPM-REQ-F-045, USPM-REQ-F-046, USPM-REQ-N-002, USPM-REQ-F-047, USPM-REQ-F-048, USPM-REQ-F-049, USPM-REQ-F-050_
-- [ ] USPM-C04-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: USPM-REQ-F-039, USPM-REQ-F-040, USPM-REQ-F-041, USPM-REQ-F-042, USPM-REQ-F-043, USPM-REQ-F-044, USPM-REQ-F-045, USPM-REQ-N-002, USPM-REQ-F-047, USPM-REQ-F-048, USPM-REQ-F-050_
-  - _Rules: USPM-BR-044, USPM-BR-045, USPM-BR-046, USPM-BR-047, USPM-BR-048, USPM-BR-049, USPM-BR-050, USPM-BR-052, USPM-BR-053, USPM-BR-054, USPM-BR-056_
-  - _After: USPM-C04-T1_
-- [ ] USPM-C04-T3 [business-rules] Implement error handling and messages
+- [ ] USPM-C03-T3 [business-rules] Implement error handling and messages
   - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: USPM-REQ-F-049_
-  - _Rules: USPM-BR-055_
-  - _After: USPM-C04-T1_
-- [ ] USPM-C04-T4 [api] Build the services behind the screens
-  - USPM-BR-051: Build one user record from the five validated fields and insert it keyed on User ID, with a uniqueness constraint on that key. The insert must fail, not overwrite, when the key already exists, so that the 'User ID already exist...' path can be detected.
-  - _Requirements: USPM-REQ-F-046_
-  - _Rules: USPM-BR-051_
-  - _After: USPM-C04-T1, USPM-C04-T2, USPM-C04-T3_
-- [ ] USPM-C04-T5 [ui-modernization] Build the screen Add user (S-USER-ADD)
+  - _Requirements: USPM-REQ-F-039, USPM-REQ-F-026, USPM-REQ-F-028, USPM-REQ-F-037_
+  - _Rules: USPM-BR-029, USPM-BR-031, USPM-BR-040, USPM-BR-042_
+  - _After: USPM-C03-T1_
+- [ ] USPM-C03-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: USPM-REQ-F-025, USPM-REQ-F-026, USPM-REQ-F-028, USPM-REQ-F-030, USPM-REQ-F-031, USPM-REQ-F-032, USPM-REQ-F-033, USPM-REQ-F-034, USPM-REQ-F-035, USPM-REQ-F-036, USPM-REQ-F-037, USPM-REQ-F-038, USPM-REQ-F-039_
+  - _Rules: USPM-BR-028, USPM-BR-029, USPM-BR-031, USPM-BR-033, USPM-BR-034, USPM-BR-035, USPM-BR-036, USPM-BR-037, USPM-BR-038, USPM-BR-039, USPM-BR-040, USPM-BR-041, USPM-BR-042_
+  - _After: USPM-C03-T1, USPM-C03-T2, USPM-C03-T3_
+- [ ] USPM-C03-T5 [ui-modernization] Build the screen Add user (S-USER-ADD)
   - To the prototype: ui-reference/index.html#/S-USER-ADD.
   - form "New user"
   - text "First name": Required: 'First Name can NOT be empty...'
   - text "Last name": Required: 'Last Name can NOT be empty...'
-  - text "User ID": Required: 'User ID can NOT be empty...'. Already used: 'User ID already exist...'
+  - text "User ID": Required: 'User ID can NOT be empty...'. Must be new: 'User ID already exist...' with focus on User ID
   - password "Password": Required: 'Password can NOT be empty...'
-  - radio "User type": Required: 'User Type can NOT be empty...'; only Admin or Regular user can be chosen
-  - message "Result": An unsupported action shows 'Invalid key pressed. Please see below...'
-  - _Requirements: USPM-REQ-F-039, USPM-REQ-F-040, USPM-REQ-F-041, USPM-REQ-F-042, USPM-REQ-F-043, USPM-REQ-F-044, USPM-REQ-F-045, USPM-REQ-F-046, USPM-REQ-N-002, USPM-REQ-F-047, USPM-REQ-F-048, USPM-REQ-F-049, USPM-REQ-F-050_
-  - _Rules: USPM-BR-044, USPM-BR-045, USPM-BR-046, USPM-BR-047, USPM-BR-048, USPM-BR-049, USPM-BR-050, USPM-BR-051, USPM-BR-052, USPM-BR-053, USPM-BR-054, USPM-BR-055, USPM-BR-056_
-  - _After: USPM-C04-T2, USPM-C04-T3, USPM-C04-T4_
-- [ ] USPM-C04-T6 [test-generation] Write a test for every acceptance criterion
+  - select "User type": Required: 'User Type can NOT be empty...'
+  - button "Add user"
+  - button "Clear form"
+  - link "Cancel"
+  - message "Status": Keys other than the listed shortcuts are ignored and nothing is saved, so 'Invalid key pressed. Please see below...' is not needed
+  - _Requirements: USPM-REQ-F-026, USPM-REQ-F-027, USPM-REQ-F-028, USPM-REQ-F-029, USPM-REQ-F-030, USPM-REQ-F-031, USPM-REQ-F-032, USPM-REQ-F-033, USPM-REQ-F-034, USPM-REQ-F-035, USPM-REQ-F-036, USPM-REQ-F-037, USPM-REQ-F-038, USPM-REQ-F-039_
+  - _Rules: USPM-BR-029, USPM-BR-030, USPM-BR-031, USPM-BR-032, USPM-BR-033, USPM-BR-034, USPM-BR-035, USPM-BR-036, USPM-BR-037, USPM-BR-038, USPM-BR-039, USPM-BR-040, USPM-BR-041, USPM-BR-042_
+  - _After: USPM-C03-T2, USPM-C03-T3, USPM-C03-T4_
+- [ ] USPM-C03-T6 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - link "Admin home"
+  - _Requirements: USPM-REQ-F-027_
+  - _Rules: USPM-BR-030_
+  - _After: USPM-C03-T2, USPM-C03-T3, USPM-C03-T4_
+- [ ] USPM-C03-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
   - 13 acceptance criteria, each a test named by its ID.
-  - _Requirements: USPM-REQ-F-039, USPM-REQ-F-040, USPM-REQ-F-041, USPM-REQ-F-042, USPM-REQ-F-043, USPM-REQ-F-044, USPM-REQ-F-045, USPM-REQ-F-046, USPM-REQ-N-002, USPM-REQ-F-047, USPM-REQ-F-048, USPM-REQ-F-049, USPM-REQ-F-050_
-  - _Criteria: USPM-C04-AC-01, USPM-C04-AC-02, USPM-C04-AC-03, USPM-C04-AC-04, USPM-C04-AC-05, USPM-C04-AC-06, USPM-C04-AC-07, USPM-C04-AC-08, USPM-C04-AC-09, USPM-C04-AC-10, USPM-C04-AC-11, USPM-C04-AC-12, USPM-C04-AC-13_
+  - Golden dataset golden/USPM-C03.json: 20 cases, 15 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: USPM-REQ-F-025, USPM-REQ-F-026, USPM-REQ-F-027, USPM-REQ-F-028, USPM-REQ-F-029, USPM-REQ-F-030, USPM-REQ-F-031, USPM-REQ-F-032, USPM-REQ-F-033, USPM-REQ-F-034, USPM-REQ-F-035, USPM-REQ-F-036, USPM-REQ-F-037, USPM-REQ-F-038, USPM-REQ-F-039_
+  - _Criteria: USPM-C03-AC-01, USPM-C03-AC-02, USPM-C03-AC-03, USPM-C03-AC-04, USPM-C03-AC-05, USPM-C03-AC-06, USPM-C03-AC-07, USPM-C03-AC-08, USPM-C03-AC-09, USPM-C03-AC-10, USPM-C03-AC-11, USPM-C03-AC-12, USPM-C03-AC-13_
+  - _Golden cases: USPM-C03-GD-01, USPM-C03-GD-02, USPM-C03-GD-03, USPM-C03-GD-04, USPM-C03-GD-05, USPM-C03-GD-06, USPM-C03-GD-07, USPM-C03-GD-08, USPM-C03-GD-09, USPM-C03-GD-10, USPM-C03-GD-11, USPM-C03-GD-12, USPM-C03-GD-13, USPM-C03-GD-14, USPM-C03-GD-15, USPM-C03-GD-16, USPM-C03-GD-17, USPM-C03-GD-18, USPM-C03-GD-19, USPM-C03-GD-20_
+  - _After: USPM-C03-T1, USPM-C03-T2, USPM-C03-T3, USPM-C03-T4, USPM-C03-T5, USPM-C03-T6_
+- [ ] USPM-C03-T8 [compliance] Review the handling of personal data, security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: USPM-REQ-F-025, USPM-REQ-F-026, USPM-REQ-F-027, USPM-REQ-F-028, USPM-REQ-F-029, USPM-REQ-F-030, USPM-REQ-F-031, USPM-REQ-F-032, USPM-REQ-F-033, USPM-REQ-F-034, USPM-REQ-F-035, USPM-REQ-F-036, USPM-REQ-F-037, USPM-REQ-F-038, USPM-REQ-F-039_
+  - _After: USPM-C03-T1, USPM-C03-T2, USPM-C03-T3, USPM-C03-T4, USPM-C03-T5, USPM-C03-T6_
+
+## USPM-C04 Look up a user for update (draft)
+
+**Order of replacement:** 125 of 144, money, security and audit. Money, security or audit, so last: it touches personal data, security; high risk. Follows Enter and check the account to update: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
+
+- [ ] USPM-C04-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSUSR01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
+  - _Requirements: USPM-REQ-F-040, USPM-REQ-F-041, USPM-REQ-F-042, USPM-REQ-F-043, USPM-REQ-F-044, USPM-REQ-F-045, USPM-REQ-F-046_
+- [ ] USPM-C04-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: USPM-REQ-F-040, USPM-REQ-F-041, USPM-REQ-F-042, USPM-REQ-F-043, USPM-REQ-F-044, USPM-REQ-F-045_
+  - _Rules: USPM-BR-043, USPM-BR-044, USPM-BR-045, USPM-BR-046, USPM-BR-047, USPM-BR-048_
+  - _After: USPM-C04-T1_
+- [ ] USPM-C04-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: USPM-REQ-F-046_
+  - _Rules: USPM-BR-049_
+  - _After: USPM-C04-T1_
+- [ ] USPM-C04-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: USPM-REQ-F-040, USPM-REQ-F-041, USPM-REQ-F-042, USPM-REQ-F-043, USPM-REQ-F-044, USPM-REQ-F-045, USPM-REQ-F-046_
+  - _Rules: USPM-BR-043, USPM-BR-044, USPM-BR-045, USPM-BR-046, USPM-BR-047, USPM-BR-048, USPM-BR-049_
+  - _After: USPM-C04-T1, USPM-C04-T2, USPM-C04-T3_
+- [ ] USPM-C04-T5 [ui-modernization] Build the screen User details (S-USER-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-USER-DETAIL.
+  - text "User ID": Required for find, save or delete: 'User ID can NOT be empty...'. Unknown ID: 'User ID NOT found...'; the profile fields stay blank and focus stays on User ID
+  - button "Find"
+  - button "Clear"
+  - message "Status": Keys other than the listed shortcuts are ignored, so 'Invalid key pressed. Please see below...' is not needed
+  - _Requirements: USPM-REQ-F-041, USPM-REQ-F-042, USPM-REQ-F-043, USPM-REQ-F-044, USPM-REQ-F-045, USPM-REQ-F-046_
+  - _Rules: USPM-BR-044, USPM-BR-045, USPM-BR-046, USPM-BR-047, USPM-BR-048, USPM-BR-049_
+  - _After: USPM-C04-T2, USPM-C04-T3, USPM-C04-T4_
+- [ ] USPM-C04-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 9 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/USPM-C04.json: 13 cases, 6 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: USPM-REQ-F-040, USPM-REQ-F-041, USPM-REQ-F-042, USPM-REQ-F-043, USPM-REQ-F-044, USPM-REQ-F-045, USPM-REQ-F-046_
+  - _Criteria: USPM-C04-AC-01, USPM-C04-AC-02, USPM-C04-AC-03, USPM-C04-AC-04, USPM-C04-AC-05, USPM-C04-AC-06, USPM-C04-AC-07, USPM-C04-AC-08, USPM-C04-AC-09_
+  - _Golden cases: USPM-C04-GD-01, USPM-C04-GD-02, USPM-C04-GD-03, USPM-C04-GD-04, USPM-C04-GD-05, USPM-C04-GD-06, USPM-C04-GD-07, USPM-C04-GD-08, USPM-C04-GD-09, USPM-C04-GD-10, USPM-C04-GD-11, USPM-C04-GD-12, USPM-C04-GD-13_
   - _After: USPM-C04-T1, USPM-C04-T2, USPM-C04-T3, USPM-C04-T4, USPM-C04-T5_
 - [ ] USPM-C04-T7 [compliance] Review the handling of personal data, security
   - Check storage, logs, screens and audit against the rules.
-  - _Requirements: USPM-REQ-F-039, USPM-REQ-F-040, USPM-REQ-F-041, USPM-REQ-F-042, USPM-REQ-F-043, USPM-REQ-F-044, USPM-REQ-F-045, USPM-REQ-F-046, USPM-REQ-N-002, USPM-REQ-F-047, USPM-REQ-F-048, USPM-REQ-F-049, USPM-REQ-F-050_
+  - _Requirements: USPM-REQ-F-040, USPM-REQ-F-041, USPM-REQ-F-042, USPM-REQ-F-043, USPM-REQ-F-044, USPM-REQ-F-045, USPM-REQ-F-046_
   - _After: USPM-C04-T1, USPM-C04-T2, USPM-C04-T3, USPM-C04-T4, USPM-C04-T5_
 
-## USPM-C05 Look up and update a user (draft)
+## USPM-C05 Update a user's security record (draft)
+
+**Order of replacement:** 126 of 144, money, security and audit. Money, security or audit, so last: it touches personal data, security, record updates; high risk. Follows Enter and check the account to update: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
 
 - [ ] USPM-C05-T1 [data] Model the data the capability reads and writes
-  - File records: CSUSR01Y (see data-contracts.md).
+  - Stored records (file records, tables or entities): CSUSR01Y (see data-contracts.md).
   - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
-  - _Requirements: USPM-REQ-F-051, USPM-REQ-F-052, USPM-REQ-F-053_
+  - _Requirements: USPM-REQ-F-047, USPM-REQ-F-048, USPM-REQ-F-049, USPM-REQ-F-050, USPM-REQ-F-051, USPM-REQ-F-052, USPM-REQ-F-053, USPM-REQ-F-054, USPM-REQ-F-055, USPM-REQ-F-056, USPM-REQ-F-057, USPM-REQ-F-058_
 - [ ] USPM-C05-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: USPM-REQ-F-051_
-  - _Rules: USPM-BR-057, USPM-BR-058_
+  - _Requirements: USPM-REQ-F-047, USPM-REQ-F-048, USPM-REQ-F-049, USPM-REQ-F-050, USPM-REQ-F-051, USPM-REQ-F-052, USPM-REQ-F-053, USPM-REQ-F-054, USPM-REQ-F-055, USPM-REQ-F-056_
+  - _Rules: USPM-BR-050, USPM-BR-051, USPM-BR-052, USPM-BR-053, USPM-BR-054, USPM-BR-055, USPM-BR-056, USPM-BR-057, USPM-BR-058, USPM-BR-059_
   - _After: USPM-C05-T1_
 - [ ] USPM-C05-T3 [business-rules] Implement error handling and messages
   - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: USPM-REQ-F-053_
+  - _Requirements: USPM-REQ-F-057, USPM-REQ-F-058_
   - _Rules: USPM-BR-060_
   - _After: USPM-C05-T1_
 - [ ] USPM-C05-T4 [api] Build the services behind the screens
-  - USPM-BR-059: Clear the displayed name, password and type, then read the user by its User ID key. Hold the record for update, with optimistic concurrency (a version check) or a short row lock, so that a later save applies to the record that was read.
-  - _Requirements: USPM-REQ-F-052_
-  - _Rules: USPM-BR-059_
+  - Expose the rules as the service the screens call.
+  - _Requirements: USPM-REQ-F-047, USPM-REQ-F-048, USPM-REQ-F-049, USPM-REQ-F-050, USPM-REQ-F-051, USPM-REQ-F-052, USPM-REQ-F-053, USPM-REQ-F-054, USPM-REQ-F-055, USPM-REQ-F-056, USPM-REQ-F-057, USPM-REQ-F-058_
+  - _Rules: USPM-BR-050, USPM-BR-051, USPM-BR-052, USPM-BR-053, USPM-BR-054, USPM-BR-055, USPM-BR-056, USPM-BR-057, USPM-BR-058, USPM-BR-059, USPM-BR-060_
   - _After: USPM-C05-T1, USPM-C05-T2, USPM-C05-T3_
-- [ ] USPM-C05-T5 [ui-modernization] Build the screen Update user (S-USER-EDIT)
-  - To the prototype: ui-reference/index.html#/S-USER-EDIT.
-  - search "User ID": Required: 'User ID can NOT be empty...'. Unknown: 'User ID NOT found...' and the details stay empty
-  - button "Find"
-  - _Requirements: USPM-REQ-F-051, USPM-REQ-F-052, USPM-REQ-F-053_
-  - _Rules: USPM-BR-057, USPM-BR-058, USPM-BR-059, USPM-BR-060_
-  - _After: USPM-C05-T2, USPM-C05-T3, USPM-C05-T4_
-- [ ] USPM-C05-T6 [test-generation] Write a test for every acceptance criterion
-  - 4 acceptance criteria, each a test named by its ID.
-  - _Requirements: USPM-REQ-F-051, USPM-REQ-F-052, USPM-REQ-F-053_
-  - _Criteria: USPM-C05-AC-01, USPM-C05-AC-02, USPM-C05-AC-03, USPM-C05-AC-04_
-  - _After: USPM-C05-T1, USPM-C05-T2, USPM-C05-T3, USPM-C05-T4, USPM-C05-T5_
-- [ ] USPM-C05-T7 [compliance] Review the handling of personal data, security
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: USPM-REQ-F-051, USPM-REQ-F-052, USPM-REQ-F-053_
-  - _After: USPM-C05-T1, USPM-C05-T2, USPM-C05-T3, USPM-C05-T4, USPM-C05-T5_
-
-## USPM-C06 Open the User Update screen and look up a user (draft)
-
-- [ ] USPM-C06-T1 [data] Model the data the capability reads and writes
-  - File records: CSUSR01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
-  - _Requirements: USPM-REQ-F-054, USPM-REQ-F-055, USPM-REQ-F-056, USPM-REQ-F-057, USPM-REQ-F-058, USPM-REQ-F-059, USPM-REQ-F-060, USPM-REQ-F-061, USPM-REQ-F-062, USPM-REQ-F-063_
-- [ ] USPM-C06-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: USPM-REQ-F-054, USPM-REQ-F-055, USPM-REQ-F-057, USPM-REQ-F-059, USPM-REQ-F-062, USPM-REQ-F-063_
-  - _Rules: USPM-BR-061, USPM-BR-062, USPM-BR-063, USPM-BR-065, USPM-BR-067, USPM-BR-070, USPM-BR-071_
-  - _After: USPM-C06-T1_
-- [ ] USPM-C06-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: USPM-REQ-F-060, USPM-REQ-F-056, USPM-REQ-F-058, USPM-REQ-F-061_
-  - _Rules: USPM-BR-064, USPM-BR-066, USPM-BR-068, USPM-BR-069_
-  - _After: USPM-C06-T1_
-- [ ] USPM-C06-T4 [ui-modernization] Build the screen Update user (S-USER-EDIT)
-  - To the prototype: ui-reference/index.html#/S-USER-EDIT.
-  - page "Update user"
-  - search "User ID": Required: 'User ID can NOT be empty...'. Unknown: 'User ID NOT found...' and the details stay empty
-  - button "Find"
-  - button "Clear"
-  - link "Cancel"
-  - message "Result": An unsupported action shows 'Invalid key pressed. Please see below...'
-  - _Requirements: USPM-REQ-F-054, USPM-REQ-F-055, USPM-REQ-F-056, USPM-REQ-F-057, USPM-REQ-F-058, USPM-REQ-F-059, USPM-REQ-F-060, USPM-REQ-F-061, USPM-REQ-F-062, USPM-REQ-F-063_
-  - _Rules: USPM-BR-061, USPM-BR-062, USPM-BR-063, USPM-BR-064, USPM-BR-065, USPM-BR-066, USPM-BR-067, USPM-BR-068, USPM-BR-069, USPM-BR-070, USPM-BR-071_
-  - _After: USPM-C06-T2, USPM-C06-T3_
-- [ ] USPM-C06-T5 [test-generation] Write a test for every acceptance criterion
-  - 10 acceptance criteria, each a test named by its ID.
-  - _Requirements: USPM-REQ-F-054, USPM-REQ-F-055, USPM-REQ-F-056, USPM-REQ-F-057, USPM-REQ-F-058, USPM-REQ-F-059, USPM-REQ-F-060, USPM-REQ-F-061, USPM-REQ-F-062, USPM-REQ-F-063_
-  - _Criteria: USPM-C06-AC-01, USPM-C06-AC-02, USPM-C06-AC-03, USPM-C06-AC-04, USPM-C06-AC-05, USPM-C06-AC-06, USPM-C06-AC-07, USPM-C06-AC-08, USPM-C06-AC-09, USPM-C06-AC-10_
-  - _After: USPM-C06-T1, USPM-C06-T2, USPM-C06-T3, USPM-C06-T4_
-- [ ] USPM-C06-T6 [compliance] Review the handling of personal data, security
-  - Check storage, logs, screens and audit against the rules.
-  - _Requirements: USPM-REQ-F-054, USPM-REQ-F-055, USPM-REQ-F-056, USPM-REQ-F-057, USPM-REQ-F-058, USPM-REQ-F-059, USPM-REQ-F-060, USPM-REQ-F-061, USPM-REQ-F-062, USPM-REQ-F-063_
-  - _After: USPM-C06-T1, USPM-C06-T2, USPM-C06-T3, USPM-C06-T4_
-
-## USPM-C07 Save changes to a user profile (draft)
-
-- [ ] USPM-C07-T1 [data] Model the data the capability reads and writes
-  - File records: CSUSR01Y (see data-contracts.md).
-  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
-  - _Requirements: USPM-REQ-F-064, USPM-REQ-F-065, USPM-REQ-F-066, USPM-REQ-F-067, USPM-REQ-F-068, USPM-REQ-F-069, USPM-REQ-F-070, USPM-REQ-F-071, USPM-REQ-F-072, USPM-REQ-F-073, USPM-REQ-F-074, USPM-REQ-F-075_
-- [ ] USPM-C07-T2 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: USPM-REQ-F-064, USPM-REQ-F-065, USPM-REQ-F-066, USPM-REQ-F-067, USPM-REQ-F-068, USPM-REQ-F-069, USPM-REQ-F-070, USPM-REQ-F-071, USPM-REQ-F-073, USPM-REQ-F-074_
-  - _Rules: USPM-BR-072, USPM-BR-073, USPM-BR-074, USPM-BR-075, USPM-BR-076, USPM-BR-077, USPM-BR-078, USPM-BR-079, USPM-BR-081, USPM-BR-082_
-  - _After: USPM-C07-T1_
-- [ ] USPM-C07-T3 [business-rules] Implement error handling and messages
-  - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: USPM-REQ-F-072, USPM-REQ-F-075_
-  - _Rules: USPM-BR-080, USPM-BR-083_
-  - _After: USPM-C07-T1_
-- [ ] USPM-C07-T4 [ui-modernization] Build the screen Update user (S-USER-EDIT)
-  - To the prototype: ui-reference/index.html#/S-USER-EDIT.
-  - search "User ID": Required: 'User ID can NOT be empty...'. Unknown: 'User ID NOT found...' and the details stay empty
-  - form "User details"
+- [ ] USPM-C05-T5 [ui-modernization] Build the screen User details (S-USER-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-USER-DETAIL.
+  - text "User ID": Required for find, save or delete: 'User ID can NOT be empty...'. Unknown ID: 'User ID NOT found...'; the profile fields stay blank and focus stays on User ID
   - text "First name": Required: 'First Name can NOT be empty...'
   - text "Last name": Required: 'Last Name can NOT be empty...'
   - password "Password": Required: 'Password can NOT be empty...'
-  - radio "User type": Required: 'User Type can NOT be empty...'
-  - button "Save": Nothing changed: 'Please modify to update ...'
-  - button "Save and close"
-  - _Requirements: USPM-REQ-F-064, USPM-REQ-F-065, USPM-REQ-F-066, USPM-REQ-F-067, USPM-REQ-F-068, USPM-REQ-F-069, USPM-REQ-F-070, USPM-REQ-F-071, USPM-REQ-F-072, USPM-REQ-F-073, USPM-REQ-F-074, USPM-REQ-F-075_
-  - _Rules: USPM-BR-072, USPM-BR-073, USPM-BR-074, USPM-BR-075, USPM-BR-076, USPM-BR-077, USPM-BR-078, USPM-BR-079, USPM-BR-080, USPM-BR-081, USPM-BR-082, USPM-BR-083_
-  - _After: USPM-C07-T2, USPM-C07-T3_
-- [ ] USPM-C07-T5 [test-generation] Write a test for every acceptance criterion
-  - 13 acceptance criteria, each a test named by its ID.
-  - _Requirements: USPM-REQ-F-064, USPM-REQ-F-065, USPM-REQ-F-066, USPM-REQ-F-067, USPM-REQ-F-068, USPM-REQ-F-069, USPM-REQ-F-070, USPM-REQ-F-071, USPM-REQ-F-072, USPM-REQ-F-073, USPM-REQ-F-074, USPM-REQ-F-075_
-  - _Criteria: USPM-C07-AC-01, USPM-C07-AC-02, USPM-C07-AC-03, USPM-C07-AC-04, USPM-C07-AC-05, USPM-C07-AC-06, USPM-C07-AC-07, USPM-C07-AC-08, USPM-C07-AC-09, USPM-C07-AC-10, USPM-C07-AC-11, USPM-C07-AC-12, USPM-C07-AC-13_
-  - _After: USPM-C07-T1, USPM-C07-T2, USPM-C07-T3, USPM-C07-T4_
-- [ ] USPM-C07-T6 [compliance] Review the handling of personal data, security
+  - select "User type": Required: 'User Type can NOT be empty...'
+  - button "Save": If nothing changed: 'Please modify to update ...'
+  - message "Status": Keys other than the listed shortcuts are ignored, so 'Invalid key pressed. Please see below...' is not needed
+  - _Requirements: USPM-REQ-F-047, USPM-REQ-F-048, USPM-REQ-F-049, USPM-REQ-F-050, USPM-REQ-F-051, USPM-REQ-F-052, USPM-REQ-F-053, USPM-REQ-F-054, USPM-REQ-F-055, USPM-REQ-F-056, USPM-REQ-F-057, USPM-REQ-F-058_
+  - _Rules: USPM-BR-050, USPM-BR-051, USPM-BR-052, USPM-BR-053, USPM-BR-054, USPM-BR-055, USPM-BR-056, USPM-BR-057, USPM-BR-058, USPM-BR-059, USPM-BR-060_
+  - _After: USPM-C05-T2, USPM-C05-T3, USPM-C05-T4_
+- [ ] USPM-C05-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 12 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/USPM-C05.json: 20 cases, 15 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: USPM-REQ-F-047, USPM-REQ-F-048, USPM-REQ-F-049, USPM-REQ-F-050, USPM-REQ-F-051, USPM-REQ-F-052, USPM-REQ-F-053, USPM-REQ-F-054, USPM-REQ-F-055, USPM-REQ-F-056, USPM-REQ-F-057, USPM-REQ-F-058_
+  - _Criteria: USPM-C05-AC-01, USPM-C05-AC-02, USPM-C05-AC-03, USPM-C05-AC-04, USPM-C05-AC-05, USPM-C05-AC-06, USPM-C05-AC-07, USPM-C05-AC-08, USPM-C05-AC-09, USPM-C05-AC-10, USPM-C05-AC-11, USPM-C05-AC-12_
+  - _Golden cases: USPM-C05-GD-01, USPM-C05-GD-02, USPM-C05-GD-03, USPM-C05-GD-04, USPM-C05-GD-05, USPM-C05-GD-06, USPM-C05-GD-07, USPM-C05-GD-08, USPM-C05-GD-09, USPM-C05-GD-10, USPM-C05-GD-11, USPM-C05-GD-12, USPM-C05-GD-13, USPM-C05-GD-14, USPM-C05-GD-15, USPM-C05-GD-16, USPM-C05-GD-17, USPM-C05-GD-18, USPM-C05-GD-19, USPM-C05-GD-20_
+  - _After: USPM-C05-T1, USPM-C05-T2, USPM-C05-T3, USPM-C05-T4, USPM-C05-T5_
+- [ ] USPM-C05-T7 [compliance] Review the handling of personal data, security
   - Check storage, logs, screens and audit against the rules.
-  - _Requirements: USPM-REQ-F-064, USPM-REQ-F-065, USPM-REQ-F-066, USPM-REQ-F-067, USPM-REQ-F-068, USPM-REQ-F-069, USPM-REQ-F-070, USPM-REQ-F-071, USPM-REQ-F-072, USPM-REQ-F-073, USPM-REQ-F-074, USPM-REQ-F-075_
-  - _After: USPM-C07-T1, USPM-C07-T2, USPM-C07-T3, USPM-C07-T4_
+  - _Requirements: USPM-REQ-F-047, USPM-REQ-F-048, USPM-REQ-F-049, USPM-REQ-F-050, USPM-REQ-F-051, USPM-REQ-F-052, USPM-REQ-F-053, USPM-REQ-F-054, USPM-REQ-F-055, USPM-REQ-F-056, USPM-REQ-F-057, USPM-REQ-F-058_
+  - _After: USPM-C05-T1, USPM-C05-T2, USPM-C05-T3, USPM-C05-T4, USPM-C05-T5_
+
+## USPM-C06 Leave or navigate the Update User screen (draft)
+
+**Order of replacement:** 127 of 144, money, security and audit. Money, security or audit, so last: it touches security, record updates; high risk. Follows Enter and check the account to update: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
+
+- [ ] USPM-C06-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSUSR01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
+  - _Requirements: USPM-REQ-F-059, USPM-REQ-F-060, USPM-REQ-F-061_
+- [ ] USPM-C06-T2 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: USPM-REQ-F-059, USPM-REQ-F-060, USPM-REQ-F-061_
+  - _Rules: USPM-BR-061, USPM-BR-062, USPM-BR-063_
+  - _After: USPM-C06-T1_
+- [ ] USPM-C06-T3 [ui-modernization] Build the screen User details (S-USER-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-USER-DETAIL.
+  - button "Save and return"
+  - link "Cancel"
+  - message "Status": Keys other than the listed shortcuts are ignored, so 'Invalid key pressed. Please see below...' is not needed
+  - _Requirements: USPM-REQ-F-059, USPM-REQ-F-060, USPM-REQ-F-061_
+  - _Rules: USPM-BR-061, USPM-BR-062, USPM-BR-063_
+  - _After: USPM-C06-T2_
+- [ ] USPM-C06-T4 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - link "Admin home"
+  - _Requirements: USPM-REQ-F-060_
+  - _Rules: USPM-BR-062_
+  - _After: USPM-C06-T2_
+- [ ] USPM-C06-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 0 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/USPM-C06.json: 3 cases, 1 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: USPM-REQ-F-059, USPM-REQ-F-060, USPM-REQ-F-061_
+  - _Golden cases: USPM-C06-GD-01, USPM-C06-GD-02, USPM-C06-GD-03_
+  - _After: USPM-C06-T1, USPM-C06-T2, USPM-C06-T3, USPM-C06-T4_
+- [ ] USPM-C06-T6 [compliance] Review the handling of security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: USPM-REQ-F-059, USPM-REQ-F-060, USPM-REQ-F-061_
+  - _After: USPM-C06-T1, USPM-C06-T2, USPM-C06-T3, USPM-C06-T4_
+
+## USPM-C07 Look up a user before deletion (draft)
+
+**Order of replacement:** 128 of 144, money, security and audit. Money, security or audit, so last: it touches personal data, security; high risk. Follows Enter and check the account to update: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
+
+- [ ] USPM-C07-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSUSR01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
+  - _Requirements: USPM-REQ-F-062, USPM-REQ-F-063, USPM-REQ-F-064, USPM-REQ-F-065, USPM-REQ-F-066_
+- [ ] USPM-C07-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: USPM-REQ-F-062, USPM-REQ-F-063, USPM-REQ-F-064, USPM-REQ-F-065_
+  - _Rules: USPM-BR-064, USPM-BR-065, USPM-BR-066, USPM-BR-067, USPM-BR-068_
+  - _After: USPM-C07-T1_
+- [ ] USPM-C07-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: USPM-REQ-F-066_
+  - _Rules: USPM-BR-069_
+  - _After: USPM-C07-T1_
+- [ ] USPM-C07-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: USPM-REQ-F-062, USPM-REQ-F-063, USPM-REQ-F-064, USPM-REQ-F-065, USPM-REQ-F-066_
+  - _Rules: USPM-BR-064, USPM-BR-065, USPM-BR-066, USPM-BR-067, USPM-BR-068, USPM-BR-069_
+  - _After: USPM-C07-T1, USPM-C07-T2, USPM-C07-T3_
+- [ ] USPM-C07-T5 [ui-modernization] Build the screen User details (S-USER-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-USER-DETAIL.
+  - text "User ID": Required for find, save or delete: 'User ID can NOT be empty...'. Unknown ID: 'User ID NOT found...'; the profile fields stay blank and focus stays on User ID
+  - button "Find"
+  - dialog "Delete this user?": User ID must not be empty: 'User ID can NOT be empty...'. If the user no longer exists: 'User ID NOT found...', and nothing is deleted
+  - _Requirements: USPM-REQ-F-062, USPM-REQ-F-063, USPM-REQ-F-064, USPM-REQ-F-065, USPM-REQ-F-066_
+  - _Rules: USPM-BR-064, USPM-BR-065, USPM-BR-066, USPM-BR-067, USPM-BR-068, USPM-BR-069_
+  - _After: USPM-C07-T2, USPM-C07-T3, USPM-C07-T4_
+- [ ] USPM-C07-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 8 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/USPM-C07.json: 9 cases, 5 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: USPM-REQ-F-062, USPM-REQ-F-063, USPM-REQ-F-064, USPM-REQ-F-065, USPM-REQ-F-066_
+  - _Criteria: USPM-C07-AC-01, USPM-C07-AC-02, USPM-C07-AC-03, USPM-C07-AC-04, USPM-C07-AC-05, USPM-C07-AC-06, USPM-C07-AC-07, USPM-C07-AC-08_
+  - _Golden cases: USPM-C07-GD-01, USPM-C07-GD-02, USPM-C07-GD-03, USPM-C07-GD-04, USPM-C07-GD-05, USPM-C07-GD-06, USPM-C07-GD-07, USPM-C07-GD-08, USPM-C07-GD-09_
+  - _After: USPM-C07-T1, USPM-C07-T2, USPM-C07-T3, USPM-C07-T4, USPM-C07-T5_
+- [ ] USPM-C07-T7 [compliance] Review the handling of personal data, security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: USPM-REQ-F-062, USPM-REQ-F-063, USPM-REQ-F-064, USPM-REQ-F-065, USPM-REQ-F-066_
+  - _After: USPM-C07-T1, USPM-C07-T2, USPM-C07-T3, USPM-C07-T4, USPM-C07-T5_
 
 ## USPM-C08 Delete a user (draft)
 
+**Order of replacement:** 129 of 144, money, security and audit. Money, security or audit, so last: it touches personal data, security, record updates; high risk. Follows Enter and check the account to update: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
+
 - [ ] USPM-C08-T1 [data] Model the data the capability reads and writes
-  - File records: CSUSR01Y (see data-contracts.md).
+  - Stored records (file records, tables or entities): CSUSR01Y (see data-contracts.md).
   - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
-  - _Requirements: USPM-REQ-F-076, USPM-REQ-F-077, USPM-REQ-F-078, USPM-REQ-F-079, USPM-REQ-F-080, USPM-REQ-F-081, USPM-REQ-F-082, USPM-REQ-F-083, USPM-REQ-F-084, USPM-REQ-F-085, USPM-REQ-F-086, USPM-REQ-F-087, USPM-REQ-F-088, USPM-REQ-F-089, USPM-REQ-F-090_
+  - _Requirements: USPM-REQ-F-067, USPM-REQ-F-068_
 - [ ] USPM-C08-T2 [business-rules] Implement the business rules
   - Keep each business rule exactly as specified.
-  - _Requirements: USPM-REQ-F-076, USPM-REQ-F-077, USPM-REQ-F-081, USPM-REQ-F-082, USPM-REQ-F-084, USPM-REQ-F-085, USPM-REQ-F-086_
-  - _Rules: USPM-BR-084, USPM-BR-085, USPM-BR-089, USPM-BR-090, USPM-BR-092, USPM-BR-093, USPM-BR-094_
+  - _Requirements: USPM-REQ-F-067_
+  - _Rules: USPM-BR-070, USPM-BR-071_
   - _After: USPM-C08-T1_
 - [ ] USPM-C08-T3 [business-rules] Implement error handling and messages
   - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: USPM-REQ-F-083, USPM-REQ-F-087, USPM-REQ-F-088, USPM-REQ-F-078, USPM-REQ-F-079, USPM-REQ-F-080, USPM-REQ-F-089, USPM-REQ-F-090_
-  - _Rules: USPM-BR-086, USPM-BR-087, USPM-BR-088, USPM-BR-091, USPM-BR-095, USPM-BR-096, USPM-BR-097, USPM-BR-098_
+  - _Requirements: USPM-REQ-F-068_
+  - _Rules: USPM-BR-072_
   - _After: USPM-C08-T1_
-- [ ] USPM-C08-T4 [ui-modernization] Build the screen Delete user (S-USER-DELETE)
-  - To the prototype: ui-reference/index.html#/S-USER-DELETE.
-  - page "Delete user"
-  - search "User ID": Required: 'User ID can NOT be empty...'. Unknown: 'User ID NOT found...'
-  - button "Find"
-  - button "Clear"
+- [ ] USPM-C08-T4 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: USPM-REQ-F-067, USPM-REQ-F-068_
+  - _Rules: USPM-BR-070, USPM-BR-071, USPM-BR-072_
+  - _After: USPM-C08-T1, USPM-C08-T2, USPM-C08-T3_
+- [ ] USPM-C08-T5 [ui-modernization] Build the screen Users (S-USER-LIST)
+  - To the prototype: ui-reference/index.html#/S-USER-LIST.
+  - message "Status": A failed read stops the page and shows 'Unable to lookup User...'. Keys other than the listed shortcuts are ignored, so 'Invalid key pressed. Please see below...' is not needed
+  - _Requirements: USPM-REQ-F-067_
+  - _Rules: USPM-BR-070, USPM-BR-071_
+  - _After: USPM-C08-T2, USPM-C08-T3, USPM-C08-T4_
+- [ ] USPM-C08-T6 [ui-modernization] Build the screen User details (S-USER-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-USER-DETAIL.
   - button "Delete user"
-  - dialog "Delete this user?"
-  - link "Back to users"
-  - message "Result"
-  - _Requirements: USPM-REQ-F-076, USPM-REQ-F-077, USPM-REQ-F-078, USPM-REQ-F-079, USPM-REQ-F-080, USPM-REQ-F-081, USPM-REQ-F-082, USPM-REQ-F-083, USPM-REQ-F-084, USPM-REQ-F-085, USPM-REQ-F-086, USPM-REQ-F-087, USPM-REQ-F-088, USPM-REQ-F-089, USPM-REQ-F-090_
-  - _Rules: USPM-BR-084, USPM-BR-085, USPM-BR-086, USPM-BR-087, USPM-BR-088, USPM-BR-089, USPM-BR-090, USPM-BR-091, USPM-BR-092, USPM-BR-093, USPM-BR-094, USPM-BR-095, USPM-BR-096, USPM-BR-097, USPM-BR-098_
-  - _After: USPM-C08-T2, USPM-C08-T3_
-- [ ] USPM-C08-T5 [test-generation] Write a test for every acceptance criterion
-  - 16 acceptance criteria, each a test named by its ID.
-  - _Requirements: USPM-REQ-F-076, USPM-REQ-F-077, USPM-REQ-F-078, USPM-REQ-F-079, USPM-REQ-F-080, USPM-REQ-F-081, USPM-REQ-F-082, USPM-REQ-F-083, USPM-REQ-F-084, USPM-REQ-F-085, USPM-REQ-F-086, USPM-REQ-F-087, USPM-REQ-F-088, USPM-REQ-F-089, USPM-REQ-F-090_
-  - _Criteria: USPM-C08-AC-01, USPM-C08-AC-02, USPM-C08-AC-03, USPM-C08-AC-04, USPM-C08-AC-05, USPM-C08-AC-06, USPM-C08-AC-07, USPM-C08-AC-08, USPM-C08-AC-09, USPM-C08-AC-10, USPM-C08-AC-11, USPM-C08-AC-12, USPM-C08-AC-13, USPM-C08-AC-14, USPM-C08-AC-15, USPM-C08-AC-16_
-  - _After: USPM-C08-T1, USPM-C08-T2, USPM-C08-T3, USPM-C08-T4_
-- [ ] USPM-C08-T6 [compliance] Review the handling of personal data, security
+  - dialog "Delete this user?": User ID must not be empty: 'User ID can NOT be empty...'. If the user no longer exists: 'User ID NOT found...', and nothing is deleted
+  - _Requirements: USPM-REQ-F-067, USPM-REQ-F-068_
+  - _Rules: USPM-BR-070, USPM-BR-071, USPM-BR-072_
+  - _After: USPM-C08-T2, USPM-C08-T3, USPM-C08-T4_
+- [ ] USPM-C08-T7 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 2 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/USPM-C08.json: 5 cases, 3 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: USPM-REQ-F-067, USPM-REQ-F-068_
+  - _Criteria: USPM-C08-AC-01, USPM-C08-AC-02_
+  - _Golden cases: USPM-C08-GD-01, USPM-C08-GD-02, USPM-C08-GD-03, USPM-C08-GD-04, USPM-C08-GD-05_
+  - _After: USPM-C08-T1, USPM-C08-T2, USPM-C08-T3, USPM-C08-T4, USPM-C08-T5, USPM-C08-T6_
+- [ ] USPM-C08-T8 [compliance] Review the handling of personal data, security
   - Check storage, logs, screens and audit against the rules.
-  - _Requirements: USPM-REQ-F-076, USPM-REQ-F-077, USPM-REQ-F-078, USPM-REQ-F-079, USPM-REQ-F-080, USPM-REQ-F-081, USPM-REQ-F-082, USPM-REQ-F-083, USPM-REQ-F-084, USPM-REQ-F-085, USPM-REQ-F-086, USPM-REQ-F-087, USPM-REQ-F-088, USPM-REQ-F-089, USPM-REQ-F-090_
-  - _After: USPM-C08-T1, USPM-C08-T2, USPM-C08-T3, USPM-C08-T4_
+  - _Requirements: USPM-REQ-F-067, USPM-REQ-F-068_
+  - _After: USPM-C08-T1, USPM-C08-T2, USPM-C08-T3, USPM-C08-T4, USPM-C08-T5, USPM-C08-T6_
 
-## USPM-C09 Seed and load the user security file (draft)
+## USPM-C09 Navigate the Delete User screen (draft)
 
-- [ ] USPM-C09-T1 [business-rules] Implement the business rules
-  - Keep each business rule exactly as specified.
-  - _Requirements: USPM-REQ-F-091, USPM-REQ-F-094_
-  - _Rules: USPM-BR-099, USPM-BR-102_
+**Order of replacement:** 130 of 144, money, security and audit. Money, security or audit, so last: it touches security; high risk. Follows Enter and check the account to update: they share COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y, CSUSR01Y.
+
+- [ ] USPM-C09-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CSUSR01Y (see data-contracts.md).
+  - Working records it passes or builds: COCOM01Y, COTTL01Y, CSDAT01Y, CSMSG01Y.
+  - _Requirements: USPM-REQ-F-069, USPM-REQ-F-070, USPM-REQ-F-071, USPM-REQ-F-072_
 - [ ] USPM-C09-T2 [business-rules] Implement error handling and messages
   - Show every message word for word; formatting rules may be restyled to the design system.
-  - _Requirements: USPM-REQ-F-095, USPM-REQ-F-096_
-  - _Rules: USPM-BR-103_
-- [ ] USPM-C09-T3 [api] Build the scheduled job
-  - USPM-BR-100: The seed step should be idempotent: remove any earlier seed data before staging, keep the new staging set only if staging completes, and discard it if staging fails. A transaction or a write-then-rename of the seed file gives this.
-  - USPM-BR-101: Provide a setup or migration job that drops and recreates the user table keyed on an 8-character User ID, then bulk-loads every staged seed record into it. It runs on demand at environment setup, not as part of normal operation.
-  - USPM-BR-104: The legacy job also copies the staged records into an entry-sequenced copy of the user file, without regard to whether earlier steps succeeded. The new application needs this only if some consumer reads users in load order. Otherwise one keyed user table covers it, and the copy should be confirmed as unneeded rather than rebuilt.
-  - USPM-BR-105: The legacy job also copies the staged records into a relative-record (record-number addressed) copy of the user file, without regard to whether earlier steps succeeded. Rebuild this only if some consumer looks users up by position. Otherwise the keyed user table is enough.
-  - _Requirements: USPM-REQ-F-092, USPM-REQ-F-093, USPM-REQ-F-097, USPM-REQ-F-098_
-  - _Rules: USPM-BR-100, USPM-BR-101, USPM-BR-104, USPM-BR-105_
+  - _Requirements: USPM-REQ-F-070_
+  - _Rules: USPM-BR-074_
+  - _After: USPM-C09-T1_
+- [ ] USPM-C09-T3 [api] Build the services behind the screens
+  - Expose the rules as the service the screens call.
+  - _Requirements: USPM-REQ-F-070_
+  - _Rules: USPM-BR-074_
   - _After: USPM-C09-T1, USPM-C09-T2_
-- [ ] USPM-C09-T4 [test-generation] Write a test for every acceptance criterion
-  - 9 acceptance criteria, each a test named by its ID.
-  - _Requirements: USPM-REQ-F-091, USPM-REQ-F-092, USPM-REQ-F-093, USPM-REQ-F-094, USPM-REQ-F-095, USPM-REQ-F-096, USPM-REQ-F-097, USPM-REQ-F-098_
-  - _Criteria: USPM-C09-AC-01, USPM-C09-AC-02, USPM-C09-AC-03, USPM-C09-AC-04, USPM-C09-AC-05, USPM-C09-AC-06, USPM-C09-AC-07, USPM-C09-AC-08, USPM-C09-AC-09_
-  - _After: USPM-C09-T1, USPM-C09-T2, USPM-C09-T3_
-- [ ] USPM-C09-T5 [compliance] Review the handling of personal data, security
+- [ ] USPM-C09-T4 [ui-modernization] Build the screen User details (S-USER-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-USER-DETAIL.
+  - button "Clear"
+  - link "Back to users"
+  - message "Status": Keys other than the listed shortcuts are ignored, so 'Invalid key pressed. Please see below...' is not needed
+  - _Requirements: USPM-REQ-F-069, USPM-REQ-F-070, USPM-REQ-F-072, USPM-REQ-F-071_
+  - _Rules: USPM-BR-073, USPM-BR-074, USPM-BR-075, USPM-BR-076_
+  - _After: USPM-C09-T2, USPM-C09-T3_
+- [ ] USPM-C09-T5 [ui-modernization] Build the screen Application header and navigation (S-APP-SHELL)
+  - To the prototype: ui-reference/index.html#/S-APP-SHELL.
+  - link "Admin home"
+  - _Requirements: USPM-REQ-F-071_
+  - _Rules: USPM-BR-075_
+  - _After: USPM-C09-T2, USPM-C09-T3_
+- [ ] USPM-C09-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 1 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/USPM-C09.json: 7 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: USPM-REQ-F-069, USPM-REQ-F-070, USPM-REQ-F-071, USPM-REQ-F-072_
+  - _Criteria: USPM-C09-AC-01_
+  - _Golden cases: USPM-C09-GD-01, USPM-C09-GD-02, USPM-C09-GD-03, USPM-C09-GD-04, USPM-C09-GD-05, USPM-C09-GD-06, USPM-C09-GD-07_
+  - _After: USPM-C09-T1, USPM-C09-T2, USPM-C09-T3, USPM-C09-T4, USPM-C09-T5_
+- [ ] USPM-C09-T7 [compliance] Review the handling of security
   - Check storage, logs, screens and audit against the rules.
-  - _Requirements: USPM-REQ-F-091, USPM-REQ-F-092, USPM-REQ-F-093, USPM-REQ-F-094, USPM-REQ-F-095, USPM-REQ-F-096, USPM-REQ-F-097, USPM-REQ-F-098_
-  - _After: USPM-C09-T1, USPM-C09-T2, USPM-C09-T3_
+  - _Requirements: USPM-REQ-F-069, USPM-REQ-F-070, USPM-REQ-F-071, USPM-REQ-F-072_
+  - _After: USPM-C09-T1, USPM-C09-T2, USPM-C09-T3, USPM-C09-T4, USPM-C09-T5_
+
+## CADFM-C05 Purge expired pending authorizations (draft)
+
+**Order of replacement:** 131 of 144, money, security and audit. Money, security or audit, so last: it touches money, record updates; high risk. Follows Decide card authorization requests: they share CIPAUDTY, CIPAUSMY.
+
+- [ ] CADFM-C05-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): CIPAUSMY (see data-contracts.md).
+  - Working records it passes or builds: CIPAUDTY.
+  - _Requirements: CADFM-REQ-F-026, CADFM-REQ-F-027, CADFM-REQ-F-028, CADFM-REQ-F-029, CADFM-REQ-F-030, CADFM-REQ-F-031, CADFM-REQ-F-032, CADFM-REQ-F-033_
+- [ ] CADFM-C05-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CADFM-REQ-F-026, CADFM-REQ-F-027, CADFM-REQ-F-028, CADFM-REQ-F-030, CADFM-REQ-F-031, CADFM-REQ-F-032, CADFM-REQ-F-033_
+  - _Rules: CADFM-BR-025, CADFM-BR-026, CADFM-BR-027, CADFM-BR-029, CADFM-BR-030, CADFM-BR-031, CADFM-BR-032_
+  - _After: CADFM-C05-T1_
+- [ ] CADFM-C05-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CADFM-REQ-F-029_
+  - _Rules: CADFM-BR-028_
+  - _After: CADFM-C05-T1_
+- [ ] CADFM-C05-T4 [api] Build the scheduled job
+  - Build the scheduled job: CBPAUP0C in the legacy source.
+  - _Requirements: CADFM-REQ-F-026, CADFM-REQ-F-027, CADFM-REQ-F-028, CADFM-REQ-F-029, CADFM-REQ-F-030, CADFM-REQ-F-031, CADFM-REQ-F-032, CADFM-REQ-F-033_
+  - _Rules: CADFM-BR-025, CADFM-BR-026, CADFM-BR-027, CADFM-BR-028, CADFM-BR-029, CADFM-BR-030, CADFM-BR-031, CADFM-BR-032_
+  - _After: CADFM-C05-T1, CADFM-C05-T2, CADFM-C05-T3_
+- [ ] CADFM-C05-T5 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 14 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CADFM-C05.json: 17 cases, 5 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-026, CADFM-REQ-F-027, CADFM-REQ-F-028, CADFM-REQ-F-029, CADFM-REQ-F-030, CADFM-REQ-F-031, CADFM-REQ-F-032, CADFM-REQ-F-033_
+  - _Criteria: CADFM-C05-AC-01, CADFM-C05-AC-02, CADFM-C05-AC-03, CADFM-C05-AC-04, CADFM-C05-AC-05, CADFM-C05-AC-06, CADFM-C05-AC-07, CADFM-C05-AC-08, CADFM-C05-AC-09, CADFM-C05-AC-10, CADFM-C05-AC-11, CADFM-C05-AC-12, CADFM-C05-AC-13, CADFM-C05-AC-14_
+  - _Golden cases: CADFM-C05-GD-01, CADFM-C05-GD-02, CADFM-C05-GD-03, CADFM-C05-GD-04, CADFM-C05-GD-05, CADFM-C05-GD-06, CADFM-C05-GD-07, CADFM-C05-GD-08, CADFM-C05-GD-09, CADFM-C05-GD-10, CADFM-C05-GD-11, CADFM-C05-GD-12, CADFM-C05-GD-13, CADFM-C05-GD-14, CADFM-C05-GD-15, CADFM-C05-GD-16, CADFM-C05-GD-17_
+  - _After: CADFM-C05-T1, CADFM-C05-T2, CADFM-C05-T3, CADFM-C05-T4_
+- [ ] CADFM-C05-T6 [compliance] Review the handling of money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CADFM-REQ-F-026, CADFM-REQ-F-027, CADFM-REQ-F-028, CADFM-REQ-F-029, CADFM-REQ-F-030, CADFM-REQ-F-031, CADFM-REQ-F-032, CADFM-REQ-F-033_
+  - _After: CADFM-C05-T1, CADFM-C05-T2, CADFM-C05-T3, CADFM-C05-T4_
+
+## CADFM-C17 Record fraud actions in the authorization fraud table (draft)
+
+**Order of replacement:** 132 of 144, money, security and audit. Money, security or audit, so last: it touches audit, card data, personal data, record updates; high risk. Follows Decide card authorization requests: they share CIPAUDTY.
+
+- [ ] CADFM-C17-T1 [data] Model the data the capability reads and writes
+  - Stored records (file records, tables or entities): AUTHFRDS (see data-contracts.md).
+  - Working records it passes or builds: CIPAUDTY.
+  - _Requirements: CADFM-REQ-F-129, CADFM-REQ-F-130, CADFM-REQ-F-131, CADFM-REQ-F-132, CADFM-REQ-F-133, CADFM-REQ-F-134, CADFM-REQ-F-135_
+- [ ] CADFM-C17-T2 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: CADFM-REQ-F-129, CADFM-REQ-F-131, CADFM-REQ-F-132, CADFM-REQ-F-133_
+  - _Rules: CADFM-BR-126, CADFM-BR-133, CADFM-BR-136, CADFM-BR-137, CADFM-BR-138_
+  - _After: CADFM-C17-T1_
+- [ ] CADFM-C17-T3 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: CADFM-REQ-F-134, CADFM-REQ-F-135_
+  - _Rules: CADFM-BR-128, CADFM-BR-129_
+  - _After: CADFM-C17-T1_
+- [ ] CADFM-C17-T4 [api] Build the services behind the screens
+  - CADFM-BR-134: The fraud record store needs a unique key of card number plus authorization timestamp (YY-MM-DD HH.MI.SS plus milliseconds), so that an authorization has at most one fraud record. The duplicate-key rejection on insert is what triggers the update path, so use an upsert or an insert-then-update on a unique-constraint violation.
+  - CADFM-BR-135: The legacy authorization stores its time of day complemented (999999999 minus the time) so that newer authorizations sort first. The new application should store the real authorization timestamp and sort newest-first in its queries. When migrating legacy data, rebuild the timestamp from the original authorization date and 999999999 minus the complemented time, so fraud records stay linked to the right authorization.
+  - _Requirements: CADFM-REQ-F-130_
+  - _Rules: CADFM-BR-134, CADFM-BR-135_
+  - _After: CADFM-C17-T1, CADFM-C17-T2, CADFM-C17-T3_
+- [ ] CADFM-C17-T5 [ui-modernization] Build the screen Authorization details (S-AUTH-DETAIL)
+  - To the prototype: ui-reference/index.html#/S-AUTH-DETAIL.
+  - dialog "Confirm fraud change"
+  - _Requirements: CADFM-REQ-F-129, CADFM-REQ-F-130, CADFM-REQ-F-131, CADFM-REQ-F-132, CADFM-REQ-F-133, CADFM-REQ-F-134, CADFM-REQ-F-135_
+  - _Rules: CADFM-BR-126, CADFM-BR-128, CADFM-BR-129, CADFM-BR-133, CADFM-BR-134, CADFM-BR-135, CADFM-BR-136, CADFM-BR-137, CADFM-BR-138_
+  - _After: CADFM-C17-T2, CADFM-C17-T3, CADFM-C17-T4_
+- [ ] CADFM-C17-T6 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 7 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/CADFM-C17.json: 7 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: CADFM-REQ-F-129, CADFM-REQ-F-130, CADFM-REQ-F-131, CADFM-REQ-F-132, CADFM-REQ-F-133, CADFM-REQ-F-134, CADFM-REQ-F-135_
+  - _Criteria: CADFM-C17-AC-01, CADFM-C17-AC-02, CADFM-C17-AC-03, CADFM-C17-AC-04, CADFM-C17-AC-05, CADFM-C17-AC-06, CADFM-C17-AC-07_
+  - _Golden cases: CADFM-C17-GD-01, CADFM-C17-GD-02, CADFM-C17-GD-03, CADFM-C17-GD-04, CADFM-C17-GD-05, CADFM-C17-GD-06, CADFM-C17-GD-07_
+  - _After: CADFM-C17-T1, CADFM-C17-T2, CADFM-C17-T3, CADFM-C17-T4, CADFM-C17-T5_
+- [ ] CADFM-C17-T7 [compliance] Review the handling of audit, card data, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: CADFM-REQ-F-129, CADFM-REQ-F-130, CADFM-REQ-F-131, CADFM-REQ-F-132, CADFM-REQ-F-133, CADFM-REQ-F-134, CADFM-REQ-F-135_
+  - _After: CADFM-C17-T1, CADFM-C17-T2, CADFM-C17-T3, CADFM-C17-T4, CADFM-C17-T5_
+
+## ABTP-C29 Run batch interest calculation and daily transaction posting (draft)
+
+**Order of replacement:** 133 of 144, money, security and audit. Money, security or audit, so last: it touches money, record updates; high risk.
+
+- [ ] ABTP-C29-T1 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - Ask the owner before carrying the historical artifacts: ABTP-BR-289.
+  - _Requirements: ABTP-REQ-F-248, ABTP-REQ-F-251, ABTP-REQ-F-249_
+  - _Rules: ABTP-BR-288, ABTP-BR-289, ABTP-BR-291_
+- [ ] ABTP-C29-T2 [api] Build the scheduled job
+  - ABTP-BR-287: A monthly scheduled job that takes the processing date as a parameter, currently '2022071800', rather than as a hard-coded value. It reads category balances, card links and disclosure groups and updates accounts in transactions.
+  - ABTP-BR-290: A daily scheduled job that reads the day's transaction input and updates transactions, accounts and category balances. Online users keep access while it runs, so the job must use row-level transactional updates rather than exclusive table locks.
+  - _Requirements: ABTP-REQ-F-247, ABTP-REQ-F-250_
+  - _Rules: ABTP-BR-287, ABTP-BR-290_
+  - _After: ABTP-C29-T1_
+- [ ] ABTP-C29-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 7 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C29.json: 5 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-247, ABTP-REQ-F-248, ABTP-REQ-F-249, ABTP-REQ-F-250, ABTP-REQ-F-251_
+  - _Criteria: ABTP-C29-AC-01, ABTP-C29-AC-02, ABTP-C29-AC-03, ABTP-C29-AC-04, ABTP-C29-AC-05, ABTP-C29-AC-06, ABTP-C29-AC-07_
+  - _Golden cases: ABTP-C29-GD-01, ABTP-C29-GD-02, ABTP-C29-GD-03, ABTP-C29-GD-04, ABTP-C29-GD-05_
+  - _After: ABTP-C29-T1, ABTP-C29-T2_
+- [ ] ABTP-C29-T4 [compliance] Review the handling of money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-247, ABTP-REQ-F-248, ABTP-REQ-F-249, ABTP-REQ-F-250, ABTP-REQ-F-251_
+  - _After: ABTP-C29-T1, ABTP-C29-T2_
+
+## ABTP-C30 Load master files and produce account extracts (draft)
+
+**Order of replacement:** 134 of 144, money, security and audit. Money, security or audit, so last: it touches money, record updates; high risk.
+
+- [ ] ABTP-C30-T1 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: ABTP-REQ-F-260_
+  - _Rules: ABTP-BR-300_
+- [ ] ABTP-C30-T2 [api] Build the scheduled job
+  - ABTP-BR-292: A bulk-load job that recreates the disclosure group table and inserts every source record in one transaction. Writers to the table are locked out until the load finishes.
+  - ABTP-BR-293: A bulk-load job that inserts every transaction category balance record into its keyed table in one transaction. The source is read-only, and the table is held exclusively during the load.
+  - ABTP-BR-294: A reset-and-load job that empties the transaction table and bulk-inserts the initial daily transaction file. The 16-character transaction ID is the primary key.
+  - ABTP-BR-295: During the reload, put online access to transactions and to the account-to-card lookup into maintenance mode, for example a feature flag or a maintenance message. Restore access only after the load and the index rebuild are complete.
+  - ABTP-BR-296: A non-unique secondary index on the transaction's processed timestamp, built after the bulk load.
+  - ABTP-BR-297: The database maintains the timestamp index on every insert, update and delete, with no separate rebuild step.
+  - ABTP-BR-298: The extract job removes or overwrites any extract files left by an earlier run before writing, so that each run's output is complete and new.
+  - ABTP-BR-299: A scheduled read-only export of the account table to three files in the formats their consumers agree. Two have fixed-length records (107 and 110 bytes) and one has variable-length records of up to 84 bytes.
+  - _Requirements: ABTP-REQ-F-252, ABTP-REQ-F-253, ABTP-REQ-F-254, ABTP-REQ-F-255, ABTP-REQ-F-256, ABTP-REQ-F-257, ABTP-REQ-F-258, ABTP-REQ-F-259_
+  - _Rules: ABTP-BR-292, ABTP-BR-293, ABTP-BR-294, ABTP-BR-295, ABTP-BR-296, ABTP-BR-297, ABTP-BR-298, ABTP-BR-299_
+  - _After: ABTP-C30-T1_
+- [ ] ABTP-C30-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 10 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ABTP-C30.json: 2 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ABTP-REQ-F-252, ABTP-REQ-F-253, ABTP-REQ-F-254, ABTP-REQ-F-255, ABTP-REQ-F-256, ABTP-REQ-F-257, ABTP-REQ-F-258, ABTP-REQ-F-259, ABTP-REQ-F-260_
+  - _Criteria: ABTP-C30-AC-01, ABTP-C30-AC-02, ABTP-C30-AC-03, ABTP-C30-AC-04, ABTP-C30-AC-05, ABTP-C30-AC-06, ABTP-C30-AC-07, ABTP-C30-AC-08, ABTP-C30-AC-09, ABTP-C30-AC-10_
+  - _Golden cases: ABTP-C30-GD-01, ABTP-C30-GD-02_
+  - _After: ABTP-C30-T1, ABTP-C30-T2_
+- [ ] ABTP-C30-T4 [compliance] Review the handling of money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ABTP-REQ-F-252, ABTP-REQ-F-253, ABTP-REQ-F-254, ABTP-REQ-F-255, ABTP-REQ-F-256, ABTP-REQ-F-257, ABTP-REQ-F-258, ABTP-REQ-F-259, ABTP-REQ-F-260_
+  - _After: ABTP-C30-T1, ABTP-C30-T2_
+
+## ASG-C06 Read statement data sources safely (draft)
+
+**Order of replacement:** 135 of 144, money, security and audit. Money, security or audit, so last: it touches money, personal data, reporting only; high risk.
+
+- [ ] ASG-C06-T1 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - Ask the owner before carrying the historical artifacts: ASG-BR-038.
+  - _Requirements: ASG-REQ-F-036, ASG-REQ-F-037_
+  - _Rules: ASG-BR-038_
+- [ ] ASG-C06-T2 [api] Build the scheduled job
+  - ASG-BR-032: Give the statement job read-only credentials or a read-only data-access interface for transactions, cards, customers and accounts, for example a read-only database role or replica. Writing must be impossible, not just avoided.
+  - ASG-BR-033: Each data-access call must report success, not found, end of data or failure in a form the job can act on, such as a result type or exceptions. The two-character status codes are not needed, but the error messages in capability #5 still have to show a return code.
+  - ASG-BR-034: Provide a keyed lookup of a customer by customer ID. The legacy truncation of the key to a caller-supplied length goes away when the lookup takes a typed customer ID.
+  - ASG-BR-035: Provide a keyed lookup of an account by account ID. The legacy truncation of the key to a caller-supplied length goes away when the lookup takes a typed account ID.
+  - ASG-BR-036: Provide ordered, forward-only reads: transactions sorted by card number and then transaction ID, and cards sorted by card number, for example as an ordered query or stream.
+  - ASG-BR-037: Customers and accounts need only a lookup by ID, so no scan or iteration operations need to be offered for them.
+  - _Requirements: ASG-REQ-N-001, ASG-REQ-F-031, ASG-REQ-F-032, ASG-REQ-F-033, ASG-REQ-F-034, ASG-REQ-F-035_
+  - _Rules: ASG-BR-032, ASG-BR-033, ASG-BR-034, ASG-BR-035, ASG-BR-036, ASG-BR-037_
+  - _After: ASG-C06-T1_
+- [ ] ASG-C06-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 10 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/ASG-C06.json: 5 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: ASG-REQ-N-001, ASG-REQ-F-031, ASG-REQ-F-032, ASG-REQ-F-033, ASG-REQ-F-034, ASG-REQ-F-035, ASG-REQ-F-036, ASG-REQ-F-037_
+  - _Criteria: ASG-C06-AC-01, ASG-C06-AC-02, ASG-C06-AC-03, ASG-C06-AC-04, ASG-C06-AC-05, ASG-C06-AC-06, ASG-C06-AC-07, ASG-C06-AC-08, ASG-C06-AC-09, ASG-C06-AC-10_
+  - _Golden cases: ASG-C06-GD-01, ASG-C06-GD-02, ASG-C06-GD-03, ASG-C06-GD-04, ASG-C06-GD-05_
+  - _After: ASG-C06-T1, ASG-C06-T2_
+- [ ] ASG-C06-T4 [compliance] Review the handling of money, personal data
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: ASG-REQ-N-001, ASG-REQ-F-031, ASG-REQ-F-032, ASG-REQ-F-033, ASG-REQ-F-034, ASG-REQ-F-035, ASG-REQ-F-036, ASG-REQ-F-037_
+  - _After: ASG-C06-T1, ASG-C06-T2_
+
+## TIRC-C14 Category balance report (draft)
+
+**Order of replacement:** 136 of 144, money, security and audit. Money, security or audit, so last: it touches money, reporting only; high risk.
+
+- [ ] TIRC-C14-T1 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TIRC-REQ-F-148, TIRC-REQ-F-149, TIRC-REQ-F-150_
+  - _Rules: TIRC-BR-147, TIRC-BR-148_
+- [ ] TIRC-C14-T2 [api] Build the scheduled job
+  - TIRC-BR-146: Before reporting, the job removes the previous category balance report. It then takes a point-in-time snapshot of all category balance records and keeps it as a new version beside the earlier snapshots. The report is built from that snapshot, not from the live balances.
+  - _Requirements: TIRC-REQ-F-147_
+  - _Rules: TIRC-BR-146_
+  - _After: TIRC-C14-T1_
+- [ ] TIRC-C14-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 6 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TIRC-C14.json: 1 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-147, TIRC-REQ-F-148, TIRC-REQ-F-149, TIRC-REQ-F-150_
+  - _Criteria: TIRC-C14-AC-01, TIRC-C14-AC-02, TIRC-C14-AC-03, TIRC-C14-AC-04, TIRC-C14-AC-05, TIRC-C14-AC-06_
+  - _Golden cases: TIRC-C14-GD-01_
+  - _After: TIRC-C14-T1, TIRC-C14-T2_
+- [ ] TIRC-C14-T4 [compliance] Review the handling of money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: TIRC-REQ-F-147, TIRC-REQ-F-148, TIRC-REQ-F-149, TIRC-REQ-F-150_
+  - _After: TIRC-C14-T1, TIRC-C14-T2_
+
+## TIRC-C15 Back up the transaction master (draft)
+
+**Order of replacement:** 137 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money; high risk.
+
+- [ ] TIRC-C15-T1 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TIRC-REQ-F-152, TIRC-REQ-F-153_
+  - _Rules: TIRC-BR-150_
+- [ ] TIRC-C15-T2 [api] Build the scheduled job
+  - TIRC-BR-149: A scheduled full export of the transaction store. It reads every transaction while other readers and writers keep working, and writes them in the full transaction record layout to a new, versioned backup that sits beside the earlier versions.
+  - _Requirements: TIRC-REQ-F-151_
+  - _Rules: TIRC-BR-149_
+  - _After: TIRC-C15-T1_
+- [ ] TIRC-C15-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 3 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TIRC-C15.json: 2 cases, 2 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-151, TIRC-REQ-F-152, TIRC-REQ-F-153_
+  - _Criteria: TIRC-C15-AC-01, TIRC-C15-AC-02, TIRC-C15-AC-03_
+  - _Golden cases: TIRC-C15-GD-01, TIRC-C15-GD-02_
+  - _After: TIRC-C15-T1, TIRC-C15-T2_
+- [ ] TIRC-C15-T4 [compliance] Review the handling of card data, money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: TIRC-REQ-F-151, TIRC-REQ-F-152, TIRC-REQ-F-153_
+  - _After: TIRC-C15-T1, TIRC-C15-T2_
+
+## TIRC-C16 Extract one day's transactions (draft)
+
+**Order of replacement:** 138 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money; high risk.
+
+- [ ] TIRC-C16-T1 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TIRC-REQ-F-154_
+  - _Rules: TIRC-BR-151_
+- [ ] TIRC-C16-T2 [api] Build the scheduled job
+  - TIRC-BR-152: The extract writes a new version of the daily transaction file in the same record structure as the transaction backup, so downstream steps can read it without conversion. That version is published all at once when the step succeeds and discarded when it fails.
+  - _Requirements: TIRC-REQ-F-155, TIRC-REQ-F-156_
+  - _Rules: TIRC-BR-152_
+  - _After: TIRC-C16-T1_
+- [ ] TIRC-C16-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 4 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TIRC-C16.json: 2 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-154, TIRC-REQ-F-155, TIRC-REQ-F-156_
+  - _Criteria: TIRC-C16-AC-01, TIRC-C16-AC-02, TIRC-C16-AC-03, TIRC-C16-AC-04_
+  - _Golden cases: TIRC-C16-GD-01, TIRC-C16-GD-02_
+  - _After: TIRC-C16-T1, TIRC-C16-T2_
+- [ ] TIRC-C16-T4 [compliance] Review the handling of card data, money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: TIRC-REQ-F-154, TIRC-REQ-F-155, TIRC-REQ-F-156_
+  - _After: TIRC-C16-T1, TIRC-C16-T2_
+
+## TIRC-C17 Transaction report for a period (draft)
+
+**Order of replacement:** 139 of 144, money, security and audit. Money, security or audit, so last: it touches card data, money, reporting only; high risk.
+
+- [ ] TIRC-C17-T1 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: TIRC-REQ-F-158, TIRC-REQ-F-159, TIRC-REQ-F-160_
+  - _Rules: TIRC-BR-154, TIRC-BR-155, TIRC-BR-156, TIRC-BR-157_
+- [ ] TIRC-C17-T2 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: TIRC-REQ-F-162, TIRC-REQ-F-163_
+  - _Rules: TIRC-BR-155, TIRC-BR-159, TIRC-BR-160_
+- [ ] TIRC-C17-T3 [api] Build the scheduled job
+  - TIRC-BR-153: The first step of the report run takes a full point-in-time export of the transaction store into a new, versioned transaction backup in the full transaction record layout. This is the same snapshot the standalone backup job takes, and it can share that job's implementation.
+  - TIRC-BR-158: The report step reads the card-ordered transactions for the period. For each one it looks up the card cross-reference by card number and the transaction type and category descriptions by their codes, and it takes the report period from the stored report dates. It writes a new version of the report as printable lines 133 characters wide.
+  - _Requirements: TIRC-REQ-F-157, TIRC-REQ-F-161_
+  - _Rules: TIRC-BR-153, TIRC-BR-158_
+  - _After: TIRC-C17-T1, TIRC-C17-T2_
+- [ ] TIRC-C17-T4 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 11 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/TIRC-C17.json: 15 cases, 4 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: TIRC-REQ-F-157, TIRC-REQ-F-158, TIRC-REQ-F-159, TIRC-REQ-F-160, TIRC-REQ-F-161, TIRC-REQ-F-162, TIRC-REQ-F-163_
+  - _Criteria: TIRC-C17-AC-01, TIRC-C17-AC-02, TIRC-C17-AC-03, TIRC-C17-AC-04, TIRC-C17-AC-05, TIRC-C17-AC-06, TIRC-C17-AC-07, TIRC-C17-AC-08, TIRC-C17-AC-09, TIRC-C17-AC-10, TIRC-C17-AC-11_
+  - _Golden cases: TIRC-C17-GD-01, TIRC-C17-GD-02, TIRC-C17-GD-03, TIRC-C17-GD-04, TIRC-C17-GD-05, TIRC-C17-GD-06, TIRC-C17-GD-07, TIRC-C17-GD-08, TIRC-C17-GD-09, TIRC-C17-GD-10, TIRC-C17-GD-11, TIRC-C17-GD-12, TIRC-C17-GD-13, TIRC-C17-GD-14, TIRC-C17-GD-15_
+  - _After: TIRC-C17-T1, TIRC-C17-T2, TIRC-C17-T3_
+- [ ] TIRC-C17-T5 [compliance] Review the handling of card data, money
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: TIRC-REQ-F-157, TIRC-REQ-F-158, TIRC-REQ-F-159, TIRC-REQ-F-160, TIRC-REQ-F-161, TIRC-REQ-F-162, TIRC-REQ-F-163_
+  - _After: TIRC-C17-T1, TIRC-C17-T2, TIRC-C17-T3_
+
+## SSOU-C04 Deliver a test file to a remote server (draft)
+
+**Order of replacement:** 140 of 144, money, security and audit. Money, security or audit, so last: it touches security; high risk.
+
+- [ ] SSOU-C04-T1 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: SSOU-REQ-N-001_
+  - _Rules: SSOU-BR-008_
+- [ ] SSOU-C04-T2 [api] Build the scheduled job
+  - SSOU-BR-007: A scheduled outbound transfer task that connects to the configured host (172.31.21.124) as 'carddemousr' and sends the test file in text mode to /ftpfolder/welcome.txt. The password ('ftpdemo1' in the legacy job) comes from a secrets store, not from the job, and a secure protocol (SFTP or FTPS) should replace plain FTP. The task logs the remote directory listing and the transfer result, and fails visibly if it cannot connect or send.
+  - _Requirements: SSOU-REQ-F-007_
+  - _Rules: SSOU-BR-007_
+  - _After: SSOU-C04-T1_
+- [ ] SSOU-C04-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 2 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/SSOU-C04.json: 1 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: SSOU-REQ-F-007, SSOU-REQ-N-001_
+  - _Criteria: SSOU-C04-AC-01, SSOU-C04-AC-02_
+  - _Golden cases: SSOU-C04-GD-01_
+  - _After: SSOU-C04-T1, SSOU-C04-T2_
+- [ ] SSOU-C04-T4 [compliance] Review the handling of security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: SSOU-REQ-F-007, SSOU-REQ-N-001_
+  - _After: SSOU-C04-T1, SSOU-C04-T2_
+
+## SSOU-C06 Grant card transaction to its security group (draft)
+
+**Order of replacement:** 141 of 144, money, security and audit. Money, security or audit, so last: it touches security; high risk.
+
+- [ ] SSOU-C06-T1 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: SSOU-REQ-F-012_
+  - _Rules: SSOU-BR-013_
+- [ ] SSOU-C06-T2 [api] Build the scheduled job
+  - Build the scheduled job: RACFCMDS in the legacy source.
+  - _Requirements: SSOU-REQ-F-012_
+  - _Rules: SSOU-BR-013_
+  - _After: SSOU-C06-T1_
+- [ ] SSOU-C06-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 1 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/SSOU-C06.json: 1 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: SSOU-REQ-F-012_
+  - _Criteria: SSOU-C06-AC-01_
+  - _Golden cases: SSOU-C06-GD-01_
+  - _After: SSOU-C06-T1, SSOU-C06-T2_
+- [ ] SSOU-C06-T4 [compliance] Review the handling of security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: SSOU-REQ-F-012_
+  - _After: SSOU-C06-T1, SSOU-C06-T2_
+
+## UP-C03 Bind DB2 package and plan for CICS-DB2 programs (draft)
+
+**Order of replacement:** 142 of 144, money, security and audit. Money, security or audit, so last: it touches security; high risk.
+
+- [ ] UP-C03-T1 [business-rules] Implement error handling and messages
+  - Show every message word for word; formatting rules may be restyled to the design system.
+  - _Requirements: UP-REQ-F-009_
+  - _Rules: UP-BR-008_
+- [ ] UP-C03-T2 [api] Build the scheduled job
+  - UP-BR-006: A deployment step registers the program's database access (bind or migration of its SQL) in the CARDDEMO collection and schema, replacing the previous registration. It uses cursor-stability isolation with current data and no explain. It runs only when all earlier build steps (precompile, translate, compile, link) succeeded with code 0. Encoding is EBCDIC only while the platform is unchanged.
+  - UP-BR-007: A follow-on deployment step refreshes the application-level database access (default plan 'CARDDEMO') over every program registered in the CARDDEMO collection. It replaces the old access but retains existing grants, with cursor-stability isolation and current data. It runs when the package step returned 4 or less, and also when the package step was skipped, because its condition only looks at the package step.
+  - _Requirements: UP-REQ-F-007, UP-REQ-F-008_
+  - _Rules: UP-BR-006, UP-BR-007_
+  - _After: UP-C03-T1_
+- [ ] UP-C03-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 5 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/UP-C03.json: 4 cases, 1 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: UP-REQ-F-007, UP-REQ-F-008, UP-REQ-F-009_
+  - _Criteria: UP-C03-AC-01, UP-C03-AC-02, UP-C03-AC-03, UP-C03-AC-04, UP-C03-AC-05_
+  - _Golden cases: UP-C03-GD-01, UP-C03-GD-02, UP-C03-GD-03, UP-C03-GD-04_
+  - _After: UP-C03-T1, UP-C03-T2_
+- [ ] UP-C03-T4 [compliance] Review the handling of security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: UP-REQ-F-007, UP-REQ-F-008, UP-REQ-F-009_
+  - _After: UP-C03-T1, UP-C03-T2_
+
+## USPM-C10 Set up the keyed user security file for sign-on (draft)
+
+**Order of replacement:** 143 of 144, money, security and audit. Money, security or audit, so last: it touches personal data, security, record updates; high risk.
+
+- [ ] USPM-C10-T1 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: USPM-REQ-F-073, USPM-REQ-F-074_
+  - _Rules: USPM-BR-078, USPM-BR-079_
+- [ ] USPM-C10-T2 [api] Build the service
+  - USPM-BR-077: Seed the user store from a versioned seed data set (migration or fixture) that is rebuilt from scratch on each run and applied all-or-nothing, so a failed load leaves no partial set.
+  - _Requirements: USPM-REQ-N-001_
+  - _Rules: USPM-BR-077_
+  - _After: USPM-C10-T1_
+- [ ] USPM-C10-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 4 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/USPM-C10.json: 3 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: USPM-REQ-N-001, USPM-REQ-F-073, USPM-REQ-F-074_
+  - _Criteria: USPM-C10-AC-01, USPM-C10-AC-02, USPM-C10-AC-03, USPM-C10-AC-04_
+  - _Golden cases: USPM-C10-GD-01, USPM-C10-GD-02, USPM-C10-GD-03_
+  - _After: USPM-C10-T1, USPM-C10-T2_
+- [ ] USPM-C10-T4 [compliance] Review the handling of personal data, security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: USPM-REQ-N-001, USPM-REQ-F-073, USPM-REQ-F-074_
+  - _After: USPM-C10-T1, USPM-C10-T2_
+
+## USPM-C11 Seed the sequential and relative user security files (draft)
+
+**Order of replacement:** 144 of 144, money, security and audit. Money, security or audit, so last: it touches personal data, security, record updates; high risk.
+
+- [ ] USPM-C11-T1 [business-rules] Implement the business rules
+  - Keep each business rule exactly as specified.
+  - _Requirements: USPM-REQ-F-075, USPM-REQ-F-076, USPM-REQ-F-077_
+  - _Rules: USPM-BR-080, USPM-BR-081, USPM-BR-082_
+- [ ] USPM-C11-T2 [api] Build the scheduled job
+  - USPM-BR-083: A seed step that empties the relative-record user store and loads every seed user into it, run regardless of earlier steps' outcome; if the modern design needs no separate store, it becomes a no-op on the single user store.
+  - USPM-BR-084: A seed step that empties the entry-sequenced user store and loads every seed user into it in seed order, run regardless of earlier steps' outcome; if the modern design needs no separate store, it becomes a no-op on the single user store.
+  - _Requirements: USPM-REQ-N-002, USPM-REQ-N-003_
+  - _Rules: USPM-BR-083, USPM-BR-084_
+  - _After: USPM-C11-T1_
+- [ ] USPM-C11-T3 [test-generation] Write a test for every acceptance criterion, and run the golden dataset
+  - 6 acceptance criteria, each a test named by its ID.
+  - Golden dataset golden/USPM-C11.json: 3 cases, 0 of them edge cases, compared with golden/compare.py. The expected outputs come from the rules until legacy outputs are captured.
+  - _Requirements: USPM-REQ-F-075, USPM-REQ-F-076, USPM-REQ-F-077, USPM-REQ-N-002, USPM-REQ-N-003_
+  - _Criteria: USPM-C11-AC-01, USPM-C11-AC-02, USPM-C11-AC-03, USPM-C11-AC-04, USPM-C11-AC-05, USPM-C11-AC-06_
+  - _Golden cases: USPM-C11-GD-01, USPM-C11-GD-02, USPM-C11-GD-03_
+  - _After: USPM-C11-T1, USPM-C11-T2_
+- [ ] USPM-C11-T4 [compliance] Review the handling of personal data, security
+  - Check storage, logs, screens and audit against the rules.
+  - _Requirements: USPM-REQ-F-075, USPM-REQ-F-076, USPM-REQ-F-077, USPM-REQ-N-002, USPM-REQ-N-003_
+  - _After: USPM-C11-T1, USPM-C11-T2_

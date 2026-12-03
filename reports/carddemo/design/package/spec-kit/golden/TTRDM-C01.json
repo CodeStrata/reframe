@@ -1,0 +1,608 @@
+{
+ "dataset": "TTRDM-C01-GD",
+ "capability": "TTRDM-C01",
+ "title": "Batch maintenance of transaction types",
+ "status": "draft",
+ "runs_as": "scheduled job",
+ "expected_from": "the rules",
+ "note": "The expected outputs come from the reconciled rules and their worked examples, not from running the legacy programs: equivalence is asserted from the rules, not proven against the legacy system (P4-13 may capture real outputs).",
+ "cases": [
+  {
+   "id": "TTRDM-C01-GD-01",
+   "capability": "TTRDM-C01",
+   "rule": "TTRDM-BR-001",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-001",
+   "program": "COBTUPDT",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:109-130",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-233",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99"
+   ],
+   "input": [
+    {
+     "field": "action code",
+     "value": "'D'",
+     "kind": "status"
+    },
+    {
+     "field": "type number",
+     "value": "'03'",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "'DELETING RECORD' is shown and type '03' is deleted",
+    "literals": [
+     "DELETING RECORD",
+     "03"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBTUPDT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [
+    "TTRDM-C01-AC-01"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C01-GD-02",
+   "capability": "TTRDM-C01",
+   "rule": "TTRDM-BR-003",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-003",
+   "program": "COBTUPDT",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:109-130",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-233",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99"
+   ],
+   "input": [
+    {
+     "field": "action code",
+     "value": "blank",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "'ERROR: TYPE NOT VALID' is reported, return code 4, processing continues",
+    "literals": [
+     "ERROR: TYPE NOT VALID"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBTUPDT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [
+    "TTRDM-C01-AC-02"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C01-GD-03",
+   "capability": "TTRDM-C01",
+   "rule": "TTRDM-BR-007",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-007",
+   "program": "COBTUPDT",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:166-226",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-233"
+   ],
+   "input": [
+    {
+     "field": "action code",
+     "value": "'D'",
+     "kind": "status"
+    },
+    {
+     "field": "type number",
+     "value": "'03' (exists)",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "type '03' is deleted; 'RECORD DELETED SUCCESSFULLY' is shown",
+    "literals": [
+     "03",
+     "RECORD DELETED SUCCESSFULLY"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBTUPDT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [
+    "TTRDM-C01-AC-03"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C01-GD-04",
+   "capability": "TTRDM-C01",
+   "rule": "TTRDM-BR-008",
+   "rule_class": "business rule",
+   "from": "worked example 1 of TTRDM-BR-008",
+   "program": "COBTUPDT",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:166-226",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-233"
+   ],
+   "input": [
+    {
+     "field": "action code",
+     "value": "'D'",
+     "kind": "status"
+    },
+    {
+     "field": "type number",
+     "value": "'98' (not in table)",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "'No records found.' is reported, return code 4",
+    "literals": [
+     "No records found."
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBTUPDT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [
+    "TTRDM-C01-AC-04"
+   ],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C01-GD-05",
+   "capability": "TTRDM-C01",
+   "rule": "TTRDM-BR-004",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 1",
+   "program": "COBTUPDT",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:132-164",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-233"
+   ],
+   "input": [
+    {
+     "field": "Action code",
+     "value": "'A'",
+     "kind": "status"
+    },
+    {
+     "field": "Transaction type exists",
+     "value": "-",
+     "kind": "status"
+    },
+    {
+     "field": "Database result",
+     "value": "accepted",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Insert type; 'RECORD INSERTED SUCCESSFULLY'",
+    "literals": [
+     "RECORD INSERTED SUCCESSFULLY"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBTUPDT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C01-GD-06",
+   "capability": "TTRDM-C01",
+   "rule": "TTRDM-BR-005",
+   "rule_class": "error handling",
+   "from": "decision table 1, row 2",
+   "program": "COBTUPDT",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:132-164",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-233"
+   ],
+   "input": [
+    {
+     "field": "Action code",
+     "value": "'A'",
+     "kind": "status"
+    },
+    {
+     "field": "Transaction type exists",
+     "value": "-",
+     "kind": "status"
+    },
+    {
+     "field": "Database result",
+     "value": "rejected (e.g. type number already exists)",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "'Error accessing: TRANSACTION_TYPE table. SQLCODE:' + code; return code 4; continue",
+    "literals": [
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE:"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBTUPDT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C01-GD-07",
+   "capability": "TTRDM-C01",
+   "rule": "TTRDM-BR-006",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 3",
+   "program": "COBTUPDT",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:166-226",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-233"
+   ],
+   "input": [
+    {
+     "field": "Action code",
+     "value": "'U'",
+     "kind": "status"
+    },
+    {
+     "field": "Transaction type exists",
+     "value": "yes",
+     "kind": "status"
+    },
+    {
+     "field": "Database result",
+     "value": "accepted",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Replace description; 'RECORD UPDATED SUCCESSFULLY'",
+    "literals": [
+     "RECORD UPDATED SUCCESSFULLY"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBTUPDT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C01-GD-08",
+   "capability": "TTRDM-C01",
+   "rule": "TTRDM-BR-007",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 4",
+   "program": "COBTUPDT",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:166-226",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-233"
+   ],
+   "input": [
+    {
+     "field": "Action code",
+     "value": "'D'",
+     "kind": "status"
+    },
+    {
+     "field": "Transaction type exists",
+     "value": "yes",
+     "kind": "status"
+    },
+    {
+     "field": "Database result",
+     "value": "accepted",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Remove type; 'RECORD DELETED SUCCESSFULLY'",
+    "literals": [
+     "RECORD DELETED SUCCESSFULLY"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBTUPDT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C01-GD-09",
+   "capability": "TTRDM-C01",
+   "rule": "TTRDM-BR-008",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 5",
+   "program": "COBTUPDT",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:166-226",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-233"
+   ],
+   "input": [
+    {
+     "field": "Action code",
+     "value": "'U' or 'D'",
+     "kind": "status"
+    },
+    {
+     "field": "Transaction type exists",
+     "value": "no",
+     "kind": "status"
+    },
+    {
+     "field": "Database result",
+     "value": "-",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "No change; 'No records found.'; return code 4; continue",
+    "literals": [
+     "No records found."
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBTUPDT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C01-GD-10",
+   "capability": "TTRDM-C01",
+   "rule": "TTRDM-BR-009",
+   "rule_class": "error handling",
+   "from": "decision table 1, row 6",
+   "program": "COBTUPDT",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:166-226",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-233"
+   ],
+   "input": [
+    {
+     "field": "Action code",
+     "value": "'U' or 'D'",
+     "kind": "status"
+    },
+    {
+     "field": "Transaction type exists",
+     "value": "-",
+     "kind": "status"
+    },
+    {
+     "field": "Database result",
+     "value": "error",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "'Error accessing: TRANSACTION_TYPE table. SQLCODE:' + code; return code 4; continue",
+    "literals": [
+     "Error accessing: TRANSACTION_TYPE table. SQLCODE:"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBTUPDT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C01-GD-11",
+   "capability": "TTRDM-C01",
+   "rule": "TTRDM-BR-002",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 7",
+   "program": "COBTUPDT",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:109-130",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-233",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99"
+   ],
+   "input": [
+    {
+     "field": "Action code",
+     "value": "'*'",
+     "kind": "status"
+    },
+    {
+     "field": "Transaction type exists",
+     "value": "-",
+     "kind": "status"
+    },
+    {
+     "field": "Database result",
+     "value": "-",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "Comment; 'IGNORING COMMENTED LINE'; no change",
+    "literals": [
+     "IGNORING COMMENTED LINE"
+    ],
+    "values": []
+   },
+   "edge": false,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBTUPDT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  },
+  {
+   "id": "TTRDM-C01-GD-12",
+   "capability": "TTRDM-C01",
+   "rule": "TTRDM-BR-003",
+   "rule_class": "business rule",
+   "from": "decision table 1, row 8",
+   "program": "COBTUPDT",
+   "source": [
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:109-130",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:230-233",
+    "app/app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99"
+   ],
+   "input": [
+    {
+     "field": "Action code",
+     "value": "any other",
+     "kind": "status"
+    },
+    {
+     "field": "Transaction type exists",
+     "value": "-",
+     "kind": "status"
+    },
+    {
+     "field": "Database result",
+     "value": "-",
+     "kind": "status"
+    }
+   ],
+   "expected": {
+    "outcome": "No change; 'ERROR: TYPE NOT VALID'; return code 4; continue",
+    "literals": [
+     "ERROR: TYPE NOT VALID"
+    ],
+    "values": []
+   },
+   "edge": true,
+   "target": {
+    "kind": "job",
+    "names": [
+     "COBTUPDT"
+    ],
+    "runs_as": "scheduled job"
+   },
+   "criteria": [],
+   "compare": {
+    "literals": "word for word; case or spacing alone is formatting",
+    "values": "exact by value for money, dates, status codes, IDs and counts; layout alone is formatting",
+    "tolerance": "none"
+   }
+  }
+ ],
+ "uncovered": [],
+ "counts": {
+  "cases": 12,
+  "edge": 5,
+  "from_examples": 4,
+  "from_tables": 8,
+  "uncovered": 0
+ }
+}
