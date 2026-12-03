@@ -62,8 +62,10 @@ CLASH_OPTION = re.compile(r"^\s*(?:[-*\u2022]|\d+\.)\s+(domain|function)\s+(.+?)
 # What "unassigned programs" means (the CardDemo run of 1 December 2026): after the selection AWS asked whether it meant
 # "Programs not in any business function" or "Business functions in the "No domain" / "Unclassified" group", closing
 # "Which did you intend?". The owner's decision: both, so the whole source is assessed. Recognised by the two readings.
-UNASSIGNED_READINGS = (re.compile(r"programs? not in any business function", re.I),
-                       re.compile(r'business functions? in the\W+(?:no domain|unclassified)', re.I))
+# AWS words them differently from run to run ("Programs that are not in any business function", "Business functions placed
+# in the "No domain" group", 3 December 2026): a few words may come between
+UNASSIGNED_READINGS = (re.compile(r"programs?\b(?:\W+\w+){0,4}?\W+not in any business function", re.I),
+                       re.compile(r'business functions?\b(?:\W+\w+){0,5}?\W+(?:no domain|unclassified)', re.I))
 UNASSIGNED_BOTH = ("Both: the programs not in any business function, and the business functions in the No domain group, "
                    "so the whole source is assessed.")
 BARE_WORD = re.compile(r'\breply with either\s+"?domain"?\s+or\s+"?function"?', re.I)
