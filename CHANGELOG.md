@@ -4,6 +4,8 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- Teardown keeps a run's Terraform state bucket while project resources are left (it holds their state), and plans a destroy that left resources again on the next teardown (P1-32).
+- `reframe teardown` says plainly when the AWS sign-in has expired, with the `aws sso login` command to run, instead of stopping with a Python traceback.
 - The fallback for AWS Transform's unrecognised questions is stricter: it reads the whole question for anything that would cancel, stop or leave source out (then only "continue and tell me the status" is sent), accepts only an option that is a whole item of AWS's list, and no longer asks AWS to cancel and restart, which stays with the run's own once-only recovery (P1-29).
 - `--reuse` fixes from the release review: a run being torn down is not reused; a reusing run that stopped before making anything no longer blocks the other run's teardown; and a reusing run's teardown waits for its graph loader's network interfaces in the other run's network, so the other run's network can then be deleted (P1-31).
 - Teardown no longer leaves a run's resources behind when its first Terraform apply stopped part way: what a plan will create is recorded before it is applied, and a destroy whose state holds resources the run has no record of destroys the recorded ones and names the rest instead of refusing everything. A run recorded before `--reuse` renamed two Terraform modules is torn down as before (P1-32).

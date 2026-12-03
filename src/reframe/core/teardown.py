@@ -228,6 +228,7 @@ def delete(ctx: Context, consented: list[dict[str, Any]], say: Callable[[str], N
     objects = [i["name"] for i in consented if i["from"] == "the run's receipts"]
     if lent and objects:
         step(f"this run's objects in run {lent['run']}'s bucket", delete_objects(ctx, objects, lent["bucket"]))
+    project_left: list[str] = []
     if any(i["from"].startswith("Terraform project") for i in consented):
         vpc = tf.vpc_id(tf.inventory("project", ctx.backend()))
         for attempt in range(1, 4):
@@ -238,12 +239,17 @@ def delete(ctx: Context, consented: list[dict[str, Any]], say: Callable[[str], N
             try:
                 done = tf.destroy("project", ctx.changes, ctx.backend())
                 step("project resources (Terraform)", f"destroyed {len(done['deleted'])}" + _left(done))
+                project_left = list(done.get("left") or [])
                 break
             except Stop as stop:
                 if stop.outcome is not Outcome.UNCERTAIN or attempt == 3:
                     raise
                 step("project resources (Terraform)", f"stopped part way (attempt {attempt}); planning again for what is left")
-    if any(i["from"].startswith("Terraform bootstrap") for i in consented):
+    if any(i["from"].startswith("Terraform bootstrap") for i in consented) and project_left:
+        # the state bucket holds the project's Terraform state: deleting it while project resources are left would lose the
+        # only record Terraform has of them (run 0bd843, 3 December 2026)
+        step("state bucket (Terraform)", f"kept: it holds the Terraform state of the {len(project_left)} project resources left")
+    elif any(i["from"].startswith("Terraform bootstrap") for i in consented):
         done = tf.destroy("bootstrap", ctx.changes)
         step("state bucket (Terraform)", f"destroyed {len(done['deleted'])}" + _left(done))
     left: dict[str, Any]
