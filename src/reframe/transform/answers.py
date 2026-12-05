@@ -47,6 +47,10 @@ RESELECT = re.compile(r"\bselect the business functions?(\(s\))? to re-?imagine\
 OPEN_OFFER = re.compile(r"^(what would you like to do next\?|is there anything (else )?you'?d like)|\bfeel free to\b"
                         r"|\byou can (now )?monitor\b|\bask me for (status|progress)( updates)?\b|\byou'?ll be notified\b"
                         r"|\bno further action is needed\b|\byou can check on (the )?results\b")
+# How AWS ends a notice that asks nothing (run d97e64, 4 December 2026): "Reimagine workflow initiated ... Let me know if you
+# have any questions or need to check on progress." and "Plan execution resumed ... You'll receive updates as each phase
+# completes. Let me know if you need anything else." Read as a notice only when the message has no question mark anywhere.
+NOTICE_CLOSE = re.compile(r"\blet me know if you (need anything|have any (other |more |further )?questions)\b|\byou'?ll receive updates\b")
 # A confirmation worded as a statement: "Please confirm to proceed with the reimagine workflow for ..."
 PLEASE_CONFIRM = re.compile(r"^please confirm\b")
 # The readiness menu after the selection (live run, 23 November 2026): numbered choices ("Proceed with reimagining all
@@ -255,6 +259,8 @@ def chat_question(message: dict[str, Any], awaiting: bool = False) -> Question |
     if closing in CONFIRM or CONFIRM_QUESTION.search(closing) or PLEASE_CONFIRM.search(closing):
         return Question(message_id, "confirm", text, ("Yes, proceed", "No"), ("Yes, proceed.", "No."))
     if OPEN_OFFER.search(closing):
+        return None
+    if NOTICE_CLOSE.search(closing) and "?" not in text:
         return None
     if needs_answer(text) or (awaiting and "please wait" not in normalize(text)):
         return Question(message_id, "chat", text)
