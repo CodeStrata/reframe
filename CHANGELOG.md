@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- The fallback for AWS Transform's questions sends an option AWS listed even when AWS ended the item with a question mark or ", or" ("2. Resume execution of the next phase?"); before, the option it chose was held back as "not one AWS listed" and the run waited for a person (P1-29).
 - A citation written as several ranges (`a.cbl:136-138,140-143`) is shown once when another range already covers it, instead of as a second, unlinked line.
 - The README, CLI reference, how it works and why Reframe describe the code pages, the S3 source and the fallback's suggestions, with new screenshots of the reconciled review and a program's page.
 - A run can read its source from S3: `--source s3://<bucket>/<key>.zip` for a ZIP object, or `s3://<bucket>/<prefix>/` for a folder of files, with the run's AWS sign-in; Reframe never writes to that bucket. The guided run offers it (P1-34).

@@ -72,8 +72,19 @@ Choose the one intent that keeps the job going toward that intent:
 Set "sure" to false unless the question clearly fits the intent you chose. Give the reason in one sentence."""
 
 
+# How an item of a list ends in prose, which is not part of the option: "1. Check what input is needed, or" and
+# "2. Resume execution of the next phase?" offer "Check what input is needed" and "Resume execution of the next phase"
+# (run d97e64, 4 December 2026).
+TAIL = re.compile(r"(?:[\s?.!,;:]+|,?\s+(?:or|and)\b)+$", re.I)
+
+
 def _words(text: str) -> str:
     return re.sub(r"\s+", " ", plain(text)).strip().casefold()
+
+
+def _option(text: str) -> str:
+    """An option's words as compared: without the punctuation or "or" that ends it in a sentence."""
+    return TAIL.sub("", _words(text))
 
 
 def listed(text: str) -> set[str]:
@@ -85,10 +96,10 @@ def listed(text: str) -> set[str]:
         if not m:
             continue
         item = m[1].strip()
-        found.add(_words(item))
-        found |= {_words(b) for b in re.findall(r"\*\*(.+?)\*\*", item)}
+        found.add(_option(item))
+        found |= {_option(b) for b in re.findall(r"\*\*(.+?)\*\*", item)}
         head = re.split(r"\s+[\u2013\u2014-]\s+|:\s", plain(item), maxsplit=1)[0]
-        found.add(_words(head))
+        found.add(_option(head))
     return {f for f in found if f}
 
 
@@ -100,7 +111,7 @@ def items(text: str) -> list[str]:
         if m:
             bold = re.findall(r"\*\*(.+?)\*\*", m[1])
             label = bold[0] if bold else re.split(r"\s+[\u2013\u2014-]\s+|:\s", plain(m[1]), maxsplit=1)[0]
-            found.append(re.sub(r"\s+", " ", plain(label)).strip())
+            found.append(TAIL.sub("", re.sub(r"\s+", " ", plain(label)).strip()))
     return [f for f in found if f]
 
 
@@ -121,7 +132,7 @@ def _checked(intent: str, reply: dict[str, Any], question: Question, texts: dict
         return None, f"the question speaks of cancelling, stopping or leaving something out, so {intent!r} is not sent"
     if intent == "option":
         option = str(reply.get("option") or "").strip().strip("*").strip()
-        if not option or _words(option) not in listed(question.text):
+        if not option or _option(option) not in listed(question.text):
             return None, f"the option it chose is not one AWS listed: {option[:120]!r}"
         if RISKY.search(option):
             return None, f"the option it chose would cancel, stop or leave something out: {option[:120]!r}"
