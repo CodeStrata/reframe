@@ -418,6 +418,19 @@ class AnswersTest(unittest.TestCase):
                     "specifications are ready. Feel free to query results or check status at any time.")
         self.assertIsNone(answers.chat_question(system("m", notified, "t"), awaiting=True))
 
+    def test_a_notice_that_asks_nothing_is_not_a_question(self):
+        # run d97e64, 4 December 2026: both were shown as waiting for a person, and the first drew a chat round
+        initiated = ("\u2713 **Reimagine workflow initiated.**\n\nYour reimagine workflow is now running for:\n- 14 business functions\n"
+                     "- 25 unassigned programs\n\nThe workflow will generate modernization requirements for your selected business "
+                     "functions and programs. Let me know if you have any questions or need to check on progress.")
+        resumed = ("\u2713 **Plan execution resumed.**\n\nThe workflow is now continuing to the next phase. The job will proceed "
+                   "through:\n- Dependency analysis\n- Requirements generation\n\nYou'll receive updates as each phase completes. "
+                   "Let me know if you need anything else.")
+        for text in (initiated, resumed):
+            self.assertIsNone(answers.chat_question(system("m", text, "t"), awaiting=True), text[:40])
+        asks = "Should I include the 3 copybooks?\n\nLet me know if you need anything else."
+        self.assertEqual(answers.chat_question(system("m", asks, "t"), awaiting=True).kind, "chat")  # a question above it still waits
+
     def test_name_clash(self):
         for text, reply in ((CLASH_BARE, "domain"), (CLASH_INTEND, "domain Web Service Interface Generation"),
                             (CLASH_PREFER, "domain Web Service Interface Generation")):
