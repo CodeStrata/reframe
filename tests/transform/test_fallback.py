@@ -35,6 +35,19 @@ class CheckTest(unittest.TestCase):
         answer, _, _ = fallback.check({"intent": "selection", "reason": "AWS asks again", "sure": True}, question("Which ones?"), TEXTS)
         self.assertEqual(answer.text, TEXTS["selection"])
 
+    def test_an_option_is_matched_without_the_punctuation_that_ends_it(self):
+        # run d97e64, 4 December 2026: the chosen option waited because AWS's item ended in "?" and the one before in ", or"
+        asked = ("The workflow is ready to continue. Would you like me to:\n1. Check what specific input is needed, or\n"
+                 "2. Resume execution of the next phase?")
+        answer, why, _ = fallback.check({"intent": "option", "option": "Resume execution of the next phase", "reason": "moves on", "sure": True},
+                                        question(asked), TEXTS)
+        self.assertEqual(answer.text, "Resume execution of the next phase", why)
+        self.assertIn("check what specific input is needed", fallback.listed(asked))
+        self.assertEqual(fallback.items(asked), ["Check what specific input is needed", "Resume execution of the next phase"])
+        answer, why, _ = fallback.check({"intent": "option", "option": "Resume execution", "reason": "x", "sure": True}, question(asked), TEXTS)
+        self.assertIsNone(answer)  # still a whole item, never part of one
+        self.assertIn("not one AWS listed", why)
+
     def test_anything_risky_or_unsure_waits_for_the_person(self):
         cancel = question("Would you like me to cancel the current job and start over? Please confirm.")
         cases = {
