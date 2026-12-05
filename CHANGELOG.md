@@ -4,6 +4,7 @@ What changed in each release. Releases are tagged on `main`; the stories behind 
 
 ## Unreleased
 
+- AWS Transform's notices that end "Let me know if you need anything else", "Let me know if you have any questions" or "You'll receive updates" are no longer shown as a question waiting for you, and no longer draw a chat round; a message with a question mark anywhere is still read as a question (P1-29).
 - The fallback for AWS Transform's questions sends an option AWS listed even when AWS ended the item with a question mark or ", or" ("2. Resume execution of the next phase?"); before, the option it chose was held back as "not one AWS listed" and the run waited for a person (P1-29).
 - A citation written as several ranges (`a.cbl:136-138,140-143`) is shown once when another range already covers it, instead of as a second, unlinked line.
 - The README, CLI reference, how it works and why Reframe describe the code pages, the S3 source and the fallback's suggestions, with new screenshots of the reconciled review and a program's page.
